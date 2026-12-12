@@ -1,7 +1,7 @@
 const uiLabel=require("./ui-label.cjs");
 const assert=require('node:assert/strict');
 module.exports=async({page,seed,navigate,order,sqlite})=>{
- const o=structuredClone(order);o.orderId='invoice-brief-fixture';o.details.orderNo='BRIEF-001';o.details.clientName='Example Uniform Client';o.fields.push({id:'group',name:'Department',type:'text',required:false});o.records[0].values['field:group']='Stores';o.commerce={people:{},deliveries:[],issues:[],rules:[{id:'brief-package',name:'Agreed clothing package',mode:'package',rate:800,taxRate:0,hsnSac:'',fieldId:'',match:'',contents:[{productId:'vest',quantity:2}]}]};o.products.push({...structuredClone(o.products[0]),id:'female-variant',name:'Kurti',defaultQuantity:0});o.commerce.rules[0].contents[0].alternatives=['female-variant'];await seed(o);
+ const o=structuredClone(order);o.orderId='invoice-brief-fixture';o.details.orderNo='BRIEF-001';o.details.clientName='Example Uniform Client';o.details.contactPerson='Invoice Search Contact';o.details.contactNumber='+91 98765 43210';o.fields.push({id:'group',name:'Department',type:'text',required:false});o.records[0].values['field:group']='Stores';o.commerce={people:{},deliveries:[],issues:[],rules:[{id:'brief-package',name:'Agreed clothing package',mode:'package',rate:800,taxRate:0,hsnSac:'',fieldId:'',match:'',contents:[{productId:'vest',quantity:2}]}]};o.products.push({...structuredClone(o.products[0]),id:'female-variant',name:'Kurti',defaultQuantity:0});o.commerce.rules[0].contents[0].alternatives=['female-variant'];await seed(o);
  await navigate('Orders');await page.locator('.orderRow').filter({hasText:'BRIEF-001'}).waitFor();
  const setupRow=page.locator('.orderRow').filter({hasText:'BRIEF-001'});await setupRow.locator('summary[aria-label="Actions for BRIEF-001" i]').click();await setupRow.locator('.orderMenuSection > summary').filter({hasText:'Details & Labels'}).click();await setupRow.getByRole('button',{name:uiLabel('Edit Order', true),exact:true}).click();
  await page.locator('.priceRuleSummary').click();const packageCard=page.locator('.priceRuleCard[open]');assert.equal(await packageCard.getByRole('checkbox',{name:uiLabel('Kurti', true),exact:true}).isChecked(),true,'saved female alternative is visibly selected');assert.match(await packageCard.innerText(),/Instead of Vest/i);
@@ -10,6 +10,14 @@ module.exports=async({page,seed,navigate,order,sqlite})=>{
  await navigate('Billing');
  await page.locator('.billingCreateMenu>summary').click();await page.getByRole('button',{name:uiLabel('+ Invoice', true),exact:true}).click();
  const form=page.getByRole('dialog',{name:uiLabel('New invoice', true),exact:true});await form.getByLabel(uiLabel('Bill source', true),{exact:true}).selectOption(o.orderId);
+ await form.getByRole('button',{name:'Search Bill Source',exact:true}).click();
+ const sourceSearch=page.getByRole('dialog',{name:'Find Bill Source',exact:true});
+ for(const query of ['BRIEF-001','Example Uniform Client','Invoice Search Contact','9876543210']){
+  await sourceSearch.getByRole('searchbox',{name:'Search Orders',exact:true}).fill(query);
+  assert.match(await sourceSearch.locator('.billSourceResults').innerText(),/BRIEF-001/);
+ }
+ await sourceSearch.getByRole('button').filter({hasText:'BRIEF-001'}).click();
+ assert.equal(await form.getByLabel(uiLabel('Bill source',true),{exact:true}).inputValue(),o.orderId);
  assert.match(await form.locator('.billingLine').first().getByLabel(uiLabel('Item / Service', true),{exact:true}).inputValue(),/Agreed clothing package/i);assert.equal(await form.locator('.billingLine').first().getByLabel(uiLabel('Rate ₹', true),{exact:true}).inputValue(),'800');assert.equal(await form.locator('.billingLine').first().getByLabel(uiLabel('Quantity', true),{exact:true}).inputValue(),'1');
  assert.equal(await form.getByRole('region',{name:uiLabel('Order brief',true),exact:true}).count(),0);
  assert.equal(await form.getByLabel(uiLabel('Saved Client',true),{exact:true}).count(),0);

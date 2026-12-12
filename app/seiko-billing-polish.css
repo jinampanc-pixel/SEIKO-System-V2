@@ -184,3 +184,17 @@
 .billingOutputControls select { max-width:100%; }
 .billingOutputControls small { flex-basis:100%; }
 @media(min-width:701px){.billingItems .billingLine > .billingRemoveItem{grid-column:-2/-1;grid-row:1;}}
+.billSourceField { display:grid; gap:5px; min-width:0; font-size:11px; }
+.billSourceInput { position:relative; min-width:0; }
+.billSourceInput select { width:100%; padding-right:48px!important; appearance:none; background-image:none!important; }
+.billSourceInput > button { position:absolute; inset:1px 1px 1px auto; width:42px; min-width:42px; padding:8px; border:0; background:transparent; color:inherit; display:grid; place-items:center; }
+.billSourceDialog { width:min(600px,calc(100vw - 24px)); max-height:85dvh; padding:20px; border:1px solid #bd945e; border-radius:12px; background:#fbf5ed; color:#173c5e; }
+.billSourceDialog::backdrop { background:#173c5e70; }
+.billSourceDialog header { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px; }
+.billSourceDialog h2 { margin:0; font-size:18px; }
+.billSourceDialog header button { display:grid; place-items:center; padding:8px; }
+.billSourceDialog > label { display:grid; gap:6px; }
+.billSourceDialog input { width:100%; min-width:0; padding:10px; }
+.billSourceResults { display:grid; gap:8px; margin-top:12px; max-height:55dvh; overflow:auto; }
+.billSourceResults button { display:grid; gap:5px; text-align:left; padding:12px; border:1px solid #d8d2c8; border-radius:8px; background:transparent; color:inherit; overflow-wrap:anywhere; }
+.billSourceResults span { font-size:12px; }
