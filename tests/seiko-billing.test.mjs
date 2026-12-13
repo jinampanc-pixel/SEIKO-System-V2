@@ -537,16 +537,32 @@ test('invoice paper modes preserve copy identity and require explicit A5-on-A4 o
  assert.equal(JSON.stringify(bill),before);
 });
 
-test('A5 overflow blocks output while A4 continuation stays available',async()=>{
+test('selected-size continuation stays printable and uses informational page counts',async()=>{
  const pdf=load('../app/lib/document-pdf.ts',{'./seiko-billing-print':printing});
- const makeDoc=(paper,heights)=>({body:{dataset:{billingPaper:paper},textContent:'Invoice'},fonts:{ready:Promise.resolve()},images:[],querySelector:()=>null,querySelectorAll:selector=>selector==='.copy'?heights.map(height=>({clientWidth:794,clientHeight:paper==='a4'?height:559,scrollHeight:height})):[]});
- for(const paper of ['a5','a5-on-a4']){
-  const fitting=makeDoc(paper,[559,559]);assert.equal(printing.billingLayoutStatus(fitting).blocked,false);
-  const overflow=makeDoc(paper,[559,750]);assert.equal(printing.billingLayoutStatus(overflow).blocked,true);
-  assert.match(printing.billingLayoutStatus(overflow).message,/Switch to A4/);
-  await assert.rejects(pdf.readyDocument({contentDocument:overflow},'both',true),/Switch to A4/);
-  assert.equal(await pdf.readyDocument({contentDocument:fitting},'both',true),fitting);
+ const makeDoc=(paper,counts)=>({body:{dataset:{billingPaper:paper,billingPageCounts:JSON.stringify(counts)},textContent:'Invoice'},fonts:{ready:Promise.resolve()},images:[],querySelector:()=>null,querySelectorAll:()=>[]});
+ for(const paper of ['a4','a5','a5-on-a4']){
+  const short=makeDoc(paper,[1,1]);assert.equal(printing.billingLayoutStatus(short).message,'');
+  const long=makeDoc(paper,[2,2]);assert.equal(printing.billingLayoutStatus(long).blocked,false);
+  assert.match(printing.billingLayoutStatus(long).message,new RegExp(paper==='a5'?'A5':'A4'));
+  assert.doesNotMatch(printing.billingLayoutStatus(long).message,/warning|switch|cannot/i);
+  assert.equal(await pdf.readyDocument({contentDocument:long},'both'),long);
+  assert.equal(long.body.dataset.billingPaper,paper,'continuation preserves the explicitly selected paper');
  }
- const longA4=makeDoc('a4',[1700,1700]);assert.equal(printing.billingLayoutStatus(longA4).blocked,false);assert.equal(printing.billingLayoutStatus(longA4).message,'');
- assert.equal(await pdf.readyDocument({contentDocument:longA4},'both',true),longA4);
+ assert.equal(printing.billingLayoutStatus(makeDoc('a5',[2])).message,'Continues across 2 A5 pages.');
+ assert.equal(printing.billingLayoutStatus(makeDoc('a4',[2])).message,'Continues across 2 A4 pages.');
+});
+
+
+test('local draft library preserves multiple drafts, account isolation and legacy recovery without issuing',()=>{
+ const values=new Map(),storage={get length(){return values.size;},key:index=>[...values.keys()][index]||null,getItem:key=>values.get(key)||null,setItem:(key,value)=>values.set(key,value),removeItem:key=>values.delete(key)};
+ const exports={};let tick=0;class Clock extends Date{constructor(){super(1700000000000+tick++);}}
+ vm.runInNewContext(ts.transpileModule(fs.readFileSync('app/lib/invoice-draft.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,window:{localStorage:storage,dispatchEvent(){}},Event:class{},Date:Clock});
+ const first={...invoice('draft-one'),orderId:'same-order'},second={...invoice('draft-two'),orderId:'same-order'};
+ exports.storeInvoiceDraft('owner',first,'eligible');exports.storeInvoiceDraft('owner',second,'delivered');exports.storeInvoiceDraft('other',invoice('private-draft'),'eligible');
+ assert.equal(exports.listInvoiceDrafts('owner').length,2);assert.equal(exports.listInvoiceDrafts('other').length,1);assert.equal(exports.listInvoiceDrafts('').length,0);
+ assert.equal(exports.readInvoiceDraft('owner','same-order').document.id,'draft-two');
+ for(const draft of exports.listInvoiceDrafts('owner')){assert.equal(draft.document.number,'Draft');assert.equal(draft.document.status,'draft');assert.equal(model.isIssuedInvoice(draft.document),false);}
+ values.set('jinam:seiko:invoice-draft:v1:owner:legacy-order',JSON.stringify({document:{...invoice('legacy-draft'),orderId:'legacy-order',status:'draft'},basis:'eligible'}));values.set('jinam:seiko:invoice-draft:v2:owner:damaged','{');
+ assert.equal(exports.listInvoiceDrafts('owner').length,3);exports.clearIssuedInvoiceDraft('owner','same-order','draft-one');assert.equal(exports.listInvoiceDrafts('owner').length,2);assert.equal(exports.listInvoiceDrafts('other').length,1);
+ exports.clearIssuedInvoiceDraft('owner','legacy-order','legacy-draft');assert.equal(exports.listInvoiceDrafts('owner').length,1);
 });

@@ -1,5 +1,5 @@
-import { billingLayoutStatus, fitBillingCopies, paginateBillingDocument, type BillingCopies } from "./seiko-billing-print";
-export async function readyDocument(frame:HTMLIFrameElement,copies?:BillingCopies,forOutput=false){
+import { fitBillingCopies, paginateBillingDocument, type BillingCopies } from "./seiko-billing-print";
+export async function readyDocument(frame:HTMLIFrameElement,copies?:BillingCopies){
  const doc=frame.contentDocument;if(!doc||!doc.body?.textContent?.trim())throw Error("Document is not ready. Wait for the preview and try again.");
  await doc.fonts.ready;
  await Promise.all(Array.from(doc.images).map(async image=>{try{if(image.complete&&image.naturalWidth>0)return;if(image.decode)await image.decode();else await new Promise<void>((resolve,reject)=>{image.onload=()=>resolve();image.onerror=()=>reject(Error("A document image could not load."));});if(!image.naturalWidth)throw Error("A document image could not load.");}catch(error){if(image.classList.contains('productionProductPhoto')){image.remove();return;}throw error;}}));
@@ -9,7 +9,6 @@ export async function readyDocument(frame:HTMLIFrameElement,copies?:BillingCopie
  if(copies)fitBillingCopies(frame,copies);
  paginateBillingDocument(doc);
  await Promise.all(Array.from(doc.images).map(image=>image.decode()));
- if(forOutput){const status=billingLayoutStatus(doc);if(status.blocked)throw Error(status.message);}
  return doc;
 }
 export async function createDocumentPdf(html:string,copies?:BillingCopies):Promise<Blob>{
@@ -21,8 +20,8 @@ export async function createDocumentPdf(html:string,copies?:BillingCopies):Promi
  try{
  await loaded;
  // Screen preview borders must not spill a thin footer onto another PDF page.
- const exportStyle=frame.contentDocument!.createElement("style");exportStyle.textContent=".copy,.billingPhysicalPage{outline:0!important}";frame.contentDocument!.head.append(exportStyle);
- const doc=await readyDocument(frame,copies,true);const [{default:html2canvas},{jsPDF}]=await Promise.all([import("html2canvas"),import("jspdf")]);
+ const exportStyle=frame.contentDocument!.createElement("style");exportStyle.textContent=".copy,.billingPhysicalPage,.billingPrintSheet{outline:0!important}";frame.contentDocument!.head.append(exportStyle);
+ const doc=await readyDocument(frame,copies);const [{default:html2canvas},{jsPDF}]=await Promise.all([import("html2canvas"),import("jspdf")]);
  // Native SVG rendering preserves browser text/grid metrics. Embed the actual
  // loaded images first so its isolated foreignObject cannot lose a logo or QR.
  if(doc.body.dataset.billingPaper)for(const image of Array.from(doc.images)){
@@ -32,7 +31,7 @@ export async function createDocumentPdf(html:string,copies?:BillingCopies):Promi
   catch{throw Error("A document image could not be embedded in the PDF. Use an uploaded image and retry.");}
  }
  const pdf=new jsPDF({unit:"mm",format:a5?"a5":"a4",orientation:a5||landscape?"landscape":"portrait",compress:true});let count=0;
- const elements=!a5&&doc.body.classList.contains("both")?[doc.body]:doc.body.dataset.billingPaper?Array.from(doc.body.querySelectorAll<HTMLElement>(":scope > .copy,:scope > .billingPhysicalPage")):Array.from(doc.querySelectorAll<HTMLElement>(".copy"));if(!elements.length)elements.push(doc.body);
+ const elements=doc.body.dataset.billingPaper?Array.from(doc.body.querySelectorAll<HTMLElement>(":scope > .copy,:scope > .billingPhysicalPage,:scope > .billingPrintSheet")):Array.from(doc.querySelectorAll<HTMLElement>(".copy"));if(!elements.length)elements.push(doc.body);
  for(const element of elements){const rect=element.getBoundingClientRect(),height=Math.ceil(Math.max(element.scrollHeight,rect.height)),width=Math.round(rect.width),pageHeight=width*pageHeightMm/pageWidth;let offset=0;
  while(offset<height-1){let end=Math.min(height,offset+pageHeight);
  // Avoid cutting a row or the closing columns across generated PDF pages.

@@ -12,8 +12,8 @@ import { OutputRecordMenu } from "./output-record-menu";
 import "./outputs/outputs.css";
 import { recordOutput, pendingOutputCount, type OutputContext, type OutputAction } from "./lib/output-activity";
 
-export function DocumentViewer({ html, title, filename, copies, beforeOutput, activity, controls, outputDisabled = false, previewOnly = false, compactActions = false, saveInApp, findDuplicate, onUseA4 }: {
-  onUseA4?: () => void;
+export function DocumentViewer({ html, title, filename, copies, beforeOutput, activity, controls, actions, documentName, skipSaveChoice = false, outputDisabled = false, previewOnly = false, compactActions = false, saveInApp, findDuplicate }: {
+  actions?: ReactNode; documentName?: string; skipSaveChoice?: boolean;
   saveInApp?:()=>Promise<unknown>; findDuplicate?:()=>Promise<string|undefined>;
   compactActions?:boolean;
   previewOnly?: boolean; controls?: ReactNode; activity?: OutputContext; html: string; title: string; filename: string; outputDisabled?: boolean;
@@ -23,6 +23,8 @@ export function DocumentViewer({ html, title, filename, copies, beforeOutput, ac
   const [syncPending,setSyncPending]=useState(0);
   useEffect(()=>{const update=()=>setSyncPending(activity?pendingOutputCount(activity):0);update();window.addEventListener("jinam:output-list-updated",update);return()=>window.removeEventListener("jinam:output-list-updated",update);},[activity?.businessId,activity?.kind,activity?.id]);
   const frame = useRef<HTMLIFrameElement>(null);
+  const root = useRef<HTMLDivElement>(null), outputKey = useRef<(event:KeyboardEvent)=>void>(()=>{});
+  const menuOnly = Boolean(actions);
   const outputHtml=useRef(html),outputContext=useRef(activity);
   useEffect(()=>{outputContext.current=activity;},[activity?.businessId,activity?.kind,activity?.id]);
   const urls = useRef<string[]>([]);
@@ -35,6 +37,15 @@ export function DocumentViewer({ html, title, filename, copies, beforeOutput, ac
   const [download, setDownload] = useState("");
   const [layout, setLayout] = useState({ blocked: false, message: "" });
   const clearGestures = useRef<() => void>(() => {});
+  useEffect(()=>{outputKey.current=event=>{
+    if(!(menuOnly||html.includes("data-billing-paper="))||!(event.ctrlKey||event.metaKey)||event.altKey||event.shiftKey||event.key.toLowerCase()!=="p")return;
+    const dialog=root.current?.closest('[role="dialog"]');
+    const top=Array.from(document.querySelectorAll<HTMLElement>('dialog[open],[role="dialog"]')).filter(element=>element.getClientRects().length).at(-1);
+    if(!dialog||top!==dialog)return;
+    event.preventDefault();event.stopPropagation();
+    if(ready&&readyHtml===html&&!busy&&!outputDisabled)void printDocument();
+  };});
+  useEffect(()=>{const key=(event:KeyboardEvent)=>outputKey.current(event);window.addEventListener("keydown",key,true);return()=>window.removeEventListener("keydown",key,true);},[]);
   useEffect(() => () => clearGestures.current(), []);
   const scale = useCallback(() => {
     const f = frame.current, doc = f?.contentDocument;
@@ -69,15 +80,18 @@ export function DocumentViewer({ html, title, filename, copies, beforeOutput, ac
         const move = (event: TouchEvent) => { if (event.touches.length === 2 && distance > 0) { event.preventDefault(); changeZoom(startZoom * separation(event) / distance); } };
         const end = () => { distance = 0; };
         const reset = () => setZoom("fit");
+        const key = (event:KeyboardEvent) => outputKey.current(event);
         doc.addEventListener("wheel", wheel, { passive: false });
         doc.addEventListener("touchstart", start, { passive: false });
         doc.addEventListener("touchmove", move, { passive: false });
         doc.addEventListener("touchend", end);
         doc.addEventListener("touchcancel", end);
         doc.addEventListener("dblclick", reset);
+        doc.addEventListener("keydown", key, true);
         clearGestures.current = () => {
           doc.removeEventListener("wheel", wheel); doc.removeEventListener("touchstart", start); doc.removeEventListener("touchmove", move);
           doc.removeEventListener("touchend", end); doc.removeEventListener("touchcancel", end); doc.removeEventListener("dblclick", reset);
+          doc.removeEventListener("keydown", key, true);
         };
       }
       setReadyHtml(html);
@@ -87,11 +101,13 @@ export function DocumentViewer({ html, title, filename, copies, beforeOutput, ac
   }
   async function track(action: OutputAction) { if (outputContext.current) await recordOutput(outputContext.current, action, outputHtml.current); }
   async function chooseSave(){
+    if(skipSaveChoice)return true;
     if(!activity&&!saveInApp)return true;
+    const outputName=documentName||filename||title;
     let duplicate:string|undefined;
-    try{duplicate=findDuplicate?await findDuplicate():activity&&await savedOutputExists(activity,html)?title:undefined;}catch{setNotice('Saved-copy check unavailable. Printing remains available.');}
-    const choice=await askSaveChoice(title,duplicate);if(choice==='cancel')return false;if(choice==='skip')return true;
-    try{const saved=await saveInApp?.();const context=(saved&&typeof saved==='object'&&'businessId' in saved?saved:activity) as OutputContext|undefined;if(context){outputContext.current=context;await queueSavedOutput({...context,title:context.title||title},html);}}catch(e){setNotice('Save pending. Continuing with the open copy: '+(e as Error).message);}return true;
+    try{duplicate=findDuplicate?await findDuplicate():activity&&await savedOutputExists(activity,html)?outputName:undefined;}catch{setNotice('Saved-copy check unavailable. Printing remains available.');}
+    const choice=await askSaveChoice(outputName,duplicate);if(choice==='cancel')return false;if(choice==='skip')return true;
+    try{const saved=await saveInApp?.();const context=(saved&&typeof saved==='object'&&'businessId' in saved?saved:activity) as OutputContext|undefined;if(context){outputContext.current=context;await queueSavedOutput({...context,title:context.title||outputName},html);}}catch(e){setNotice('Save pending. Continuing with the open copy: '+(e as Error).message);}return true;
   }
   async function downloadPdf() {
     if (pending.current) return;
@@ -124,7 +140,7 @@ export function DocumentViewer({ html, title, filename, copies, beforeOutput, ac
       try{await beforeOutput?.();}catch(e){setError("Printing the open copy. Shared verification is unavailable: "+(e as Error).message);}
       const f = frame.current, target = f?.contentWindow;
       if (!f || !target) throw Error("The document is still loading. Try again shortly.");
-      const doc = await readyDocument(f, copies, true);
+      const doc = await readyDocument(f, copies);
       await track("print-requested");
       doc.body.style.zoom = "1";
       target.addEventListener("afterprint", scale, { once: true });
@@ -139,18 +155,19 @@ export function DocumentViewer({ html, title, filename, copies, beforeOutput, ac
     const tab = window.open("", "_blank");
     if (!tab) { setError("Allow the document tab to open, then retry."); return; }
     tab.opener = null; tab.document.open(); tab.document.write(html.replace("<head>", '<head><meta name="viewport" content="width=794">')); tab.document.close();
-    void (async () => { try { try{await beforeOutput?.();}catch(e){setError("Printing the open copy. Shared verification is unavailable: "+(e as Error).message);} await readyDocument({ contentDocument: tab.document } as HTMLIFrameElement, copies, true); await track("document-opened"); } catch (e) { setError((e as Error).message); tab.close(); } })();
+    void (async () => { try { try{await beforeOutput?.();}catch(e){setError("Printing the open copy. Shared verification is unavailable: "+(e as Error).message);} await readyDocument({ contentDocument: tab.document } as HTMLIFrameElement, copies); await track("document-opened"); } catch (e) { setError((e as Error).message); tab.close(); } })();
   }
   async function share() {
     if (!file) return;
     try { await track("share-requested"); await navigator.share({ files: [file], title: filename }); }
     catch (e) { if ((e as Error).name !== "AbortError") setError("Sharing is unavailable here. Use Download PDF."); }
   }
-  return <div className="documentViewer" aria-busy={Boolean(busy)}>{saveChoiceDialog}{syncPending>0&&<p role="status">Output record pending sync. Printing and downloads remain available.</p>}
-    <div className="documentViewerActions">
-      {!previewOnly && <><button className="primary" type="button" disabled={!ready || readyHtml !== html || Boolean(busy) || outputDisabled} onClick={() => void printDocument()}>{busy === "print" ? "Opening Print…" : "Print"}</button>
+  const outputMenu=menuOnly&&!previewOnly?<ActionMenu label="Document Actions" iconOnly viewport><button type="button" disabled={!ready||readyHtml!==html||Boolean(busy)||outputDisabled} onClick={()=>void printDocument()}>{busy==="print"?"Opening Print…":"Print"}</button><button type="button" disabled={!ready||readyHtml!==html||Boolean(busy)||outputDisabled} onClick={()=>void downloadPdf()}>{busy==="download"?"Downloading PDF…":"Download PDF"}</button>{actions}</ActionMenu>:null;
+  return <div ref={root} className="documentViewer" aria-busy={Boolean(busy)}>{saveChoiceDialog}{syncPending>0&&<p role="status">Output record pending sync. Printing and downloads remain available.</p>}
+    <div className={`documentViewerActions${menuOnly?" documentViewerHasOutputMenu":""}`}>
+      {!previewOnly && !menuOnly && <><button className="primary" type="button" disabled={!ready || readyHtml !== html || Boolean(busy) || outputDisabled} onClick={() => void printDocument()}>{busy === "print" ? "Opening Print…" : "Print"}</button>
       <button className="secondary" type="button" disabled={!ready || readyHtml !== html || Boolean(busy) || outputDisabled} onClick={() => void downloadPdf()}>{busy === "download" ? "Downloading PDF…" : "Download PDF"}</button></>}
-      {controls && <fieldset className="documentOutputControls" disabled={Boolean(busy)}>{controls}</fieldset>}
+      {controls && <fieldset className="documentOutputControls" disabled={Boolean(busy)}>{controls}</fieldset>}{outputMenu}
       {activity && !outputDisabled && !compactActions && <OutputRecordMenu context={activity} content={html} beforeSave={beforeOutput}/>}
       {!previewOnly && !compactActions && <ActionMenu label="More Options">
         <button className="secondary" type="button" disabled={!ready || Boolean(busy) || outputDisabled} onClick={openDocument}>Open Document In New Tab</button>
@@ -158,7 +175,7 @@ export function DocumentViewer({ html, title, filename, copies, beforeOutput, ac
         {file && typeof navigator !== "undefined" && navigator.canShare?.({ files: [file] }) && <button className="secondary" type="button" onClick={() => void share()}>Share PDF</button>}
       </ActionMenu>}
     </div>
-    {layout.message && <div className="documentLayoutWarning" role={layout.blocked ? "alert" : "status"}><p>{layout.message}</p>{layout.blocked && onUseA4 && <button type="button" className="secondary" onClick={onUseA4}>Switch to A4</button>}</div>}
+    {layout.message && <p className="documentContinuationNote" role="status"><span aria-hidden="true">ⓘ</span> {layout.message}</p>}
     {error && <DismissibleMessage role="alert">{error}</DismissibleMessage>}{notice && <DismissibleMessage role="status">{notice}</DismissibleMessage>}
     <iframe ref={frame} title={title} srcDoc={busy?capturedHtml:html} onLoad={() => void load()}/>
   </div>;

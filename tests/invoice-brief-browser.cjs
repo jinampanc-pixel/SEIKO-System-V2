@@ -53,8 +53,7 @@ module.exports=async({page,seed,navigate,order,sqlite})=>{
  await issuing.getByText(/Invoice draft saved in this browser/).waitFor();
  assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM seiko_billing_documents WHERE json_extract(data,'$.orderId')=?").get(o.orderId).n,0);
  await issuing.getByRole('button',{name:uiLabel('Cancel',true),exact:true}).click();if(await page.locator('.appConfirmation').count())await page.locator('.appConfirmation').getByRole('button',{name:'Continue',exact:true}).click();
- await navigate('Billing');await page.locator('.billingCreateMenu>summary').click();await page.getByRole('button',{name:uiLabel('+ Invoice',true),exact:true}).click();
- await require('./select-bill-source.cjs')(page,issuing,o.orderId);
+ await navigate('Billing');const draftRow=page.locator('.billingDraftRow').filter({hasText:'Example Uniform Client'});await draftRow.waitFor();assert.match(await draftRow.innerText(),/This browser/);await draftRow.getByRole('button',{name:'Resume Draft',exact:true}).click();
  assert.equal(await issuing.locator('.billingLine').first().getByLabel(uiLabel('Item / Service',true),{exact:true}).inputValue(),'Custom class grouping');
  assert.equal(await issuing.locator('.billingLine').first().getByLabel(uiLabel('Rate ₹',true),{exact:true}).inputValue(),'1');
  await issuing.locator('.billingLine').first().getByLabel(uiLabel('Rate ₹', true),{exact:true}).fill('800');await issuing.getByRole('button',{name:uiLabel('Issue Invoice', true),exact:true}).click();await issuing.waitFor({state:'hidden'});await page.getByRole('dialog').getByRole('button',{name:uiLabel('Close', true),exact:true}).click();

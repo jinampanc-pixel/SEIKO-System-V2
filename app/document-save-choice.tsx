@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
+import {CloseIcon} from './ui-icons';
 import './label-set-name.css';
 export type SaveChoice='save'|'skip'|'cancel';
 export function useDocumentSaveChoice(){
@@ -9,6 +10,6 @@ export function useDocumentSaveChoice(){
  useEffect(()=>{if(question&&!dialog.current?.open)dialog.current?.showModal();},[question]);
  useEffect(()=>()=>{answer.current?.('cancel');answer.current=null;},[]);
  const askSaveChoice=(title:string,duplicate?:string)=>new Promise<SaveChoice>(resolve=>{answer.current?.('cancel');answer.current=resolve;setQuestion({title,duplicate});});
- const saveChoiceDialog=question?createPortal(<dialog ref={dialog} className="labelSetNameDialog documentSaveChoice" aria-label={question.duplicate?'Replace Saved Document':'Save Document'} onCancel={e=>{e.preventDefault();finish('cancel');}} onKeyDown={e=>{if(e.key==='Escape')e.stopPropagation();}}><header><h2>{question.duplicate?'Already Saved':'Save In App?'}</h2><button type="button" aria-label="Close Save Choice" onClick={()=>finish('cancel')}>×</button></header><p>{question.duplicate||question.title}</p><div><button type="button" className="secondary" onClick={()=>finish('skip')}>{question.duplicate?'Don’t Replace':'Don’t Save'}</button><button type="button" className="primary" onClick={()=>finish('save')}>{question.duplicate?'Replace':'Save'}</button></div></dialog>,document.body):null;
+ const saveChoiceDialog=question?createPortal(<dialog ref={dialog} className="labelSetNameDialog documentSaveChoice" aria-label={question.duplicate?'Replace Saved Document':'Save Document'} onCancel={e=>{e.preventDefault();finish('cancel');}} onKeyDown={e=>{if(e.key==='Escape')e.stopPropagation();}}><header><h2>{question.duplicate?'Already Saved':'Save In App?'}</h2><button type="button" className="uiIconButton uiCloseButton" aria-label="Close Save Choice" title="Close" onClick={()=>finish('cancel')}><CloseIcon/></button></header><p>{question.duplicate||question.title}</p><div><button type="button" className="secondary" onClick={()=>finish('skip')}>{question.duplicate?'Don’t Replace':'Don’t Save'}</button><button type="button" className="primary" onClick={()=>finish('save')}>{question.duplicate?'Replace':'Save'}</button></div></dialog>,document.body):null;
  return {askSaveChoice,saveChoiceDialog};
 }
