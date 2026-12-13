@@ -566,3 +566,13 @@ test('local draft library preserves multiple drafts, account isolation and legac
  assert.equal(exports.listInvoiceDrafts('owner').length,3);exports.clearIssuedInvoiceDraft('owner','same-order','draft-one');assert.equal(exports.listInvoiceDrafts('owner').length,2);assert.equal(exports.listInvoiceDrafts('other').length,1);
  exports.clearIssuedInvoiceDraft('owner','legacy-order','legacy-draft');assert.equal(exports.listInvoiceDrafts('owner').length,1);
 });
+
+ test('versioned branding covers new documents while preserving historical invoices and receipts',()=>{
+  const old=invoice();const legacy=printing.billingPrintHtml(old,[],'customer');
+  assert.match(legacy,/seiko-logo-document\.svg/);assert.match(legacy,/#173c5e/);
+  const fresh={...old,brandVersion:'uniforms-v1'};
+  for(const kind of ['invoice','quotation','delivery_challan']){const html=printing.billingPrintHtml({...fresh,kind},[],'customer');assert.match(html,/seiko-uniforms-v1\/logo-black\.png/);assert.match(html,/#F5F238/);assert.match(html,/data-billing-brand="uniforms-v1"/);assert.match(html,/Seiko Document Sans/);assert.doesNotMatch(html,/seiko-logo-document\.svg/);}
+  const oldReceipt=payment('old-receipt',20);assert.match(printing.billingPrintHtml(fresh,[],'customer',oldReceipt),/seiko-logo-document\.svg/,'old receipts retain legacy branding even if later linked to a new invoice');
+  assert.match(printing.billingPrintHtml(old,[],'customer',{...oldReceipt,appearance:{brandVersion:'uniforms-v1'}}),/seiko-uniforms-v1\/logo-black\.png/,'new receipts use their own brand snapshot');
+  assert.equal(old.brandVersion,undefined,'printing does not mutate stored records');
+ });

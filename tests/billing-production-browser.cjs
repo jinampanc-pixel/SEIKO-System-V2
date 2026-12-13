@@ -23,7 +23,7 @@ module.exports=async({page,billing,navigate,base,seed,order,sqlite})=>{
  await navigate('Billing');
  const surface=page.getByRole('region',{name:uiLabel('SEIKO billing', true),exact:true});
  await surface.getByText(uiLabel('Non-GST · Active documents', true),{exact:true}).waitFor();
- assert.equal(await surface.locator('.phase2BrandHeader img').getAttribute('alt'),'SEIKO Tailors');
+ assert.equal(await surface.locator('.phase2BrandHeader img').getAttribute('alt'),'Seiko Uniforms');
  assert.equal(await surface.getByRole('button',{name:uiLabel('Export backup', true),exact:true}).count(),0);
  assert.equal(await surface.getByRole('link',{name:uiLabel('Backup & recovery', true),exact:true}).count(),0);
  await surface.locator('.billingFilters > summary').click();

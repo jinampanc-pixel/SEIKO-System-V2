@@ -46,7 +46,7 @@ Official font sources: [Montserrat](https://github.com/google/fonts/tree/main/of
 
 ## Integration status
 
-The first app integration includes Seiko-scoped colour and typography rules, canonical business display name, stacked logo slots, install icons, theme metadata and service-worker asset versioning. Other businesses keep their own presets. Existing issued documents and saved label geometry are not rewritten. A new-document branding snapshot/version migration must be implemented and reviewed before changing financial document output; existing print HTML/assets remain intact in this initial phase. Deployment is not included in this package creation.
+The first app integration includes Seiko-scoped colour and typography rules, canonical business display name, stacked logo slots, install icons, theme metadata and service-worker asset versioning. Other businesses keep their own presets. Existing issued documents and saved label geometry are not rewritten. New financial documents now store the uniforms-v1 branding version, and new receipts keep their own appearance snapshot independently of the invoice. Existing issued documents retain their original branding, including during amendment. Production and delivery output also support the new identity. No financial-data migration or printer recalibration is required. Production release is tracked separately from the artwork package.
 
 Desktop/mobile brand checks cover Home, Orders and Billing at 360, 390 and 1366 px. The general responsive audit covers 228 combinations. Actual local screenshots in the PDF use isolated demonstration records, not production data.
 

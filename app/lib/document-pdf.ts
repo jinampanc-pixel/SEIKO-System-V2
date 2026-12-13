@@ -2,6 +2,12 @@ import { fitBillingCopies, paginateBillingDocument, type BillingCopies } from ".
 export async function readyDocument(frame:HTMLIFrameElement,copies?:BillingCopies){
  const doc=frame.contentDocument;if(!doc||!doc.body?.textContent?.trim())throw Error("Document is not ready. Wait for the preview and try again.");
  await doc.fonts.ready;
+ if((doc.body.dataset.billingBrand==="uniforms-v1"||doc.body.dataset.seikoBrand==="uniforms-v1")&&!doc.querySelector('[data-embedded-brand-font]')){
+  const response=await fetch('/fonts/seiko-uniforms/DM-Sans.ttf');if(!response.ok)throw Error('The document font could not load. Retry before printing.');
+  const bytes=new Uint8Array(await response.arrayBuffer());let binary='';for(const byte of bytes)binary+=String.fromCharCode(byte);
+  const style=doc.createElement('style');style.dataset.embeddedBrandFont='true';style.textContent=`@font-face{font-family:"Seiko Document Sans";src:url("data:font/ttf;base64,${btoa(binary)}") format("truetype");font-weight:100 1000}body{font-family:"Seiko Document Sans",Arial,sans-serif}`;doc.head.append(style);
+  await doc.fonts.load('11px "Seiko Document Sans"');await doc.fonts.ready;
+ }
  await Promise.all(Array.from(doc.images).map(async image=>{try{if(image.complete&&image.naturalWidth>0)return;if(image.decode)await image.decode();else await new Promise<void>((resolve,reject)=>{image.onload=()=>resolve();image.onerror=()=>reject(Error("A document image could not load."));});if(!image.naturalWidth)throw Error("A document image could not load.");}catch(error){if(image.classList.contains('productionProductPhoto')){image.remove();return;}throw error;}}));
  // One available reference photo per specification; absent media reserves no space.
  for(const cell of doc.querySelectorAll('.productionSpecificationHeader th:first-child')){Array.from(cell.querySelectorAll('.productionProductPhoto')).slice(1).forEach(image=>image.remove());if(!cell.textContent?.trim()&&!cell.querySelector('img'))cell.parentElement?.remove();}

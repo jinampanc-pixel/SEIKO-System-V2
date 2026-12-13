@@ -77,14 +77,14 @@ export function Production({businessId,canManage,initialOrderId,initialMembers,o
  const included=useMemo(()=>products.filter(product=>!excluded.includes(product.name)&&product.quantity>0),[products,excluded]);
  const earlier=useMemo(()=>{const keys=new Set<string>(),people=new Map<string,Set<string>>();for(const product of included)for(const row of product.rows){keys.add(row.key);const identity=JSON.stringify([row.orderId,row.productId]),ids=people.get(identity)||new Set<string>();row.members.forEach(member=>ids.add(member.recordId));people.set(identity,ids);}return shared.ledger.handoffs.filter(h=>h.status!=='Cancelled'&&h.allocations.some(row=>keys.has(row.key)||(row.members||[]).some(member=>people.get(JSON.stringify([row.orderId,row.productId]))?.has(member.recordId))));},[included,shared.ledger]);
  const canCreate=!busy&&!submitting&&canManage&&included.length>0&&included.every(product=>!product.unresolved);
- const html=useMemo(()=>active?productionDocumentHtml(productionHandoffContent(active,businessId)):'',[active,businessId]);
+ const html=useMemo(()=>active?productionDocumentHtml(productionHandoffContent(active,businessId),businessId):'',[active,businessId]);
  const duplicate=useRef<{id:string;number:string;name:string;status:string}|null>(null),duplicateVersion=useRef<number|null>(null);
  const findDuplicate=async()=>{duplicate.current=null;duplicateVersion.current=null;if(!active)return;const result=await requestProduction(businessId,{operation:'find-duplicate',handoff:active});duplicate.current=result.duplicate||null;duplicateVersion.current=result.version;return duplicate.current?duplicate.current.number+' · '+duplicate.current.name:undefined;};
  const submit=async(handoff:ProductionHandoff)=>{
   if(submission.current)return;submission.current=true;setSubmitting(true);setError('');
   try{
    // Saving a cutting document does not issue or reserve production work.
-   const document=productionDocumentHtml(productionHandoffContent(handoff,businessId));
+   const document=productionDocumentHtml(productionHandoffContent(handoff,businessId),businessId);
    const existing=duplicate.current;const id=existing?.id||handoff.id;
    retainPendingDocument({id,businessId,kind:'production',title:handoff.name,html:document,body:{businessId,operation:existing&&existing.status!=='Draft'?'replace':'save',id,expectedVersion:duplicateVersion.current??shared.version,orderIds:[],release:false,handoff:{...handoff,id}}});
    // The durable local copy opens immediately; network saving never gates printing.

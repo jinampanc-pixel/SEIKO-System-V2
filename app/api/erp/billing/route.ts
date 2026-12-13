@@ -126,7 +126,7 @@ export async function POST(request: Request) {
         const client = JSON.parse(row.data) as { id:string; type:string; name:string; contactPerson:string; phone:string; email:string; billingAddress:string; gstin:string };
         clientSnapshot = { clientId: client.id, clientType: client.type, clientName: client.name, clientContactPerson: client.contactPerson, clientPhone: client.phone, clientEmail: client.email, clientAddress: client.billingAddress, clientGstin: client.gstin };
       }
-      const saved: SeikoCommercialDocument = { ...draft, ...clientSnapshot, creationFingerprint, archivedAt:undefined,deletedAt:undefined, revision:undefined,amendedAt:undefined,amendedBy:undefined, number: "", status: "issued", createdAt: now, updatedAt: now };
+      const saved: SeikoCommercialDocument = { ...draft, ...clientSnapshot, brandVersion: "uniforms-v1", creationFingerprint, archivedAt:undefined,deletedAt:undefined, revision:undefined,amendedAt:undefined,amendedBy:undefined, number: "", status: "issued", createdAt: now, updatedAt: now };
       const problem = validateBillingDocument(saved); if (problem) return reply(problem);
       const snapshotProblem = snapshotError(saved); if (snapshotProblem) return reply(snapshotProblem,403);
       await db.prepare(`INSERT INTO seiko_billing_documents(id,data,total_paise,created_by)
@@ -147,7 +147,7 @@ export async function POST(request: Request) {
       if (draft.orderId !== original.orderId) return reply("The source order cannot be changed during amendment.");
       if (draft.kind !== original.kind) return reply("The document type cannot be changed.");
       const now = new Date().toISOString();
-      const saved: SeikoCommercialDocument = { ...draft, pricingSnapshot:original.pricingSnapshot,credits:original.credits,supplementaryFor:original.supplementaryFor, archivedAt:original.archivedAt,deletedAt:original.deletedAt, id: original.id, number: original.number, status: "issued", createdAt: original.createdAt, updatedAt: now, revision: (original.revision || 0) + 1, amendedAt: now, amendedBy: actor.email };
+      const saved: SeikoCommercialDocument = { ...draft, brandVersion:original.brandVersion, pricingSnapshot:original.pricingSnapshot,credits:original.credits,supplementaryFor:original.supplementaryFor, archivedAt:original.archivedAt,deletedAt:original.deletedAt, id: original.id, number: original.number, status: "issued", createdAt: original.createdAt, updatedAt: now, revision: (original.revision || 0) + 1, amendedAt: now, amendedBy: actor.email };
       const problem = validateBillingDocument(saved); if (problem) return reply(problem);
       const snapshotProblem = snapshotError(saved, original); if (snapshotProblem) return reply(snapshotProblem,403);
       const paid = await db.prepare("SELECT COALESCE(SUM(amount_paise),0) AS total FROM seiko_billing_payments WHERE invoice_id = ?").bind(draft.id).first<{ total: number }>();
@@ -170,7 +170,7 @@ export async function POST(request: Request) {
       const retry=receipts.find(p=>p.id===draft.id);
       if(retry){if(retry.refundOf!==source.id||retry.amount!==-draft.amount||retry.date!==draft.date||retry.mode!==draft.mode.trim()||retry.notes!==draft.notes.trim()||(retry.reference||"")!==String(draft.reference||""))return reply("This refund reference was already saved with different details.",409);}
       else if(draft.date<source.date||draft.amount>refundablePaymentAmount(source,decodedDocs,receipts))return reply("Refund exceeds the available credit or advance, or predates the payment. Review billing before refunding.",409);
-      const saved:SeikoPaymentRecord={id:draft.id,refundOf:source.id,refundReceiptNumber:source.receiptNumber,invoiceId:source.invoiceId,orderId:source.orderId,orderNo:source.orderNo,clientName:source.clientName||decodedDocs.find(d=>d.id===source.invoiceId)?.clientName,clientPhone:source.clientPhone,receiptNumber:"",amount:-draft.amount,date:draft.date,mode:draft.mode.trim(),reference:String(draft.reference||""),notes:draft.notes.trim(),showNotes:true,appearance:source.appearance,createdAt:new Date().toISOString(),refundedBy:actor.email};
+      const saved:SeikoPaymentRecord={id:draft.id,refundOf:source.id,refundReceiptNumber:source.receiptNumber,invoiceId:source.invoiceId,orderId:source.orderId,orderNo:source.orderNo,clientName:source.clientName||decodedDocs.find(d=>d.id===source.invoiceId)?.clientName,clientPhone:source.clientPhone,receiptNumber:"",amount:-draft.amount,date:draft.date,mode:draft.mode.trim(),reference:String(draft.reference||""),notes:draft.notes.trim(),showNotes:true,appearance:{...source.appearance,brandVersion:"uniforms-v1"},createdAt:new Date().toISOString(),refundedBy:actor.email};
       await db.prepare("INSERT INTO seiko_billing_payments(id,invoice_id,amount_paise,data,created_by) SELECT ?,?,?,?,? WHERE "+paymentStampSql+"=? AND "+documentStampSql+"=? AND EXISTS(SELECT 1 FROM seiko_billing_payments WHERE id=? AND data=?) ON CONFLICT(id) DO NOTHING").bind(saved.id,saved.invoiceId,Math.round(saved.amount*100),JSON.stringify(saved),actor.email,stamp?.payments||"",stamp?.documents||"",source.id,sourceRow.data).run();
       const recorded=await db.prepare("SELECT data FROM seiko_billing_payments WHERE id=?").bind(saved.id).first<{data:string}>();
       if(!recorded)return reply("The refundable balance changed. Reload before recording this refund.",409);
@@ -259,10 +259,11 @@ export async function POST(request: Request) {
         if(!stored.invoiceId&&!stored.orderId&&(stored.clientName!==payment.clientName?.trim()||(stored.clientPhone||"")!==String(payment.clientPhone||"")))return reply("This payment reference was already saved for a different payer.",409);
         return await respondLedger();
       }
+      if (!payment.appearance) payment.appearance = { brandVersion: "uniforms-v1", supplier: profile?.supplier };
       if (payment.appearance) {
         // Appearance is a snapshot only; it must not override receipt/invoice financial fields.
         const { supplier, signatory, showSignatory, showSignature, showStamp, showSigningDate, signingDate } = payment.appearance;
-        payment.appearance = { supplier, signatory, showSignatory, showSignature, showStamp, showSigningDate, signingDate };
+        payment.appearance = { brandVersion: "uniforms-v1", supplier, signatory, showSignatory, showSignature, showStamp, showSigningDate, signingDate };
         const error = snapshotError(payment.appearance as SeikoCommercialDocument);
         if (error) return reply(error,403);
         if (showSigningDate && (!signingDate || !validBillingDate(signingDate))) return reply("Choose a valid signing date.");

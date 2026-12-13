@@ -31,6 +31,7 @@ export function DocumentViewer({ html, title, filename, copies, beforeOutput, ac
   const pending = useRef(false);
   const [ready, setReady] = useState(false), [busy, setBusy] = useState("");
   const [readyHtml, setReadyHtml] = useState("");
+  const loadEpoch = useRef(0);
   const [capturedHtml,setCapturedHtml]=useState(html);
   const [error, setError] = useState(""), [notice, setNotice] = useState("");
   const [zoom, setZoom] = useState("fit"), [file, setFile] = useState<File | null>(null);
@@ -59,9 +60,11 @@ export function DocumentViewer({ html, title, filename, copies, beforeOutput, ac
   useEffect(() => () => { for (const url of urls.current) URL.revokeObjectURL(url); }, []);
   useEffect(() => { queueMicrotask(() => { setFile(null); setDownload(""); setNotice(""); }); }, [html, copies, filename]);
   async function load() {
+    const epoch = ++loadEpoch.current, loadingFrame = frame.current, loadingDoc = loadingFrame?.contentDocument;
     setReady(false); setError("");
     try {
-      const loaded = frame.current ? await readyDocument(frame.current, copies) : null;
+      const loaded = loadingFrame ? await readyDocument(loadingFrame, copies) : null;
+      if(epoch!==loadEpoch.current||loadingDoc!==frame.current?.contentDocument)return;
       const status = loaded ? billingLayoutStatus(loaded) : { blocked: false, message: "" };
       setLayout(status);
       scale();
@@ -97,7 +100,7 @@ export function DocumentViewer({ html, title, filename, copies, beforeOutput, ac
       setReadyHtml(html);
       setReady(!status.blocked);
     }
-    catch (e) { setError((e as Error).message); }
+    catch (e) { if(epoch===loadEpoch.current&&loadingDoc===frame.current?.contentDocument)setError((e as Error).message); }
   }
   async function track(action: OutputAction) { if (outputContext.current) await recordOutput(outputContext.current, action, outputHtml.current); }
   async function chooseSave(){

@@ -19,6 +19,7 @@ export type SeikoBillingLine = {
 };
 
 export type SeikoCommercialDocument = {
+  brandVersion?: "uniforms-v1";
   creationFingerprint?: string;
   pricingSnapshot?: PricingSnapshot;
   supplementaryFor?: string;
@@ -83,7 +84,7 @@ export type SeikoPaymentRecord = {
   revision?: number;
   amendedAt?: string;
   amendedBy?: string;
-  appearance?: Pick<SeikoCommercialDocument, "supplier" | "signatory" | "showSignatory" | "showSignature" | "showStamp" | "showSigningDate" | "signingDate">;
+  appearance?: Pick<SeikoCommercialDocument, "brandVersion" | "supplier" | "signatory" | "showSignatory" | "showSignature" | "showStamp" | "showSigningDate" | "signingDate">;
   orderNo?: string;
   clientName?: string;
   clientPhone?: string;

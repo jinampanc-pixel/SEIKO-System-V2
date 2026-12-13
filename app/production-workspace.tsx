@@ -114,7 +114,7 @@ export function AdvancedProduction({businessId,canManage,initialOrderId,onHome}:
   const patchAllocation=(key:string,change:Partial<ProductionAllocation>)=>setDraft(value=>value?{...value,allocations:value.allocations.map(row=>row.key===key?{...row,...change}:row),lays:change.lay!==undefined||change.stack!==undefined?value.lays.map(lay=>lay.id===(change.lay??value.allocations.find(row=>row.key===key)?.lay)?{...lay,confirmed:false}:lay):value.lays}:value);
   const openDocument=async()=>{
     if(!active)return;
-    const html=productionDocumentHtml(printSource.current?.innerHTML||'');
+    const html=productionDocumentHtml(printSource.current?.innerHTML||'',businessId);
     pdfOpen.current=true;setPdfHtml(html);setPdfFilename(active.number==='New draft'?'production-draft':active.number);
     if((draft||active.status==='Draft'&&active.purpose!=='reference')&&canManage){
       const handoff={...active,allocations:active.allocations.filter(row=>row.quantity>0)};
@@ -125,7 +125,7 @@ export function AdvancedProduction({businessId,canManage,initialOrderId,onHome}:
       setMessage('Handoff save pending.');void syncPendingDocuments();
     }
   };
-  useEffect(()=>{if(!active||draft&&!pdfOpen.current||!draft&&active.status==='Draft'&&active.purpose!=='reference'&&!pdfOpen.current)return;const frame=requestAnimationFrame(()=>{if(!printSource.current)return;pdfOpen.current=true;setPdfHtml(productionDocumentHtml(printSource.current.innerHTML));setPdfFilename(active.number==='New draft'?'production-draft':active.number);});return()=>cancelAnimationFrame(frame);},[active,draft,sheet,cuttingGrouping,bundleSize,preview]);
+  useEffect(()=>{if(!active||draft&&!pdfOpen.current||!draft&&active.status==='Draft'&&active.purpose!=='reference'&&!pdfOpen.current)return;const frame=requestAnimationFrame(()=>{if(!printSource.current)return;pdfOpen.current=true;setPdfHtml(productionDocumentHtml(printSource.current.innerHTML,businessId));setPdfFilename(active.number==='New draft'?'production-draft':active.number);});return()=>cancelAnimationFrame(frame);},[active,draft,sheet,cuttingGrouping,bundleSize,preview]);
   useEffect(()=>{const update=()=>setPendingProblem(pendingDocuments().find(row=>row.businessId===businessId&&row.kind==='production'&&row.id===active?.id)?.problem||'');update();window.addEventListener('jinam:pending-documents',update);return()=>window.removeEventListener('jinam:pending-documents',update);},[businessId,active?.id]);
   const ticketCount=active?.allocations.reduce((n,row)=>n+Math.ceil(row.quantity/bundleSize),0)||0;
   const tickets=ticketCount<=2000?active?.allocations.flatMap((row,index)=>Array.from({length:Math.ceil(row.quantity/bundleSize)},(_,ticket)=>({id:`${active.number}-B${bundleSize}-${index+1}-${ticket+1}`,row,quantity:Math.min(bundleSize,row.quantity-ticket*bundleSize)})))||[]:[];
