@@ -185,9 +185,6 @@
 .billingOutputControls small { flex-basis:100%; }
 @media(min-width:701px){.billingItems .billingLine > .billingRemoveItem{grid-column:-2/-1;grid-row:1;}}
 .billSourceField { display:grid; gap:5px; min-width:0; font-size:11px; }
-.billSourceInput { position:relative; min-width:0; }
-.billSourceInput select { width:100%; padding-right:48px!important; appearance:none; background-image:none!important; }
-.billSourceInput > button { position:absolute; inset:1px 1px 1px auto; width:42px; min-width:42px; padding:8px; border:0; background:transparent; color:inherit; display:grid; place-items:center; }
 .billSourceDialog { width:min(600px,calc(100vw - 24px)); max-height:85dvh; padding:20px; border:1px solid #bd945e; border-radius:12px; background:#fbf5ed; color:#173c5e; }
 .billSourceDialog::backdrop { background:#173c5e70; }
 .billSourceDialog header { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px; }
@@ -198,3 +195,9 @@
 .billSourceResults { display:grid; gap:8px; margin-top:12px; max-height:55dvh; overflow:auto; }
 .billSourceResults button { display:grid; gap:5px; text-align:left; padding:12px; border:1px solid #d8d2c8; border-radius:8px; background:transparent; color:inherit; overflow-wrap:anywhere; }
 .billSourceResults span { font-size:12px; }
+
+.billSourceTrigger{display:flex!important;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:10px 12px;text-align:left;border:1px solid var(--gold,#c3a06c);border-radius:8px;background:var(--paper,#fbf5ed);color:var(--navy,#173c5e)}
+.billSourceTrigger span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.billSourceTrigger svg{flex:none;width:20px;height:20px}
+.billSourceDialog[open]{position:fixed;inset:0;margin:auto;max-height:85dvh;overflow:auto}
+
+.documentViewerActions > .billingOutputControls{grid-column:1/-1;width:100%;min-width:0}.billingOutputControls label{flex:0 1 auto}.billingOutputControls small{font-size:11px;line-height:1.5}.billingLiveEditor > footer{flex-wrap:wrap}.billingLiveEditor > footer .billingActionError{flex:1 0 100%;margin:0;padding:8px 12px;color:#9f2525;background:#fff0ee;text-align:left;font-size:12px}

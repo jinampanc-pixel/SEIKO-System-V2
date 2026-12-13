@@ -83,7 +83,7 @@ function load(path, imports = {}) { const exports = {}; vm.runInNewContext(ts.tr
  await page.locator('.billingCreateMenu > summary').click();
   await page.getByRole('button',{name:uiLabel('+ Invoice', true),exact:true}).click();
   form=page.getByRole('dialog',{name:uiLabel('New invoice', true),exact:true});
-  await form.getByLabel(uiLabel('Bill source', false)).selectOption('order-test');
+  await require('./select-bill-source.cjs')(page,form,'order-test');
   assert.equal(await form.getByLabel(uiLabel('Quantity', true),{exact:true}).inputValue(),'3');
   assert.equal(await form.getByLabel(uiLabel('Client name *', true),{exact:true}).inputValue(),'School test');
   await form.getByLabel(uiLabel('Rate ₹', true),{exact:true}).fill('50'); await form.getByRole('button',{name:uiLabel('Save and print', true),exact:true}).click();
@@ -94,7 +94,7 @@ function load(path, imports = {}) { const exports = {}; vm.runInNewContext(ts.tr
  await page.locator('.billingCreateMenu > summary').click();
   await page.getByRole('button',{name:uiLabel('+ Challan', true),exact:true}).click();
   form=page.getByRole('dialog',{name:uiLabel('New delivery challan', true),exact:true});
-  await form.getByLabel(uiLabel('Bill source', false)).selectOption('order-test');
+  await require('./select-bill-source.cjs')(page,form,'order-test');
   assert.equal(await form.getByLabel(uiLabel('Rate ₹', true),{exact:true}).count(),0);
   await form.getByRole('button',{name:uiLabel('Save and print', true),exact:true}).click();
   const challanText=await preview.locator('body').innerText();

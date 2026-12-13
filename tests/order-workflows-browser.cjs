@@ -159,7 +159,7 @@ module.exports = async ({ page, browser, sqlite, order, seed, navigate, base, or
   for (const [name, title] of [['Create invoice', 'New invoice'], ['Create delivery challan', 'New delivery challan'], ['Create quotation', 'New quotation']]) {
     await action('SMOKE-001', name);
     const editor = page.getByRole('dialog', { name: uiLabel(title, true), exact: true });
-    assert.equal(await editor.getByLabel(uiLabel('Bill source', true), { exact: true }).inputValue(), order.orderId);
+    assert.equal(await editor.getByRole('button',{name:'Search Bill Source',exact:true}).getAttribute('data-order-id'), order.orderId);
     assert.equal(await editor.getByLabel(uiLabel('Client name *', true), { exact: true }).inputValue(), 'Smoke School');
     await editor.getByRole('button', { name: uiLabel('Cancel', true), exact: true }).click();
     await page.getByLabel(uiLabel('SEIKO billing', false)).getByRole('button', { name: uiLabel('← Back', true), exact: true }).click(); await page.locator('.orderCenterHead').waitFor(); await navigate('Orders');

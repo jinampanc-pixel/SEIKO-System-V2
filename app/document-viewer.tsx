@@ -31,6 +31,8 @@ export function DocumentViewer({ html, title, filename, copies, beforeOutput, ac
   const [error, setError] = useState(""), [notice, setNotice] = useState("");
   const [zoom, setZoom] = useState("fit"), [file, setFile] = useState<File | null>(null);
   const [download, setDownload] = useState("");
+  const clearGestures = useRef<() => void>(() => {});
+  useEffect(() => () => clearGestures.current(), []);
   const scale = useCallback(() => {
     const f = frame.current, doc = f?.contentDocument;
     if (!f || !doc?.body) return;
@@ -43,7 +45,37 @@ export function DocumentViewer({ html, title, filename, copies, beforeOutput, ac
   useEffect(() => { queueMicrotask(() => { setFile(null); setDownload(""); setNotice(""); }); }, [html, copies, filename]);
   async function load() {
     setReady(false); setError("");
-    try { if (frame.current) await readyDocument(frame.current, copies); scale(); setReady(true); }
+    try {
+      if (frame.current) await readyDocument(frame.current, copies);
+      scale();
+      clearGestures.current();
+      const doc = frame.current?.contentDocument;
+      if (doc) {
+        const currentZoom = () => Number(doc.body.style.zoom) || 1;
+        const changeZoom = (value: number) => setZoom(String(Math.max(0.2, Math.min(3, value))));
+        const wheel = (event: WheelEvent) => {
+          event.preventDefault();
+          changeZoom(currentZoom() * Math.exp(-event.deltaY * (event.deltaMode === 1 ? 0.025 : 0.002)));
+        };
+        let distance = 0, startZoom = 1;
+        const separation = (event: TouchEvent) => Math.hypot(event.touches[0].clientX - event.touches[1].clientX, event.touches[0].clientY - event.touches[1].clientY);
+        const start = (event: TouchEvent) => { if (event.touches.length === 2) { event.preventDefault(); distance = separation(event); startZoom = currentZoom(); } };
+        const move = (event: TouchEvent) => { if (event.touches.length === 2 && distance > 0) { event.preventDefault(); changeZoom(startZoom * separation(event) / distance); } };
+        const end = () => { distance = 0; };
+        const reset = () => setZoom("fit");
+        doc.addEventListener("wheel", wheel, { passive: false });
+        doc.addEventListener("touchstart", start, { passive: false });
+        doc.addEventListener("touchmove", move, { passive: false });
+        doc.addEventListener("touchend", end);
+        doc.addEventListener("touchcancel", end);
+        doc.addEventListener("dblclick", reset);
+        clearGestures.current = () => {
+          doc.removeEventListener("wheel", wheel); doc.removeEventListener("touchstart", start); doc.removeEventListener("touchmove", move);
+          doc.removeEventListener("touchend", end); doc.removeEventListener("touchcancel", end); doc.removeEventListener("dblclick", reset);
+        };
+      }
+      setReady(true);
+    }
     catch (e) { setError((e as Error).message); }
   }
   async function track(action: OutputAction) { if (outputContext.current) await recordOutput(outputContext.current, action, outputHtml.current); }
@@ -111,7 +143,7 @@ export function DocumentViewer({ html, title, filename, copies, beforeOutput, ac
     <div className="documentViewerActions">
       {!previewOnly && <><button className="primary" type="button" disabled={!ready || Boolean(busy) || outputDisabled} onClick={() => void printDocument()}>{busy === "print" ? "Opening Print…" : "Print"}</button>
       <button className="secondary" type="button" disabled={!ready || Boolean(busy) || outputDisabled} onClick={() => void downloadPdf()}>{busy === "download" ? "Downloading PDF…" : "Download PDF"}</button></>}
-      {controls}<label>Preview Zoom<select aria-label="Preview Zoom" value={zoom} onChange={e => setZoom(e.target.value)}><option value="fit">Fit Screen</option><option value="1">100%</option><option value="1.25">125%</option><option value="1.5">150%</option></select></label>
+      {controls}
       {activity && !outputDisabled && !compactActions && <OutputRecordMenu context={activity} content={html} beforeSave={beforeOutput}/>}
       {!previewOnly && !compactActions && <ActionMenu label="More Options">
         <button className="secondary" type="button" disabled={!ready || Boolean(busy) || outputDisabled} onClick={openDocument}>Open Document In New Tab</button>
