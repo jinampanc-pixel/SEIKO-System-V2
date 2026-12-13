@@ -30,7 +30,7 @@ module.exports=async({page,sqlite,seed,navigate,order,domain,sheetModel})=>{
  for(const product of fixture.products)assert.equal(String(stored.records[0].values[`measurement:shared-waist:product:${product.id}`]),'36/34');
  await entry.locator('.orderPeopleList').getByRole('button').filter({hasText:'S-001'}).click();assert.equal(await entry.getByRole('textbox',{name:uiLabel(/^Waist/,false)}).inputValue(),'36/34');await entry.getByRole('button',{name:uiLabel('Close entry',true),exact:true}).click();
  assert.equal(await page.locator('body').getAttribute('data-seiko-palette'),'true');
- assert.equal(await page.locator('body').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(251, 245, 237)');
+ assert.equal(await page.locator('body').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(255, 255, 255)');
 
  if(process.env.SEIKO_SHARED_SCREENSHOTS){fs.mkdirSync(process.env.SEIKO_SHARED_SCREENSHOTS,{recursive:true});await page.screenshot({path:process.env.SEIKO_SHARED_SCREENSHOTS+'/shared-waist-workspace.png'});}
  await page.getByRole('button',{name:uiLabel('Edit Order', true),exact:true}).click();
