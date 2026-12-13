@@ -183,6 +183,5 @@ export function billingLayoutStatus(doc: Document): { blocked: boolean; message:
     const overflow = copies.some(copy => copy.scrollHeight > copy.clientHeight + 1);
     return { blocked: overflow, message: overflow ? "This document does not fit on one A5 page. Switch to A4 before printing or downloading." : "" };
   }
-  const multiplePages = Boolean(doc.querySelector(".billingPhysicalPage")) || copies.some(copy => copy.scrollHeight > copy.clientWidth * 297 / 210 + 2);
-  return { blocked: false, message: multiplePages ? "This document is longer than one A4 page. Each copy continues on additional A4 pages." : "" };
+  return { blocked: false, message: "" };
 }

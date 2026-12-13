@@ -547,6 +547,6 @@ test('A5 overflow blocks output while A4 continuation stays available',async()=>
   await assert.rejects(pdf.readyDocument({contentDocument:overflow},'both',true),/Switch to A4/);
   assert.equal(await pdf.readyDocument({contentDocument:fitting},'both',true),fitting);
  }
- const longA4=makeDoc('a4',[1700,1700]);assert.equal(printing.billingLayoutStatus(longA4).blocked,false);assert.match(printing.billingLayoutStatus(longA4).message,/additional A4 pages/);
+ const longA4=makeDoc('a4',[1700,1700]);assert.equal(printing.billingLayoutStatus(longA4).blocked,false);assert.equal(printing.billingLayoutStatus(longA4).message,'');
  assert.equal(await pdf.readyDocument({contentDocument:longA4},'both',true),longA4);
 });
