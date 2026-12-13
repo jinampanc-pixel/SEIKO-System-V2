@@ -19,7 +19,7 @@ type LabelConfiguration = { purposes: PurposeDefinition[]; representations: Repr
 type PreferenceResponse = { ok: boolean; data?: { value?: LabelConfiguration | null; canManage?: boolean }; message?: string };
 
 const BUSINESS_LOGOS: Record<string, string> = {
-  seiko: "/brands/seiko-logo-approved.webp",
+  seiko: "/brands/seiko-uniforms-v1/logo-black.svg",
   "veyn-health": "/brands/veyn-health-logo.png",
   meth: "/brands/meth-logo.jpg",
 };

@@ -50,19 +50,20 @@ import "./mobile-ux.css";
 import "./chevron-consistency.css";
 import "./scrollbars.css";
 import "./dismissible-message.css";
+import "./seiko-uniforms-brand.css";
 import { PersonLookup } from "./person-lookup";
 import { AccessProvider } from "./access-control";
 import { BusinessApplicationRouter } from "./business-application-router";
 
 export const metadata: Metadata = {
-  title: "SEIKO TAILORS",
-  description: "SEIKO TAILORS order, measurement, production and billing workspace.",
+  title: "Seiko Uniforms",
+  description: "Seiko Uniforms order, measurement, production and billing workspace.",
   icons: { icon: [{ url: APP_ICONS.svg, type: "image/svg+xml" }, { url: APP_ICONS.small, sizes: "32x32", type: "image/png" }], shortcut: APP_ICONS.svg, apple: [{url:APP_ICONS.apple,sizes:"180x180",type:"image/png"}] },
-  manifest: "/manifest.webmanifest?v=5",
-  applicationName: "SEIKO TAILORS",
-  appleWebApp: { capable: true, statusBarStyle: "default", title: "SEIKO TAILORS" },
+  manifest: "/manifest.webmanifest?v=6",
+  applicationName: "Seiko Uniforms",
+  appleWebApp: { capable: true, statusBarStyle: "default", title: "Seiko Uniforms" },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><head><meta name="theme-color" content="#173c5e"/><meta name="color-scheme" content="light"/><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/></head><body><AccessProvider><OrderWorkflowHost/><PersonLookup/><BusinessApplicationRouter>{children}</BusinessApplicationRouter></AccessProvider></body></html>;
+  return <html lang="en"><head><meta name="theme-color" content="#F5F238"/><meta name="color-scheme" content="light"/><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/></head><body><AccessProvider><OrderWorkflowHost/><PersonLookup/><BusinessApplicationRouter>{children}</BusinessApplicationRouter></AccessProvider></body></html>;
 }

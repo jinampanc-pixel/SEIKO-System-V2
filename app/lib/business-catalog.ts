@@ -44,8 +44,8 @@ export type BusinessCatalogEntry = {
 const CATALOG: Record<string, BusinessCatalogEntry> = {
   seiko: {
     businessId: "seiko",
-    businessName: "Seiko",
-    logoUrl: "/brands/seiko-logo-approved.webp",
+    businessName: "Seiko Uniforms",
+    logoUrl: "/brands/seiko-uniforms-v1/logo-black.svg",
     themeKey: "seiko",
     app: "seiko-operations",
     // Billing is now a working SEIKO-specific workflow; unfinished legacy placeholders remain hidden.

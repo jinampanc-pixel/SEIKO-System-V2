@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { useAccess } from "./access-control";
 import { AppEnhancements } from "./app-enhancements";
@@ -10,6 +10,11 @@ import { VeynApplication } from "./veyn-app";
 export function BusinessApplicationRouter({ children }: { children: ReactNode }) {
   const { businessId } = useAccess();
   const pathname = usePathname();
+  useEffect(() => {
+    if (businessId === "seiko") document.body.dataset.seikoPalette = "true";
+    else delete document.body.dataset.seikoPalette;
+    return () => { delete document.body.dataset.seikoPalette; };
+  }, [businessId]);
 
   if ((pathname === "/backups" || pathname === "/activity" || pathname === "/outputs")) return <>{children}</>;
 

@@ -11,7 +11,7 @@ export type BillingProfile = {
   printPreferences?: BillingPrintPreferences;
 };
 export const emptyBillingProfile = (): BillingProfile => ({
-  supplier: { name: "SEIKO Tailors", address: "", phone: "", gstin: "", bank: "", accountName: "", bankName: "", accountNumber: "", ifsc: "", upi: "", paymentQr: "", showBank: false, showUpi: false, showQr: false },
+  supplier: { name: "Seiko Uniforms", address: "", phone: "", gstin: "", bank: "", accountName: "", bankName: "", accountNumber: "", ifsc: "", upi: "", paymentQr: "", showBank: false, showUpi: false, showQr: false },
   signatories: [], managerEmails: [], signatoryEmails: [], dueDays: 0,
   invoiceTerms: "Payment is due by the date stated on this invoice. Advances and part payments are acknowledged by separate receipts and adjusted against this invoice.\nRequest alterations within 10 calendar days of delivery; garments must be unworn and unwashed except for fitting. Corrections to our workmanship or departures from approved measurements are at no charge; other changes are quoted separately.\nIndian law applies. Competent courts at Vyara, Tapi, Gujarat may hear disputes where legally competent. Statutory consumer remedies and jurisdiction remain unaffected.",
   quotationTerms: "",

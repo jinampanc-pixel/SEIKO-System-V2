@@ -56,6 +56,7 @@ export function normalizeMembership(value: BusinessMembership): BusinessMembersh
   const granted = new Set(configuredModules);
   return {
     ...value,
+    ...(value.businessId === "seiko" ? { businessName: "Seiko Uniforms", logoUrl: "/brands/seiko-uniforms-v1/logo-black.svg", theme: THEME_PRESETS.seiko } : {}),
     modules: MODULES.filter(module => granted.has(module)),
     permissions: permissionsForRole(value.role, value.permissions),
   };
@@ -74,7 +75,7 @@ export function businessStorageKey(businessId: string, suffix: string): string {
 }
 
 export const THEME_PRESETS: Record<string, BusinessTheme> = {
-  seiko: { name: "SEIKO cream navy gold", primary: "#173c5e", primaryAlt: "#173c5e", accent: "#c3a06c", background: "#fbf5ed", surface: "#fbf5ed", ink: "#173c5e", muted: "#173c5e", headingFont: "sans" },
+  seiko: { name: "Seiko Uniforms lemon black", primary: "#171A19", primaryAlt: "#171A19", accent: "#F5F238", background: "#FFFFFF", surface: "#FFFFFF", ink: "#171A19", muted: "#565B58", headingFont: "sans" },
   // VÉYN is deliberately red-led. Green is reserved for secondary positive/status emphasis.
   veyn: { name: "Veyn Health master", primary: "#a50000", primaryAlt: "#bc1111", accent: "#4f744b", background: "#f8f5f2", surface: "#fffdfb", ink: "#321818", muted: "#756968", headingFont: "serif" },
   meth: { name: "MeTh master", primary: "#422629", primaryAlt: "#603437", accent: "#c02020", background: "#f7f4f4", surface: "#ffffff", ink: "#331416", muted: "#786365", headingFont: "sans" },

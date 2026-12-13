@@ -245,7 +245,7 @@ export async function passkeyRegistrationOptions(request: Request) {
     challengeId,
     publicKey: {
       challenge,
-      rp: { id: rpId, name: "SEIKO TAILORS" },
+      rp: { id: rpId, name: "Seiko Uniforms" },
       user: { id: toBase64Url(new TextEncoder().encode(user.id)), name: user.email, displayName: user.displayName },
       pubKeyCredParams: [{ type: "public-key", alg: -7 }],
       timeout: 60_000,

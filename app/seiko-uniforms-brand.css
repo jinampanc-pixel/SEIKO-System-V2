@@ -1,0 +1,30 @@
+/* Seiko Uniforms v1: the approved brand is scoped to this business only. */
+@font-face{font-family:"DM Sans";src:url("/fonts/seiko-uniforms/DM-Sans.ttf") format("truetype");font-weight:100 1000;font-style:normal;font-display:swap}
+body[data-seiko-palette="true"]{--brand-lemon:#F5F238;--brand-black:#171A19;--brand-white:#FFFFFF;--navy:#171A19;--navy2:#171A19;--ink:#171A19;--brand:#171A19;--blue:#171A19;--gold:#D4D7CF;--paper:#FFFFFF;--pale:#FAFAD9;--bg:#FFFFFF;--app-background:#FFFFFF;--muted:#565B58;--line:#D4D7CF;--heading-font:"DM Sans",Arial,sans-serif;font-family:"DM Sans",Arial,sans-serif!important;background:#FFFFFF;color:#171A19}
+body[data-seiko-palette="true"] :is(button,input,select,textarea){font-family:"DM Sans",Arial,sans-serif!important}
+body[data-seiko-palette="true"] :is(.topbar,.phase2BrandHeader,.labelCreateTopbar){background:var(--brand-lemon)!important;color:var(--brand-black)!important;border-bottom:1px solid var(--brand-black)!important}
+body[data-seiko-palette="true"] :is(.businessLogo.logo-seiko,.railBrand.logo-seiko,.globalHomeLogo){background:transparent!important}
+body[data-seiko-palette="true"] :is(.businessLogo.logo-seiko,.phase2BrandHeader .globalHomeLogo){width:100px!important;height:74px!important;min-width:100px;overflow:visible!important}
+body[data-seiko-palette="true"] :is(.businessLogo.logo-seiko img,.phase2BrandHeader .globalHomeLogo img){width:100%!important;height:100%!important;max-height:none!important;object-fit:contain!important;object-position:center!important;transform:none!important}
+body[data-seiko-palette="true"] .topbar{min-height:98px!important;height:auto!important;padding-top:10px!important;padding-bottom:10px!important}
+body[data-seiko-palette="true"] .phase2BrandHeader{min-height:98px!important}
+body[data-seiko-palette="true"] .seikoBillingWorkspace{--navy:#171A19;--paper:#FFFFFF;--line:#D4D7CF;--pale:#FAFAD9;--muted:#565B58}
+body[data-seiko-palette="true"] :is(button.primary,a.primary,.billingCreateMenu>summary,.seikoBillingWorkspace .phase2Actions button.primary){background:var(--brand-lemon)!important;color:var(--brand-black)!important;border-color:var(--brand-black)!important}
+body[data-seiko-palette="true"] :is(button.primary,a.primary,.billingCreateMenu>summary) :is(span,b,strong,small,svg){color:inherit!important}
+body[data-seiko-palette="true"] :is(.workspaceTable thead th,.workspaceTable thead th span,.workspaceTable thead th small){background:var(--brand-lemon)!important;color:var(--brand-black)!important;border-color:var(--line)!important}
+body[data-seiko-palette="true"] :is(.nav.active,.settingsModuleNav button.active,.accessTabs button.active,.billingDocumentFilters button.primary,.paymentTargetTabs button[aria-pressed=true]){background:var(--brand-lemon)!important;color:var(--brand-black)!important;border-color:var(--brand-black)!important}
+body[data-seiko-palette="true"] :is(.nav.active,.paymentTargetTabs button[aria-pressed=true]) :is(span,small){color:inherit!important}
+body[data-seiko-palette="true"] :is(.phase2Scrim,.accessPanelBackdrop,.membershipEditorBackdrop){background:#171A1970!important}
+body[data-seiko-palette="true"] :is(input,select,textarea):focus-visible{outline:2px solid var(--brand-black)!important;outline-offset:2px}
+body[data-seiko-palette="true"] .app .topbar .moduleMenu{top:98px!important}
+@media(max-width:600px){body[data-seiko-palette="true"] :is(.businessLogo.logo-seiko,.phase2BrandHeader .globalHomeLogo){width:82px!important;min-width:82px;height:61px!important}body[data-seiko-palette="true"] :is(.topbar,.phase2BrandHeader){min-height:82px!important}body[data-seiko-palette="true"] .app .topbar .moduleMenu{top:82px!important}}
+
+body[data-seiko-palette="true"] .app .topbar .businessWordmark.logo-seiko{width:99px!important;height:72px!important;overflow:visible!important}
+body[data-seiko-palette="true"] .app .topbar .businessWordmark.logo-seiko img{object-position:center!important;mix-blend-mode:normal!important}
+@media(max-width:600px){body[data-seiko-palette="true"] .app .topbar .businessWordmark.logo-seiko{width:82.5px!important;height:60px!important}}
+
+body[data-seiko-palette="true"] .app header.topbar{background:#F5F238!important;color:#171A19!important}
+body[data-seiko-palette="true"] .app header.phase2BrandHeader{background:#F5F238!important;color:#171A19!important}
+body[data-seiko-palette="true"] header.phase2BrandHeader[class],body[data-seiko-palette="true"] header.labelCreateTopbar[class]{background:#F5F238!important;color:#171A19!important}
+body[data-seiko-palette="true"]{--ui-font:"DM Sans",Arial,sans-serif;--heading-font:"DM Sans",Arial,sans-serif!important}
+body[data-seiko-palette="true"] :is(h1,h2,h3,h4){font-family:"DM Sans",Arial,sans-serif!important}

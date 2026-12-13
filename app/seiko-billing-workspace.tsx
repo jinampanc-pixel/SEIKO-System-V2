@@ -33,7 +33,7 @@ type Props = { suspended?:boolean; orders: SeikoOrder[]; legacyDocuments?: Seiko
 const money = formatInr;
 const today = () => new Date().toLocaleDateString("en-CA");
 const newLine = (): SeikoBillingLine => ({ id: crypto.randomUUID(), description: "", quantity: 1, unit: "pc", unitRate: 0, taxRate: 0, hsnSac: "" });
-const supplierBlank = () => ({ name: "SEIKO Tailors", address: "", phone: "", gstin: "", bank: "", upi: "", paymentQr: "", showBank: false, showUpi: false, showQr: false });
+const supplierBlank = () => ({ name: "Seiko Uniforms", address: "", phone: "", gstin: "", bank: "", upi: "", paymentQr: "", showBank: false, showUpi: false, showQr: false });
 
 function RefundForm({source,available,busy,error,onCancel,onSave}:{source:SeikoPaymentRecord;available:number;busy:boolean;error:string;onCancel:()=>void;onSave:(payment:SeikoPaymentRecord)=>void}){
   const [draft,setDraft]=useState<SeikoPaymentRecord>(()=>({...source,id:crypto.randomUUID(),refundOf:source.id,refundReceiptNumber:source.receiptNumber,receiptNumber:"",amount:available,date:today(),reference:"",notes:"",showNotes:true,createdAt:"",allocations:undefined,refundedAmount:undefined}));

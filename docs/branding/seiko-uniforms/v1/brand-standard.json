@@ -1,0 +1,104 @@
+{
+  "brand": "Seiko Uniforms",
+  "version": "1.0.0",
+  "status": "Approved B with requested collar refinements and stronger descriptor",
+  "colours": {
+    "lemon": {
+      "hex": "#F5F238",
+      "rgb": [
+        245,
+        242,
+        56
+      ]
+    },
+    "black": {
+      "hex": "#171A19",
+      "rgb": [
+        23,
+        26,
+        25
+      ]
+    },
+    "white": {
+      "hex": "#FFFFFF",
+      "rgb": [
+        255,
+        255,
+        255
+      ]
+    }
+  },
+  "typography": {
+    "seiko": "Custom outlined script extracted from approved B, not a stock-font identification",
+    "uniforms": {
+      "family": "Montserrat",
+      "weight": 700,
+      "visibleCapHeight": 9.9,
+      "visibleWidth": 99,
+      "interGlyphGapUnits": 4.9148,
+      "file": "fonts/Montserrat-Bold.ttf",
+      "sha256": "247f052d2f5b84a5bbe7831c3b08a71ca391ff54f1dfb9be88a3d3da569e3a38"
+    },
+    "interface": {
+      "family": "DM Sans",
+      "weights": [
+        400,
+        500,
+        600,
+        700
+      ],
+      "fontSource": "Google Fonts official repository",
+      "licence": "SIL Open Font License"
+    }
+  },
+  "geometry": {
+    "units": "proportional artwork units",
+    "collar": {
+      "x": 31.5,
+      "y": 0,
+      "width": 36,
+      "height": 23.4
+    },
+    "seiko": {
+      "x": 0,
+      "y": 24.3,
+      "width": 99,
+      "height": 32.4
+    },
+    "uniforms": {
+      "x": 0,
+      "y": 62.1,
+      "width": 99,
+      "height": 9.9
+    },
+    "total": {
+      "width": 99,
+      "height": 72
+    },
+    "gaps": {
+      "collarToSeiko": 0.9,
+      "seikoToUniforms": 5.4
+    },
+    "minimumClearSpace": 13.5
+  },
+  "numerology": {
+    "method": "digital root excluding decimal point",
+    "construction": "23.4 + 0.9 + 32.4 + 5.4 + 9.9 = 72",
+    "note": "Symbolic preference, not a claim of business outcomes. 99 and 9.9 reduce via 18 to 9. Ratios, not mandatory physical dimensions."
+  },
+  "collar": {
+    "innerTips": "closer together without touching",
+    "upperDiagonalSlits": "fine and symmetrical",
+    "buttons": "smaller, lower and outward with retained black margin",
+    "tinyVariant": "full master for normal use; standalone collar icon is an approved responsive exception"
+  },
+  "files": [
+    "logo-black.svg",
+    "logo-lemon.svg",
+    "logo-white.svg",
+    "logo-on-lemon.svg",
+    "logo-on-white.svg",
+    "logo-on-black.svg"
+  ],
+  "sourceSha256": "e8a4288061e441b484e1222d32b11b762f2daae3c84e16ce75d3a5da62a4394b"
+}

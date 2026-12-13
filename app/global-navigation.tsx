@@ -26,8 +26,8 @@ type NavIntent = Module | "settings" | "meth jobs" | "clients" | "products" | "b
 const fallbackBusinesses: BusinessMembership[] = [
   normalizeMembership({
     businessId: "seiko",
-    businessName: "Seiko",
-    logoUrl: "/brands/seiko-logo-approved.webp",
+    businessName: "Seiko Uniforms",
+    logoUrl: "/brands/seiko-uniforms-v1/logo-black.svg",
     role: "owner",
     modules: ["home", "orders", "labels", "scan", "trace", "production", "inventory", "sales", "delivery", "admin"],
     theme: THEME_PRESETS.seiko,

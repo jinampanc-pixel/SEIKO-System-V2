@@ -1,4 +1,3 @@
-import {inflateSync} from "node:zlib";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -59,26 +58,25 @@ test("business shell shows only active business identity while Jinam remains the
   assert.doesNotMatch(enhancements, /JinamLegacyBrand/);
 });
 
-test("installed app identity is SEIKO TAILORS with the approved navy and gold collar", () => {
+test("installed app identity is Seiko Uniforms with the locked lemon and black collar", () => {
   const installed=JSON.parse(manifest);
   assert.equal(installed.id,"/");assert.equal(installed.scope,"/");
-  assert.equal(installed.name,"SEIKO TAILORS");assert.equal(installed.short_name,"SEIKO TAILORS");
-  assert.equal(installed.theme_color,"#173c5e");assert.equal(installed.background_color,"#fbf5ed");
-  for(const size of ['192x192','512x512'])assert.ok(installed.icons.some(icon=>icon.sizes===size&&icon.type==='image/png'));
-  assert.match(favicon,/SEIKO TAILORS Collar/);assert.match(favicon,/#06365f/);assert.match(favicon,/#b78e3b/);
-  assert.match(layout,/title: "SEIKO TAILORS"/);assert.match(layout,/icon:.*APP_ICONS.svg/);assert.match(layout,/apple:.*APP_ICONS.apple/);
-  for(const file of ["app-icon-192.png","app-icon-512.png","favicon-32.png"]){
-    const png=readFileSync(new URL("../public/"+file,import.meta.url));assert.equal(png[25],6,"Icon exports include alpha");
-    const chunks=[];for(let offset=8;offset<png.length;){const size=png.readUInt32BE(offset);if(png.toString("ascii",offset+4,offset+8)==="IDAT")chunks.push(png.subarray(offset+8,offset+8+size));offset+=size+12;}
-    assert.equal(inflateSync(Buffer.concat(chunks))[4],0,"Icon corner is transparent");
-  }
-  for(const file of ["apple-touch-icon.png","icons/seiko-collar-gold-v8-maskable-512.png","icons/seiko-collar-gold-v8-maskable-1024.png"]){const png=readFileSync(new URL("../public/"+file,import.meta.url));assert.equal(png[25],2,"Apple and maskable install icons are opaque RGB");}
+  assert.equal(installed.name,"Seiko Uniforms");assert.equal(installed.short_name,"Seiko Uniforms");
+  assert.equal(installed.theme_color,"#F5F238");assert.equal(installed.background_color,"#FFFFFF");
+  assert.match(favicon,/Seiko Uniforms collar icon/);assert.match(favicon,/#171A19/);assert.match(favicon,/#F5F238/);
+  assert.match(layout,/title: "Seiko Uniforms"/);assert.match(layout,/icon:.*APP_ICONS.svg/);assert.match(layout,/apple:.*APP_ICONS.apple/);
+  assert.match(layout,/<meta name="theme-color" content="#F5F238"/);
+  for(const size of ["192x192","512x512"])assert.ok(installed.icons.some(icon=>icon.sizes===size&&icon.type==="image/png"));
   assert.ok(installed.icons.some(icon=>icon.purpose==="maskable"&&icon.sizes==="1024x1024"));
-  assert.match(layout,/<meta name="theme-color" content="#173c5e"/);
-  assert.doesNotMatch(favicon,/<rect/);
-  assert.match(serviceWorker,/seiko-tailors-shell-v8/);assert.match(serviceWorker,/seiko-collar-gold-v8-512\.png/);
-  for(const icon of installed.icons){assert.ok(icon.src.startsWith("/icons/seiko-collar-gold-v8"));assert.ok(!icon.src.includes("?"));assert.ok(readFileSync(new URL("../public"+icon.src,import.meta.url)).length>0);assert.ok(serviceWorker.includes(icon.src));}
-  assert.match(layout,/manifest: "\/manifest.webmanifest\?v=5"/);
+  for(const icon of installed.icons){assert.ok(icon.src.startsWith("/brands/seiko-uniforms-v1/"));assert.ok(!icon.src.includes("?"));const file=readFileSync(new URL("../public"+icon.src,import.meta.url));assert.ok(file.length>0);assert.ok(serviceWorker.includes(icon.src));if(icon.type==="image/png")assert.equal(file[25],2,"Installed icon backgrounds are opaque lemon RGB");}
+  const brand=JSON.parse(readFileSync(new URL("../docs/branding/seiko-uniforms/v1/brand-standard.json",import.meta.url),"utf8"));
+  assert.equal(brand.typography.uniforms.weight,700);assert.equal(brand.geometry.uniforms.height,9.9);
+  const g=brand.geometry;assert.equal(Math.round((g.collar.height+g.gaps.collarToSeiko+g.seiko.height+g.gaps.seikoToUniforms+g.uniforms.height)*10)/10,g.total.height);
+  const root9=value=>{let n=String(value).replace(/\D/g,"").split("").reduce((sum,digit)=>sum+Number(digit),0);while(n>9)n=String(n).split("").reduce((sum,digit)=>sum+Number(digit),0);return n;};
+  for(const part of [g.collar,g.seiko,g.uniforms,g.total])for(const dimension of [part.width,part.height])assert.equal(root9(dimension),9);
+  const artwork=readFileSync(new URL("../public/brands/seiko-uniforms-v1/logo-black.svg",import.meta.url),"utf8");assert.match(artwork,/viewBox="0 0 99 72"/);assert.doesNotMatch(artwork,/<text\b|<image\b/);assert.match(artwork,/#171A19/);
+  assert.match(serviceWorker,/seiko-uniforms-shell-v1/);assert.ok(serviceWorker.includes("/fonts/seiko-uniforms/DM-Sans.ttf"));
+  assert.ok(layout.includes('/manifest.webmanifest?v=6'));
 });
 
 test("Phase 1 removes prototype UI from the visible SEIKO home and menu", () => {

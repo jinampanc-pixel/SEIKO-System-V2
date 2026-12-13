@@ -23,7 +23,7 @@ export function JinamLegacyBrand() {
   }, []);
 
   if (!host) return null;
-  return createPortal(<div className="jinamLegacyIdentity" aria-label="SEIKO TAILORS">
-    <img src={APP_ICONS.svg} alt=""/><strong>SEIKO TAILORS</strong><span aria-hidden="true"/>
+  return createPortal(<div className="jinamLegacyIdentity" aria-label="Seiko Uniforms">
+    <img src={APP_ICONS.svg} alt=""/><strong>Seiko Uniforms</strong><span aria-hidden="true"/>
   </div>, host);
 }

@@ -49,7 +49,7 @@ const operations = [
 ];
 
 const previewBusinesses: BusinessMembership[] = [
-  normalizeMembership({ businessId: "seiko", businessName: "Seiko", logoUrl: "/brands/seiko-logo-approved.webp", role: "owner", modules: ["home", "orders", "labels", "scan", "trace", "production", "inventory", "sales", "delivery", "admin"], theme: THEME_PRESETS.seiko }),
+  normalizeMembership({ businessId: "seiko", businessName: "Seiko Uniforms", logoUrl: "/brands/seiko-uniforms-v1/logo-black.svg", role: "owner", modules: ["home", "orders", "labels", "scan", "trace", "production", "inventory", "sales", "delivery", "admin"], theme: THEME_PRESETS.seiko }),
   normalizeMembership({ businessId: "veyn-health", businessName: "Veyn Health", logoUrl: "/brands/veyn-health-logo.png", role: "owner", modules: ["home", "labels", "scan", "trace", "production", "sales", "delivery", "admin"], theme: THEME_PRESETS.veyn }),
   normalizeMembership({ businessId: "meth", businessName: "MeTh", logoUrl: "/brands/meth-logo.jpg", role: "owner", modules: ["home", "labels", "scan", "trace", "production", "sales", "delivery", "admin"], theme: THEME_PRESETS.meth }),
   normalizeMembership({ businessId: "veyn-view", businessName: "Veyn Health · Read only", logoUrl: "/brands/veyn-health-logo.png", role: "viewer", modules: ["home", "trace"], theme: THEME_PRESETS.veyn }),
@@ -68,7 +68,6 @@ export default function Home() {
   const [businesses, setBusinesses] = useState<BusinessMembership[]>(previewBusinesses);
   const [businessId, setBusinessId] = useState(previewBusinesses[0].businessId);
   useEffect(()=>resetNavigation(),[businessId,resetNavigation]);
-  useEffect(()=>{if(businessId==="seiko")document.body.dataset.seikoPalette="true";else delete document.body.dataset.seikoPalette;return()=>{delete document.body.dataset.seikoPalette;};},[businessId]);
   const [themeOverrides, setThemeOverrides] = useState<Record<string, BusinessTheme>>({});
   const [themeOpen, setThemeOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false);

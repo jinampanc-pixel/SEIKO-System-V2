@@ -21,14 +21,14 @@ async function expectApplicationPage(pathname) {
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") || "", /^text\/html/i);
   const html = await response.text();
-  assert.match(html, /<title>SEIKO TAILORS<\/title>/i);
-  assert.match(html,/icons\/seiko-collar-gold-v8-180\.png/);
-  assert.match(html,/icons\/seiko-collar-gold-v8\.svg/);
+  assert.match(html, /<title>Seiko Uniforms<\/title>/i);
+  assert.match(html,/brands\/seiko-uniforms-v1\/icon-180\.png/);
+  assert.match(html,/brands\/seiko-uniforms-v1\/icon\.svg/);
   assert.doesNotMatch(html, /Your site is taking shape|Building your site|codex-preview/i);
   return html;
 }
 
-test("renders the SEIKO TAILORS application", async () => {
+test("renders the Seiko Uniforms application", async () => {
   const html=await expectApplicationPage("/");
   const viewport=html.match(/<meta[^>]+name="viewport"[^>]*>/i)?.[0]||'';
   assert.match(viewport,/width=device-width/);
