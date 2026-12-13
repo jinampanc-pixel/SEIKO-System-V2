@@ -243,7 +243,7 @@ function load(path, imports = {}) {
     const text = await receipt.locator('body').innerText();
     assert.match(text, /SMOKE-001/); assert.match(text, /₹60.00/);
     assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM seiko_billing_payments').get().n, 1);
-    await page.getByText(uiLabel('Document actions', true),{exact:true}).click();await page.getByRole('button',{name:uiLabel('Amend receipt', true),exact:true}).click();
+    await require('./open-billing-actions.cjs')(page.locator('.billingPreview[role="dialog"]'));await page.getByRole('button',{name:uiLabel('Amend receipt', true),exact:true}).click();
     const amendReceipt=page.getByRole('dialog',{name:uiLabel(/Amend Receipt · RCP-/, true)});
     await amendReceipt.getByLabel(uiLabel('Amount received ₹', true),{exact:true}).fill('55');
     await amendReceipt.getByLabel(uiLabel('Reference / transaction ID', true),{exact:true}).fill('Corrected reference');
