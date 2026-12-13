@@ -16,8 +16,8 @@ body[data-seiko-palette="true"] :is(.nav.active,.settingsModuleNav button.active
 body[data-seiko-palette="true"] :is(.nav.active,.paymentTargetTabs button[aria-pressed=true]) :is(span,small){color:inherit!important}
 body[data-seiko-palette="true"] :is(.phase2Scrim,.accessPanelBackdrop,.membershipEditorBackdrop){background:#171A1970!important}
 body[data-seiko-palette="true"] :is(input,select,textarea):focus-visible{outline:2px solid var(--brand-black)!important;outline-offset:2px}
-body[data-seiko-palette="true"] .app .topbar .moduleMenu{top:98px!important}
-@media(max-width:600px){body[data-seiko-palette="true"] :is(.businessLogo.logo-seiko,.phase2BrandHeader .globalHomeLogo){width:82px!important;min-width:82px;height:61px!important}body[data-seiko-palette="true"] :is(.topbar,.phase2BrandHeader){min-height:82px!important}body[data-seiko-palette="true"] .app .topbar .moduleMenu{top:82px!important}}
+
+@media(max-width:600px){body[data-seiko-palette="true"] :is(.businessLogo.logo-seiko,.phase2BrandHeader .globalHomeLogo){width:82px!important;min-width:82px;height:61px!important}body[data-seiko-palette="true"] :is(.topbar,.phase2BrandHeader){min-height:82px!important}}
 
 body[data-seiko-palette="true"] .app .topbar .businessWordmark.logo-seiko{width:99px!important;height:72px!important;overflow:visible!important}
 body[data-seiko-palette="true"] .app .topbar .businessWordmark.logo-seiko img{object-position:center!important;mix-blend-mode:normal!important}

@@ -176,7 +176,7 @@ export function LabelCreateWorkspace({context,onClose,onDesigning}: {context?: L
     const requestedOrder = context?.orderId || params.get("order") || "";
     const fallbackTheme = defaultThemeFor(business);
     setBusinessId(business); setOrderId(requestedOrder); setContextOrderId(requestedOrder);
-    try { const savedTheme = localStorage.getItem(businessStorageKey(business, "theme-v2")); setTheme(savedTheme ? JSON.parse(savedTheme) as BusinessTheme : fallbackTheme); } catch { setTheme(fallbackTheme); }
+    try { const savedTheme = localStorage.getItem(businessStorageKey(business, "theme-v2")); setTheme(business === "seiko" ? THEME_PRESETS.seiko : savedTheme ? JSON.parse(savedTheme) as BusinessTheme : fallbackTheme); } catch { setTheme(fallbackTheme); }
     loadSharedConfiguration(business).then(({ config: loaded, canManage: owner }) => {
       setConfig(loaded); setCanManage(owner);
       const requested = loaded.purposes.find(item => item.id === requestedPurpose && item.enabled) || loaded.purposes.find(item => item.behavior === requestedPurpose && item.enabled) || loaded.purposes.find(item => item.enabled) || loaded.purposes[0];

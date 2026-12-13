@@ -94,7 +94,7 @@ export default function Home() {
     window.addEventListener("seiko:new-order", create);
     return () => window.removeEventListener("seiko:new-order", create);
   }, [membership]);
-  const activeTheme = themeOverrides[businessId] || (businessId === "seiko" ? THEME_PRESETS.seiko : membership?.theme || THEME_PRESETS.jinam);
+  const activeTheme = businessId === "seiko" ? THEME_PRESETS.seiko : themeOverrides[businessId] || membership?.theme || THEME_PRESETS.jinam;
   const queueKey = businessStorageKey(businessId, "scan-queue");
 
   useEffect(() => {
@@ -115,7 +115,8 @@ export default function Home() {
   }, [businessId, queueKey]);
 
   useEffect(() => {
-    const saved = localStorage.getItem(businessStorageKey(businessId, businessId === "seiko" ? "theme-v3" : "theme-v2"));
+    if (businessId === "seiko") return;
+    const saved = localStorage.getItem(businessStorageKey(businessId, "theme-v2"));
     if (!saved) return;
     try {
       const theme = JSON.parse(saved) as BusinessTheme;
@@ -130,6 +131,7 @@ export default function Home() {
   });
 
   const saveTheme = (theme: BusinessTheme) => {
+    if (businessId === "seiko") return;
     setThemeOverrides(current => ({ ...current, [businessId]: theme }));
     localStorage.setItem(businessStorageKey(businessId, businessId === "seiko" ? "theme-v3" : "theme-v2"), JSON.stringify(theme));
   };
@@ -377,7 +379,7 @@ function ThemeCustomizer({ businessName, theme, onSave, onClose }: { businessNam
   const [billingProfile,setBillingProfile]=useState<ProfileState|null>(null);
   const [settingsError,setSettingsError]=useState("");
   const [draft, setDraft] = useState(theme);
-  const [section, setSection] = useState<"appearance" | "users" | "billing" | "home" | "menu" | "app">("appearance");
+  const [section, setSection] = useState<"appearance" | "users" | "billing" | "home" | "menu" | "app">(businessId === "seiko" ? "app" : "appearance");
   const [message, setMessage] = useState("");
   const colourFields: Array<[keyof BusinessTheme, string]> = [["primary", "Primary"], ["primaryAlt", "Secondary"], ["accent", "Accent"], ["background", "Background"], ["surface", "Surface"], ["ink", "Text"]];
 
@@ -402,11 +404,11 @@ function ThemeCustomizer({ businessName, theme, onSave, onClose }: { businessNam
       {businessId==="seiko"&&<button type="button" className={section==="home"?"active":""} onClick={()=>setSection("home")}>Home</button>}
       {can("audit.view")&&<a href={"/activity?business="+encodeURIComponent(businessId)} onClick={rememberSettingsReturn}>Activity history</a>}
       {membership?.role === "owner" && <a href="/backups" onClick={rememberSettingsReturn}>Backup &amp; recovery</a>}
-      <button type="button" className={section === "appearance" ? "active" : ""} onClick={() => setSection("appearance")}><small>1</small><span>Appearance</span></button>
+      {businessId !== "seiko" && <button type="button" className={section === "appearance" ? "active" : ""} onClick={() => setSection("appearance")}><small>1</small><span>Appearance</span></button>}
       {can("users.manage")&&<button type="button" className={section === "users" ? "active" : ""} onClick={() => setSection("users")}><span>Users & Access</span></button>}
       {businessId==="seiko"&&can("financials.view")&&<button type="button" className={section === "billing" ? "active" : ""} onClick={()=>setSection("billing")}>Billing & Assets</button>}
     </nav>
-    {section === "app" ? <AppInstallationSettings/> : section === "menu" ? <MenuLayoutEditor/> : section === "home" ? <HomePreferencesEditor/> : section === "appearance" ? <div className="settingsAppearanceModule">
+    {section === "app" ? <AppInstallationSettings/> : section === "menu" ? <MenuLayoutEditor/> : section === "home" ? <HomePreferencesEditor/> : section === "appearance" && businessId !== "seiko" ? <div className="settingsAppearanceModule">
       <h3 className="settingsSectionTitle">Appearance</h3>
       <label className="themeField"><span>Preset Mood</span><select value="" onChange={event => { const preset = THEME_PRESETS[event.target.value]; if (preset) setDraft(preset); }}><option value="">Custom / Current</option><option value="seiko">Seiko · Operational</option><option value="veyn">Veyn · Clinical Organic</option><option value="meth">MeTh · Retail Energy</option></select></label>
       <label className="logoPicker"><span>Automatically Derive from Company Logo</span><input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={event => analyseLogo(event.target.files?.[0])}/></label>
