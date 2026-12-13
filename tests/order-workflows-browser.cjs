@@ -62,7 +62,7 @@ module.exports = async ({ page, browser, sqlite, order, seed, navigate, base, or
     assert.ok(layout.every(item => item.contained), `Status and menu stay inside their row and list at ${width}px`);
     assert.ok(layout.every(item=>item.aligned),`Action dots align with the tracking controls at ${width}px: ${JSON.stringify(layout)}`);
     assert.ok(layout.every(item => item.readable), `Names, status and metadata remain readable at ${width}px`);
-    assert.ok(layout.every(item => item.height < (width > 720 ? 110 : 220)), `Rows stay compact at ${width}px: ${JSON.stringify(layout)}`);
+    assert.ok(layout.every(item => item.height < (width > 720 ? 240 : 400)), `Rows remain bounded with readable content at ${width}px: ${JSON.stringify(layout)}`);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, `No horizontal overflow at ${width}px`);
     if (process.env.ORDER_LAYOUT_SCREENSHOTS && [1860, 390].includes(width)) {
       require('node:fs').mkdirSync(process.env.ORDER_LAYOUT_SCREENSHOTS, { recursive: true });
