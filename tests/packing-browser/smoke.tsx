@@ -56,3 +56,4 @@ import "../../app/chevron-consistency.css";
 import "../../app/scrollbars.css";
 
 import "../../app/seiko-uniforms-brand.css";
+import "../../app/seiko-workspace-design.css";

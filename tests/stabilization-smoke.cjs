@@ -206,6 +206,7 @@ function load(path, imports = {}) {
     }
     if(process.argv.includes('--brand-audit')){await require('./brand-browser.cjs')({page,navigate,base});assert.deepEqual(errors,[]);return;}
     if(process.argv.includes('--save-print')){await require('./save-print-browser.cjs')({page,navigate,seed,order});assert.deepEqual(errors,[]);return;}
+    if(process.argv.includes('--workspace-redesign')){await require('./workspace-redesign-browser.cjs')({page,navigate,seed,order});assert.deepEqual(errors,[]);return;}
     if(process.argv.includes('--home-workspace')){await require('./home-workspace-browser.cjs')({page,navigate,seed,order});assert.deepEqual(errors,[]);return;}
     if(process.argv.includes('--invoice-brief')){await require('./invoice-brief-browser.cjs')({page,seed,navigate,order,sqlite});assert.deepEqual(errors,[]);return;}
     if(process.argv.includes('--order-page-audit')){await require('./order-page-audit-browser.cjs')({page,seed,navigate,order});assert.deepEqual(errors,[]);return;}

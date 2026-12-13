@@ -1,4 +1,5 @@
 "use client";
+import {OrderScreenSummary,SelectedOrderSummary} from "./seiko-workspace-design";
 import {appPrompt,appNotice} from "./app-confirm";
 import { visibleOrderStatus } from "./lib/order-workflow";
 import { useAccess } from "./access-control";
@@ -21,7 +22,7 @@ import { readOrderCache } from "./lib/order-cache";
 import { ORDER_STATUSES, type SeikoOrder } from "./lib/order-domain";
 import { startDomEnhancement } from "./lib/dom-enhancement";
 
-function openSeikoModule(label: string, afterOpen?: () => void) {
+export function openSeikoModule(label: string, afterOpen?: () => void) {
   const toggle = document.querySelector<HTMLButtonElement>(".app .topbar .menuToggle");
   if (toggle?.getAttribute("aria-expanded") !== "true") toggle?.click();
   window.setTimeout(() => {
@@ -44,6 +45,7 @@ function openBillingAction(action: "payment" | "invoice" | "quotation" | "challa
 }
 
 export function SeikoPhase1() {
+  const {membership,can}=useAccess();
   const [dashboardHost, setDashboardHost] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -74,6 +76,7 @@ export function SeikoPhase1() {
           const labels = Array.from(moduleGrid.querySelectorAll<HTMLElement>(".moduleCard")).find(card => (card.querySelector("h3")?.textContent?.trim() || "").toLowerCase() === "labels");
           if (labels) moduleGrid.insertBefore(production, labels); else moduleGrid.appendChild(production);
         }
+        moduleGrid.querySelectorAll<HTMLElement>(".moduleCard").forEach(card=>{const name=card.querySelector("h3")?.textContent?.trim().toLowerCase();const allowed=name==="production"?membership?.modules.includes("production")&&can("production.view"):name==="labels"?membership?.modules.includes("labels")&&can("labels.view"):name==="scan station"?membership?.modules.includes("scan")&&can("scan.use"):name==="trace"?membership?.modules.includes("trace")&&can("trace.view"):false;const denied=String(!allowed);if(card.dataset.homeAccessDenied!==denied)card.dataset.homeAccessDenied=denied;});
         applyHomeModules(readHomeConfig());
         setDashboardHost(current => current === host ? current : host);
       } else {
@@ -97,14 +100,14 @@ export function SeikoPhase1() {
 
     });
     return () => controller.stop();
-  }, []);
+  }, [membership,can]);
 
   return dashboardHost ? createPortal(<SeikoDashboard/>, dashboardHost) : null;
 }
 
 function SeikoDashboard() {
   const [orders, setOrders] = useState<SeikoOrder[]>([]);
-  const {session}=useAccess();
+  const {session,can}=useAccess();
   const trackingStatuses=useOrderTrackingStatuses(session?.user.email||"","seiko",orders.map(order=>order.orderId));
   const [scanQueue, setScanQueue] = useState<Array<Record<string, unknown>>>([]);
   const [config, setConfig] = useState<HomeConfig>(() => readHomeConfig());
@@ -131,9 +134,10 @@ function SeikoDashboard() {
   const filtered = useMemo(() => searchEntries.filter(({order,text}) => (workMode!=="active" || focus==="all" || focus==="entries" && order.records.length===0 || focus==="due" && dueOrderIds.has(order.orderId)) && (!clientType || order.details.clientType===clientType) && (!product || order.products.some(item=>item.name===product)) && (!status || (visibleOrderStatus(order.status,trackingStatuses.get(order.orderId)))===status) && query.trim().toLowerCase().split(/\s+/).every(term=>text.includes(term))).map(entry=>entry.order), [searchEntries,clientType,product,status,query,focus,workMode,dueOrderIds,trackingStatuses]);
   const activeFilterCount=[query.trim(),status,clientType,product].filter(Boolean).length;
   const clearFilters=()=>{setQuery("");setStatus("");setClientType("");setProduct("");};
+  const permittedActions=config.actions.filter(id=>id==="new"?can("orders.create"):id==="labels"?can("labels.create"):id==="quotation"?can("billing.quotations.manage"):id==="challan"?can("billing.delivery_challans.manage"):can("billing.invoices.manage"));
   const queueTitle=(item:Record<string,unknown>,index:number)=>String(item.token||item.labelToken||item.id||`Queued scan ${index+1}`),queueTime=(item:Record<string,unknown>)=>String(item.createdAt||item.at||item.timestamp||"");
-  return <section className="seikoOperationalDashboard"><div className="seikoDashboardHead"><h1>Home</h1></div>
-    {config.sections.actions&&config.actions.length>0&&<section className="seikoDailyActions" aria-label="Quick Actions"><div><b>Quick Actions</b></div><div className="seikoDailyActionGrid">{config.actions.map(id=>HOME_ACTIONS.find(item=>item.id===id)!).map(item=><button type="button" key={item.id} className={item.id==="new"?"primary":"secondary"} onClick={()=>item.id==="new"?openNewOrder():item.id==="labels"?openSeikoModule("Labels"):openBillingAction(item.id)}>{item.label}</button>)}</div></section>}
+  return <section className="seikoOperationalDashboard"><div className="seikoDashboardHead"><div><p className="uniformsPageEyebrow">YOUR WORKSPACE</p><h1>Home</h1><p className="uniformsPageSubtitle">A clear view of your orders and the day ahead.</p></div></div><OrderScreenSummary orders={orders}/>
+    {config.sections.actions&&permittedActions.length>0&&<section className="seikoDailyActions" aria-label="Quick Actions"><div><b>Quick Actions</b></div><div className="seikoDailyActionGrid">{permittedActions.map(id=>HOME_ACTIONS.find(item=>item.id===id)!).map(item=><button type="button" key={item.id} className={item.id==="new"?"primary":"secondary"} onClick={()=>item.id==="new"?openNewOrder():item.id==="labels"?openSeikoModule("Labels"):openBillingAction(item.id)}>{item.label}</button>)}</div></section>}
     {<section className="seikoDashboardActivity"><div className="seikoDashboardActivityHead"><div><b>Orders</b><p>{workMode==="sync"?`${scanQueue.length} scan${scanQueue.length===1?"":"s"} waiting or syncing.`:`${filtered.length} of ${orderScope.length} order${orderScope.length===1?"":"s"} shown.`}</p></div>{workMode==="active"&&Object.values(config.orderViews).some(Boolean)&&<div className="homeFocusViews" role="group" aria-label="Order Work Views">{([{id:"all",label:"All Orders",count:orderScope.length},{id:"entries",label:"Needs Entries",count:needsEntries},{id:"due",label:"Due Soon",count:dueCount}] as const).filter(item=>config.orderViews[item.id]).map(item=><button type="button" key={item.id} aria-pressed={focus===item.id} onClick={()=>setFocus(item.id)}>{item.label}<span>{item.count}</span></button>)}</div>}{workMode!=="sync"&&<div className="homeOrderHeaderActions"><button type="button" className={`homeWorkFilterToggle ${query.trim()?"active":""}`} aria-label="Search Orders" title="Search Orders" aria-expanded={searchOpen} aria-controls="home-order-search" onClick={()=>setSearchOpen(value=>!value)}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button><button type="button" className={`homeWorkFilterToggle ${activeFilterCount?"active":""}`} aria-label="Filter Orders" aria-expanded={filtersOpen} onClick={()=>setFiltersOpen(value=>!value)}><span className="homeFilterGlyph" aria-hidden="true"><i/><i/><i/></span>{activeFilterCount>0&&<em>{activeFilterCount}</em>}</button></div>}</div>
       {workMode!=="sync"&&searchOpen&&<form id="home-order-search" className="homeOrderSearch" onSubmit={event=>{event.preventDefault();document.querySelector<HTMLInputElement>(".homeOrderSearch input")?.focus();}}><input ref={searchInput} type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder="Search any order detail" aria-label="Search Home Orders"/><button type="submit" className="homeWorkFilterToggle" aria-label="Submit Order Search" title="Search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button></form>}
       {workMode!=="sync"&&filtersOpen&&<div className="seikoDashboardActivityFilters"><label>Visible Rows <select value={config.activeOrderPageSize} onChange={event=>setConfig(current=>({...current,activeOrderPageSize:Number(event.target.value) as 5|10|20}))}><option>5</option><option>10</option><option>20</option></select></label><select aria-label="Filter by Order Status" value={status} onChange={event=>setStatus(event.target.value)}><option value="">All Statuses</option>{ORDER_STATUSES.map(value=><option key={value}>{value}</option>)}</select><select value={clientType} onChange={event=>{setClientType(event.target.value);setProduct("");}}><option value="">All Client Types</option>{clientTypes.map(value=><option key={value}>{value}</option>)}</select><select value={product} onChange={event=>setProduct(event.target.value)}><option value="">All Products</option>{products.map(value=><option key={value}>{value}</option>)}</select><button type="button" className="textButton" aria-label="Clear All Order Filters" onClick={clearFilters}>Clear Filters</button></div>}
@@ -144,12 +148,14 @@ function SeikoDashboard() {
 
 
 function HomeOrderList({orders, rows, resetKey}: {orders: SeikoOrder[]; rows: number; resetKey: string}) {
+  const [previewId,setPreviewId]=useState("");
+  const previewOrder=orders.find(order=>order.orderId===previewId)||orders[0];
   const host = useRef<HTMLDivElement>(null);
   const [scroll, setScroll] = useState({key:"", top:0});
   const [mobile, setMobile] = useState(false);
   const [page, setPage] = useState({key:"", index:0});
   useEffect(()=>{const media=window.matchMedia("(max-width: 900px)"); const update=()=>setMobile(media.matches);update();media.addEventListener("change",update);return()=>media.removeEventListener("change",update);},[]);
-  const rowHeight = mobile ? 184 : 88;
+  const rowHeight = mobile ? 256 : 112;
   const scrollKey=[resetKey,rows,rowHeight].join("|");
   const offset=scroll.key===scrollKey?scroll.top:0;
   useEffect(()=>{if(host.current)host.current.scrollTop=0;},[scrollKey]);
@@ -161,15 +167,15 @@ function HomeOrderList({orders, rows, resetKey}: {orders: SeikoOrder[]; rows: nu
   // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Keyboard users must be able to focus and scroll this overflow region.
   return <><div ref={host} className="seikoDashboardOrderList homeOrderScroll" role="region" aria-label="Home Orders" tabIndex={0} style={{height: mobile?"auto":Math.min(rows,Math.max(1,orders.length))*rowHeight}} onScroll={event=>setScroll({key:scrollKey,top:event.currentTarget.scrollTop})}>
     <div aria-hidden="true" style={{height:mobile?0:start*rowHeight}}/>
-    {orders.length?orders.slice(start,end).map(order=><article className="seikoDashboardActivityRow homeOrderOperationalRow" key={order.orderId}><button type="button" className="homeOrderOpen" title={`${order.details.orderNo} · ${order.details.clientName}`} onClick={()=>openSeikoOrder(order)}><strong>{order.details.orderNo||order.orderId}</strong><span>{order.details.clientName||"Client"}</span></button><HomeOrderDetails order={order}/><div className="homeOrderStatus"><OrderWorkflowButton businessId="seiko" order={order}/></div><HomeOrderActions order={order}/></article>):<div className="seikoDashboardActivityEmpty">No orders match your search or filters.</div>}
+    {orders.length?orders.slice(start,end).map(order=><article className="seikoDashboardActivityRow homeOrderOperationalRow" key={order.orderId}><button type="button" className="homeOrderOpen" title={`${order.details.orderNo} · ${order.details.clientName}`} onClick={()=>openSeikoOrder(order)}><strong>{order.details.orderNo||order.orderId}</strong><span>{order.details.clientName||"Client"}</span></button><HomeOrderDetails order={order} onPreview={()=>setPreviewId(order.orderId)}/><div className="homeOrderStatus"><OrderWorkflowButton businessId="seiko" order={order}/></div><HomeOrderActions order={order}/></article>):<div className="seikoDashboardActivityEmpty">No orders match your search or filters.</div>}
     <div aria-hidden="true" style={{height:mobile?0:(orders.length-end)*rowHeight}}/>
-  </div>{mobile&&pageCount>1&&<nav className="homeOrderPagination" aria-label="Home Order Pages"><button type="button" className="secondary" disabled={pageIndex===0} onClick={()=>changePage(pageIndex-1)}>Previous</button><span>{pageIndex+1} / {pageCount}</span><button type="button" className="secondary" disabled={pageIndex===pageCount-1} onClick={()=>changePage(pageIndex+1)}>Next</button></nav>}</>;
+  </div>{mobile&&pageCount>1&&<nav className="homeOrderPagination" aria-label="Home Order Pages"><button type="button" className="secondary" disabled={pageIndex===0} onClick={()=>changePage(pageIndex-1)}>Previous</button><span>{pageIndex+1} / {pageCount}</span><button type="button" className="secondary" disabled={pageIndex===pageCount-1} onClick={()=>changePage(pageIndex+1)}>Next</button></nav>}<SelectedOrderSummary order={previewOrder} onOpen={()=>previewOrder&&openSeikoOrder(previewOrder)}/></>;
 }
-function HomeOrderDetails({order}:{order:SeikoOrder}){
+function HomeOrderDetails({order,onPreview}:{order:SeikoOrder;onPreview:()=>void}){
  const anchor=useRef<HTMLButtonElement>(null),[position,setPosition]=useState<{left:number;top:number}|null>(null);
  const show=()=>{const box=anchor.current?.getBoundingClientRect();if(box)setPosition({left:Math.max(10,Math.min(box.left,innerWidth-Math.min(400,innerWidth-20)-10)),top:Math.max(10,Math.min(box.bottom+5,innerHeight-300))});};
  useEffect(()=>{if(!position)return;const close=(event:Event)=>{if(!anchor.current?.contains(event.target as Node))setPosition(null);};const scroll=()=>setPosition(null);document.addEventListener('pointerdown',close);window.addEventListener('scroll',scroll,true);return()=>{document.removeEventListener('pointerdown',close);window.removeEventListener('scroll',scroll,true);};},[position]);
- return <span className="homeOrderOperationalMeta"><button ref={anchor} className="homeOrderDetailsTrigger" type="button" aria-label={`Order Details for ${order.details.orderNo}`} aria-expanded={Boolean(position)} onPointerEnter={event=>{if(event.pointerType!=='touch')show();}} onPointerLeave={event=>{if(event.pointerType!=='touch')setPosition(null);}} onFocus={show} onBlur={()=>setPosition(null)} onClick={show} onKeyDown={event=>{if(event.key==='Escape')setPosition(null);}}><span><small>Records</small><b>{order.records.length}</b></span><span><small>Products</small><b>{order.products.filter(product=>product.name.trim()).length}</b></span></button>{position&&createPortal(<div className="homeOrderDetailsPopover" role="tooltip" aria-label={`Order Details for ${order.details.orderNo}`} style={{left:position.left,top:position.top}}><b>{order.details.orderNo} · {order.details.clientName}</b>{order.products.filter(product=>product.name.trim()).map(product=>{const quantity=product.quantityMode==='order_total'?product.orderTotal:order.records.reduce((sum,record,index)=>sum+(record.held?0:quantityForRecord(product,record,index===0)),0);return <section key={product.id}><strong>{product.name} · {quantity}</strong>{product.specifications.map(spec=>{const values=[...new Set(order.records.filter((record,index)=>!record.held&&quantityForRecord(product,record,index===0)>0).map(record=>specificationForRecord(spec,record)).filter(Boolean))];const value=values.join(', ')||spec.defaultValue;return value?<span key={spec.id}>{spec.name}: {value}</span>:null;})}</section>;})}<footer>Delivery: {order.details.deliveryDate?new Date(order.details.deliveryDate+'T00:00:00').toLocaleDateString('en-IN'):'Not Scheduled'}</footer></div>,document.body)}</span>;
+ return <span className="homeOrderOperationalMeta"><button ref={anchor} className="homeOrderDetailsTrigger" type="button" aria-label={`Order Details for ${order.details.orderNo}`} aria-expanded={Boolean(position)} onPointerEnter={event=>{if(event.pointerType!=='touch')show();}} onPointerLeave={event=>{if(event.pointerType!=='touch')setPosition(null);}} onFocus={show} onBlur={()=>setPosition(null)} onClick={()=>{setPosition(null);onPreview();}} onKeyDown={event=>{if(event.key==='Escape')setPosition(null);}}><span><small>Records</small><b>{order.records.length}</b></span><span><small>Products</small><b>{order.products.filter(product=>product.name.trim()).length}</b></span></button>{position&&createPortal(<div className="homeOrderDetailsPopover" role="tooltip" aria-label={`Order Details for ${order.details.orderNo}`} style={{left:position.left,top:position.top}}><b>{order.details.orderNo} · {order.details.clientName}</b>{order.products.filter(product=>product.name.trim()).map(product=>{const quantity=product.quantityMode==='order_total'?product.orderTotal:order.records.reduce((sum,record,index)=>sum+(record.held?0:quantityForRecord(product,record,index===0)),0);return <section key={product.id}><strong>{product.name} · {quantity}</strong>{product.specifications.map(spec=>{const values=[...new Set(order.records.filter((record,index)=>!record.held&&quantityForRecord(product,record,index===0)>0).map(record=>specificationForRecord(spec,record)).filter(Boolean))];const value=values.join(', ')||spec.defaultValue;return value?<span key={spec.id}>{spec.name}: {value}</span>:null;})}</section>;})}<footer>Delivery: {order.details.deliveryDate?new Date(order.details.deliveryDate+'T00:00:00').toLocaleDateString('en-IN'):'Not Scheduled'}</footer></div>,document.body)}</span>;
 }
 function HomeOrderActions({order}:{order:SeikoOrder}){
  const {membership,can}=useAccess(),[busy,setBusy]=useState(false),[handover,setHandover]=useState(false);

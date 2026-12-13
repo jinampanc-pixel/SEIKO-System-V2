@@ -51,6 +51,7 @@ import "./chevron-consistency.css";
 import "./scrollbars.css";
 import "./dismissible-message.css";
 import "./seiko-uniforms-brand.css";
+import "./seiko-workspace-design.css";
 import { PersonLookup } from "./person-lookup";
 import { AccessProvider } from "./access-control";
 import { BusinessApplicationRouter } from "./business-application-router";

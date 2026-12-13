@@ -37,7 +37,7 @@ export function applyHomeModules(config:HomeConfig){
     let visible=0;
     grid.querySelectorAll<HTMLElement>(".moduleCard").forEach(card=>{
       const key=homeModuleKey(card.querySelector("h3")?.textContent?.trim()||"");
-      const hide=!config.sections.quickAccess||!key||!config.quickAccess[key];
+      const hide=card.dataset.homeAccessDenied==="true"||!config.sections.quickAccess||!key||!config.quickAccess[key];
       if(card.hidden!==hide)card.hidden=hide;
       if(!hide)visible++;
       const order=String(key?config.quickAccessOrder.indexOf(key)+1:10);if(card.style.order!==order)card.style.order=order;
