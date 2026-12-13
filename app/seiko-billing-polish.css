@@ -201,3 +201,5 @@
 .billSourceDialog[open]{position:fixed;inset:0;margin:auto;max-height:85dvh;overflow:auto}
 
 .documentViewerActions > .billingOutputControls{grid-column:1/-1;width:100%;min-width:0}.billingOutputControls label{flex:0 1 auto}.billingOutputControls small{font-size:11px;line-height:1.5}.billingLiveEditor > footer{flex-wrap:wrap}.billingLiveEditor > footer .billingActionError{flex:1 0 100%;margin:0;padding:8px 12px;color:#9f2525;background:#fff0ee;text-align:left;font-size:12px}
+
+.billingOutputControls .billingTwoUpOption{display:flex;align-items:center;gap:8px;flex-basis:100%;font-size:12px}.billingTwoUpOption input{width:16px;height:16px;flex:none;margin:0}

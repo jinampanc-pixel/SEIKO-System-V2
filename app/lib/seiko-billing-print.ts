@@ -1,7 +1,7 @@
 import { amountInWords, billingStatus, billingStatusLabel, documentTotals, formatInr, invoiceOutstanding, lineSubtotal, paymentAppliedToInvoice, paymentsForInvoice, unappliedOrderPayment, type SeikoCommercialDocument, type SeikoPaymentRecord } from "./seiko-billing";
 import type { BillingPrintPreferences } from "./seiko-billing";
 
-export type BillingPaper = "a4" | "a5";
+export type BillingPaper = "a4" | "a5" | "a5-on-a4";
 export type BillingCopies = "customer" | "supplier" | "both" | "separate";
 const esc = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]!));
 const money = (v: number) => formatInr(v);
@@ -64,9 +64,12 @@ export function billingPrintHtml(doc: SeikoCommercialDocument, payments: SeikoPa
   const dispatch = dispatchParts || doc.dispatch?.returnable ? `<section class="facts">${dispatchParts}${doc.dispatch?.returnable?"<span>Returnable goods</span>":""}</section>` : "";
   const supplierDetails = detail("supplierAddress","Business Address",supplier?.address,false)+detail("supplierGstin","Supplier GSTIN",supplier?.gstin);
   const article = (label:string) => `<article class="copy ${receipt?"receipt":""}"><div class="topBand"></div><header><div><img src="/brands/seiko-logo-document.svg" alt="SEIKO Tailors">${supplierDetails?`<div class="supplier">${supplierDetails}</div>`:""}</div><div class="meta"><small>${esc(label)}</small><h1>${title}</h1><b>${esc(receipt?.receiptNumber||doc.number)}</b></div></header><section class="party compact"><div><small>Bill to / Consignee</small><b>${esc(doc.clientName)}</b>${detail("contact","Contact Person",doc.clientContactPerson)}${detail("address","Address",doc.clientAddress,false)}${detail("deliveryAddress","Deliver to",doc.clientDeliveryAddress)}${detail("phone","Phone",doc.clientPhone)}${detail("email","Email",doc.clientEmail)}${detail("gstin","GSTIN",doc.clientGstin)}</div><dl><dt>${fieldLabel("date","Date")}</dt><dd>${date(receipt?.date||doc.issueDate)}</dd>${doc.kind==="invoice"&&!receipt?`<dt>${fieldLabel("dueDate","Payment Due")}</dt><dd>${doc.dueOnReceipt?"Due on Receipt":doc.dueDate?date(doc.dueDate):"Not Specified"}</dd>`:""}${doc.orderNo?`<dt>${fieldLabel("order","Order")}</dt><dd>${esc(doc.orderNo)}</dd>`:""}</dl></section>${statutory}${dispatch}${receiptBlock}${receipt?"":totalBlock}${receiptBalance}${history}${credits}${customerCredit?`<p><b>Customer Credit / Refund Due:</b> ${money(customerCredit)}</p>`:""}${!receipt&&(doc.kind==="invoice"||doc.showNotes!==false)&&doc.notes?.trim()?`<section class="notes"><b>Notes</b><p>${esc(doc.notes)}</p></section>`:""}${terms}<section class="closingGrid"><div class="settlement">${payInfo}</div>${signatureBlock}</section><footer><span class="footerPhone">${supplier?.phone?`<span>${prefix("phone","Phone")}${esc(supplier.phone)}</span>`:""}</span><span class="footerAddress">Bank Road, Vyara, Tapi</span><span class="footerStatus">${receipt||challan?"":doc.kind==="invoice"?`Payment Status: ${esc(billingStatusLabel(billingStatus(doc,payments)))}.`:""}</span></footer></article>`;
-  const bodyClass = paper === "a5" || copies === "both" && !gstChallan ? "both" : "separate";
-  const paperCss = paper === "a5" ? "@page{size:A5 landscape;margin:0}.both .copy{height:auto;min-height:148mm;break-after:page}.both .copy:last-child{break-after:auto}.both .copy+.copy{border-top:0}" : "";
-  return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(receipt?.receiptNumber||doc.number)}</title><style>${printCss}${paperCss}.invoiceItemDetail{font-size:.85em;line-height:1.25;margin-top:2px;white-space:pre-wrap}</style></head><body class="${bodyClass}" data-billing-paper="${paper}">${labels.map(article).join("")}</body></html>`;
+  if (paper === "a5-on-a4" && labels.length !== 2) paper = "a5";
+  const small = paper !== "a4";
+  const twoUp = paper === "a5-on-a4";
+  const bodyClass = small ? "both" : "separate";
+  const paperCss = small ? `${twoUp ? "@page{size:A4 portrait;margin:0}" : "@page{size:A5 landscape;margin:0}"}.both .copy{height:148mm;min-height:148mm;break-after:${twoUp ? "auto" : "page"}}.both .copy:last-child{break-after:auto}.both .copy+.copy{border-top:0}${twoUp ? '.billingCutGuide{height:1mm;width:210mm;display:flex;align-items:center}.billingCutGuide::after{content:"";width:100%;border-top:1px dashed #777}' : ""}` : "";
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(receipt?.receiptNumber||doc.number)}</title><style>${printCss}${paperCss}.invoiceItemDetail{font-size:.85em;line-height:1.25;margin-top:2px;white-space:pre-wrap}</style></head><body class="${bodyClass}" data-billing-paper="${paper}">${labels.map(article).join(twoUp ? '<div class="billingCutGuide" aria-hidden="true"></div>' : "")}</body></html>`;
 }
 
 const printCss = `
@@ -103,15 +106,83 @@ table{width:100%;border-collapse:collapse;color:#222}.copy thead{background:#173
 /* Anchor the supplier block within its existing right-hand signing area. */
 .signatoryDetails{grid-column:3;grid-row:1/span 2;align-self:end}
 .authorised:has(.signingDate) .signatoryDetails{margin-bottom:5mm}
-@media screen{body{width:210mm;margin:auto}.copy{border:1px solid #ccd6df}}@media print{body,.copy{background:#fbf5ed}.copy{border:0}thead{display:table-header-group}}
+.copy footer{margin-bottom:-9mm;padding-block:1mm;line-height:1.3}.both .copy footer{margin-bottom:-3mm;min-height:5mm;padding-block:1mm;line-height:1.3}
+.billingPhysicalPage{position:relative;width:210mm;height:297mm;overflow:hidden;break-after:page;background:#fbf5ed}.billingPhysicalPage:last-child{break-after:auto}.billingPageClip{position:relative;overflow:hidden;width:210mm}.billingPageClip>.copy{position:absolute;left:0;margin:0;outline:0!important}.billingPageNumber{position:absolute;bottom:3mm;right:10mm;font:9px Arial,sans-serif}.billingContinued{position:absolute;top:3mm;left:10mm;font:9px Arial,sans-serif}
+.copy.billingConclusion{position:absolute;left:0;bottom:8mm;min-height:0;height:auto;padding:0 12mm;width:210mm;outline:0!important}.billingConclusion .closingGrid{margin:0!important}.billingConclusion footer{margin:6mm -12mm 0!important;padding:1mm 12mm}
+@media screen{.billingPhysicalPage{outline:1px solid #ccd6df}}
+@media screen{body{width:210mm;margin:auto}.copy{outline:1px solid #ccd6df}}@media print{body,.copy{background:#fbf5ed}.copy{border:0}thead{display:table-header-group}}
 `;
 export function fitBillingCopies(frame: HTMLIFrameElement, copies: BillingCopies) {
-  const doc = frame.contentDocument; if (!doc || doc.body.dataset.billingPaper === "a5" || copies !== "both" || doc.querySelectorAll(".copy").length !== 2) return;
-  doc.body.className = "both";
-  // Leave a small print-metric allowance instead of squeezing rows or signing areas.
-  if ([...doc.querySelectorAll<HTMLElement>(".copy")].some(copy => {
-    const closing = copy.querySelector<HTMLElement>(".closingGrid");
-    const breathingRoom = closing ? parseFloat(doc.defaultView!.getComputedStyle(closing).marginTop) : Infinity;
-    return copy.scrollHeight > copy.clientHeight + 2 || breathingRoom < 8;
-  })) doc.body.className = "separate";
+  const doc = frame.contentDocument;
+  if (!doc?.body.dataset.billingPaper || !copies) return;
+  // Copy choice never changes the selected document size or paper arrangement.
+  doc.body.className = doc.body.dataset.billingPaper === "a4" ? "separate" : "both";
+}
+
+/** Materialize long A4 copies once, so preview, print and PDF share page breaks. */
+export function paginateBillingDocument(doc: Document) {
+  if (doc.body.dataset.billingPaper !== "a4" || !doc.defaultView || doc.querySelector(".billingPhysicalPage")) return;
+  const sources = Array.from(doc.body.querySelectorAll<HTMLElement>(":scope > .copy"));
+  for (const source of sources) {
+    const width = source.clientWidth, mm = width / 210, pageHeight = mm * 297;
+    const fullHeight = Math.max(source.scrollHeight, source.offsetHeight);
+    if (fullHeight <= pageHeight + 2) continue;
+    const origin = source.getBoundingClientRect().top;
+    const zoom = Number(doc.body.style.zoom) || 1;
+    const closing = source.querySelector<HTMLElement>(":scope > .closingGrid"), footer = source.querySelector<HTMLElement>(":scope > footer");
+    const conclusion = doc.createElement("div"); conclusion.className = "copy billingConclusion";
+    if (closing) conclusion.append(closing.cloneNode(true)); if (footer) conclusion.append(footer.cloneNode(true));
+    doc.body.append(conclusion); const conclusionHeight = conclusion.offsetHeight; conclusion.remove();
+    const height = closing ? (closing.getBoundingClientRect().top-origin)/zoom : fullHeight;
+    if (conclusionHeight > pageHeight - 28 * mm) throw Error("The payment and signature details are too tall for A4. Shorten them before printing.");
+    if (Array.from(source.querySelectorAll<HTMLElement>("tr")).some(row => row.offsetHeight > pageHeight - 20 * mm)) throw Error("An item is too tall for an A4 page. Shorten its description.");
+    const rects = Array.from(source.querySelectorAll<HTMLElement>("tr,.closingGrid,.acknowledgement,.copy>p")).map(element => {
+      const rect = element.getBoundingClientRect();
+      return { top: (rect.top - origin) / zoom, bottom: (rect.bottom - origin) / zoom, height: rect.height / zoom };
+    });
+    const lines: {top:number;bottom:number}[] = [];
+    for (const element of source.querySelectorAll(".notes p,.terms p")) {
+      const range = doc.createRange(); range.selectNodeContents(element);
+      for (const rect of Array.from(range.getClientRects())) lines.push({ top: (rect.top-origin)/zoom, bottom:(rect.bottom-origin)/zoom });
+    }
+    const pages: HTMLElement[] = [];
+    let offset = 0;
+    while (offset < height - 1) {
+      if (pages.length >= 100) throw Error("This document exceeds 100 A4 pages. Use a smaller document.");
+      const top = pages.length ? 10 * mm : 0;
+      const available = pageHeight - top - 10 * mm;
+      const final = height - offset + conclusionHeight <= available;
+      const capacity = !final && height-offset <= available ? available-conclusionHeight : available;
+      let end = Math.min(height, offset + capacity);
+      if (end < height) {
+        const block = rects.find(rect => rect.top < end && rect.bottom > end && rect.height <= capacity);
+        if (block && block.top > offset + 1) end = block.top;
+        const line = lines.find(rect => rect.top < end && rect.bottom > end);
+        if (line && line.top > offset + 1) end = line.top;
+      }
+      if (end <= offset + 1) throw Error("An item is too tall for an A4 page. Shorten its description.");
+      const page = doc.createElement("section"); page.className = "billingPhysicalPage";
+      const clip = doc.createElement("div"); clip.className = "billingPageClip"; clip.style.height = `${end-offset}px`; clip.style.top = `${top}px`;
+      const content = source.cloneNode(true) as HTMLElement;
+      content.querySelector(":scope > .closingGrid")?.remove(); content.querySelector(":scope > footer")?.remove();
+      content.style.top = `${-offset}px`; clip.append(content); page.append(clip);
+      if (final) page.append(conclusion);
+      if (pages.length) { const heading = doc.createElement("div"); heading.className = "billingContinued"; heading.textContent = `${source.querySelector(".meta>b")?.textContent || "Document"} · continued`; page.append(heading); }
+      source.before(page); pages.push(page); offset = end;
+    }
+    pages.forEach((page,index) => { const number = doc.createElement("div"); number.className = "billingPageNumber"; number.textContent = `Page ${index+1} of ${pages.length}`; page.append(number); });
+    source.remove();
+  }
+}
+
+export function billingLayoutStatus(doc: Document): { blocked: boolean; message: string } {
+  const paper = doc.body.dataset.billingPaper;
+  if (!paper) return { blocked: false, message: "" };
+  const copies = Array.from(doc.querySelectorAll<HTMLElement>(".copy"));
+  if (paper !== "a4") {
+    const overflow = copies.some(copy => copy.scrollHeight > copy.clientHeight + 1);
+    return { blocked: overflow, message: overflow ? "This document does not fit on one A5 page. Switch to A4 before printing or downloading." : "" };
+  }
+  const multiplePages = Boolean(doc.querySelector(".billingPhysicalPage")) || copies.some(copy => copy.scrollHeight > copy.clientWidth * 297 / 210 + 2);
+  return { blocked: false, message: multiplePages ? "This document is longer than one A4 page. Each copy continues on additional A4 pages." : "" };
 }

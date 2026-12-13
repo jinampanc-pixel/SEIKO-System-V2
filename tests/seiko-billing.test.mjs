@@ -517,3 +517,36 @@ test("customer prints omit internal revisions and use clean payment separators",
 });
 
 test('invoice payment summary combines same-day applied amounts without changing receipts or other invoices',()=>{const doc=invoice(),payments=[{...payment('cash',50),mode:'Cash',receiptNumber:'RCP-CASH'},{...payment('upi',70),mode:'UPI',receiptNumber:'RCP-UPI'},{...payment('later',10),date:'2026-09-27',receiptNumber:'RCP-LATER'},{...payment('other',999),invoiceId:'another-invoice',receiptNumber:'RCP-OTHER'}],before=JSON.stringify(payments),html=printing.billingPrintHtml(doc,payments,'customer');const history=html.match(/<section class="history"><b>Payments received<\/b>(.*?)<\/section>/si)[1];assert.equal((history.match(/<div>/g)||[]).length,2);assert.match(history,/120.00/);assert.match(history,/10.00/);assert.doesNotMatch(history,/999.00|RCP-/);assert.equal(JSON.stringify(payments),before);const receipt=printing.billingPrintHtml(doc,payments,'customer',payments[0]);assert.match(receipt,/RCP-CASH/);assert.doesNotMatch(receipt,/<b>Payments received<\/b>/i);});
+
+
+test('invoice paper modes preserve copy identity and require explicit A5-on-A4 output',()=>{
+ const bill=invoice(),before=JSON.stringify(bill);
+ for(const paper of ['a4','a5'])for(const copies of ['customer','supplier','both']){
+  const html=printing.billingPrintHtml(bill,[],copies,undefined,undefined,paper);
+  assert.equal((html.match(/<article /g)||[]).length,copies==='both'?2:1);
+  assert.match(html,new RegExp('data-billing-paper="'+paper+'"'));
+  assert.match(html,new RegExp('body class="'+(paper==='a4'?'separate':'both')+'"'));
+  assert.equal(html.includes('class="billingCutGuide"'),false);
+  if(copies==='customer')assert.doesNotMatch(html,/Duplicate for Supplier/);
+  if(copies==='supplier')assert.doesNotMatch(html,/Original for Recipient/);
+ }
+ const fallback=printing.billingPrintHtml(bill,[],'both',undefined,undefined,'a5-on-a4');
+ assert.match(fallback,/data-billing-paper="a5-on-a4"/);assert.match(fallback,/class="billingCutGuide"/);
+ assert.equal((fallback.match(/<article /g)||[]).length,2);
+ for(const copies of ['customer','supplier'])assert.match(printing.billingPrintHtml(bill,[],copies,undefined,undefined,'a5-on-a4'),/data-billing-paper="a5"/);
+ assert.equal(JSON.stringify(bill),before);
+});
+
+test('A5 overflow blocks output while A4 continuation stays available',async()=>{
+ const pdf=load('../app/lib/document-pdf.ts',{'./seiko-billing-print':printing});
+ const makeDoc=(paper,heights)=>({body:{dataset:{billingPaper:paper},textContent:'Invoice'},fonts:{ready:Promise.resolve()},images:[],querySelector:()=>null,querySelectorAll:selector=>selector==='.copy'?heights.map(height=>({clientWidth:794,clientHeight:paper==='a4'?height:559,scrollHeight:height})):[]});
+ for(const paper of ['a5','a5-on-a4']){
+  const fitting=makeDoc(paper,[559,559]);assert.equal(printing.billingLayoutStatus(fitting).blocked,false);
+  const overflow=makeDoc(paper,[559,750]);assert.equal(printing.billingLayoutStatus(overflow).blocked,true);
+  assert.match(printing.billingLayoutStatus(overflow).message,/Switch to A4/);
+  await assert.rejects(pdf.readyDocument({contentDocument:overflow},'both',true),/Switch to A4/);
+  assert.equal(await pdf.readyDocument({contentDocument:fitting},'both',true),fitting);
+ }
+ const longA4=makeDoc('a4',[1700,1700]);assert.equal(printing.billingLayoutStatus(longA4).blocked,false);assert.match(printing.billingLayoutStatus(longA4).message,/additional A4 pages/);
+ assert.equal(await pdf.readyDocument({contentDocument:longA4},'both',true),longA4);
+});

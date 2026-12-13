@@ -3,7 +3,7 @@ import { DismissibleMessage } from "./dismissible-message";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { readyDocument } from "./lib/document-pdf";
-import type { BillingCopies } from "./lib/seiko-billing-print";
+import { billingLayoutStatus, type BillingCopies } from "./lib/seiko-billing-print";
 import "./document-viewer.css";
 import {useDocumentSaveChoice} from "./document-save-choice";
 import {queueSavedOutput,savedOutputExists} from "./lib/output-activity";
@@ -12,7 +12,8 @@ import { OutputRecordMenu } from "./output-record-menu";
 import "./outputs/outputs.css";
 import { recordOutput, pendingOutputCount, type OutputContext, type OutputAction } from "./lib/output-activity";
 
-export function DocumentViewer({ html, title, filename, copies, beforeOutput, activity, controls, outputDisabled = false, previewOnly = false, compactActions = false, saveInApp, findDuplicate }: {
+export function DocumentViewer({ html, title, filename, copies, beforeOutput, activity, controls, outputDisabled = false, previewOnly = false, compactActions = false, saveInApp, findDuplicate, onUseA4 }: {
+  onUseA4?: () => void;
   saveInApp?:()=>Promise<unknown>; findDuplicate?:()=>Promise<string|undefined>;
   compactActions?:boolean;
   previewOnly?: boolean; controls?: ReactNode; activity?: OutputContext; html: string; title: string; filename: string; outputDisabled?: boolean;
@@ -27,10 +28,12 @@ export function DocumentViewer({ html, title, filename, copies, beforeOutput, ac
   const urls = useRef<string[]>([]);
   const pending = useRef(false);
   const [ready, setReady] = useState(false), [busy, setBusy] = useState("");
+  const [readyHtml, setReadyHtml] = useState("");
   const [capturedHtml,setCapturedHtml]=useState(html);
   const [error, setError] = useState(""), [notice, setNotice] = useState("");
   const [zoom, setZoom] = useState("fit"), [file, setFile] = useState<File | null>(null);
   const [download, setDownload] = useState("");
+  const [layout, setLayout] = useState({ blocked: false, message: "" });
   const clearGestures = useRef<() => void>(() => {});
   useEffect(() => () => clearGestures.current(), []);
   const scale = useCallback(() => {
@@ -38,7 +41,8 @@ export function DocumentViewer({ html, title, filename, copies, beforeOutput, ac
     if (!f || !doc?.body) return;
     doc.body.style.zoom = "1";
     const width = Math.max(794, doc.body.scrollWidth);
-    doc.body.style.zoom = String(zoom === "fit" ? Math.min(1, (f.clientWidth - 2) / width) : Number(zoom));
+    const availableWidth = Math.min(f.clientWidth, doc.documentElement.clientWidth || f.clientWidth);
+    doc.body.style.zoom = String(zoom === "fit" ? Math.min(1, (availableWidth - 2) / width) : Number(zoom));
   }, [zoom]);
   useEffect(() => { scale(); const observer = new ResizeObserver(scale); if (frame.current) observer.observe(frame.current); return () => observer.disconnect(); }, [scale]);
   useEffect(() => () => { for (const url of urls.current) URL.revokeObjectURL(url); }, []);
@@ -46,7 +50,9 @@ export function DocumentViewer({ html, title, filename, copies, beforeOutput, ac
   async function load() {
     setReady(false); setError("");
     try {
-      if (frame.current) await readyDocument(frame.current, copies);
+      const loaded = frame.current ? await readyDocument(frame.current, copies) : null;
+      const status = loaded ? billingLayoutStatus(loaded) : { blocked: false, message: "" };
+      setLayout(status);
       scale();
       clearGestures.current();
       const doc = frame.current?.contentDocument;
@@ -74,7 +80,8 @@ export function DocumentViewer({ html, title, filename, copies, beforeOutput, ac
           doc.removeEventListener("touchend", end); doc.removeEventListener("touchcancel", end); doc.removeEventListener("dblclick", reset);
         };
       }
-      setReady(true);
+      setReadyHtml(html);
+      setReady(!status.blocked);
     }
     catch (e) { setError((e as Error).message); }
   }
@@ -117,7 +124,7 @@ export function DocumentViewer({ html, title, filename, copies, beforeOutput, ac
       try{await beforeOutput?.();}catch(e){setError("Printing the open copy. Shared verification is unavailable: "+(e as Error).message);}
       const f = frame.current, target = f?.contentWindow;
       if (!f || !target) throw Error("The document is still loading. Try again shortly.");
-      const doc = await readyDocument(f, copies);
+      const doc = await readyDocument(f, copies, true);
       await track("print-requested");
       doc.body.style.zoom = "1";
       target.addEventListener("afterprint", scale, { once: true });
@@ -132,7 +139,7 @@ export function DocumentViewer({ html, title, filename, copies, beforeOutput, ac
     const tab = window.open("", "_blank");
     if (!tab) { setError("Allow the document tab to open, then retry."); return; }
     tab.opener = null; tab.document.open(); tab.document.write(html.replace("<head>", '<head><meta name="viewport" content="width=794">')); tab.document.close();
-    void (async () => { try { try{await beforeOutput?.();}catch(e){setError("Printing the open copy. Shared verification is unavailable: "+(e as Error).message);} await readyDocument({ contentDocument: tab.document } as HTMLIFrameElement, copies); await track("document-opened"); } catch (e) { setError((e as Error).message); tab.close(); } })();
+    void (async () => { try { try{await beforeOutput?.();}catch(e){setError("Printing the open copy. Shared verification is unavailable: "+(e as Error).message);} await readyDocument({ contentDocument: tab.document } as HTMLIFrameElement, copies, true); await track("document-opened"); } catch (e) { setError((e as Error).message); tab.close(); } })();
   }
   async function share() {
     if (!file) return;
@@ -141,9 +148,9 @@ export function DocumentViewer({ html, title, filename, copies, beforeOutput, ac
   }
   return <div className="documentViewer" aria-busy={Boolean(busy)}>{saveChoiceDialog}{syncPending>0&&<p role="status">Output record pending sync. Printing and downloads remain available.</p>}
     <div className="documentViewerActions">
-      {!previewOnly && <><button className="primary" type="button" disabled={!ready || Boolean(busy) || outputDisabled} onClick={() => void printDocument()}>{busy === "print" ? "Opening Print…" : "Print"}</button>
-      <button className="secondary" type="button" disabled={!ready || Boolean(busy) || outputDisabled} onClick={() => void downloadPdf()}>{busy === "download" ? "Downloading PDF…" : "Download PDF"}</button></>}
-      {controls}
+      {!previewOnly && <><button className="primary" type="button" disabled={!ready || readyHtml !== html || Boolean(busy) || outputDisabled} onClick={() => void printDocument()}>{busy === "print" ? "Opening Print…" : "Print"}</button>
+      <button className="secondary" type="button" disabled={!ready || readyHtml !== html || Boolean(busy) || outputDisabled} onClick={() => void downloadPdf()}>{busy === "download" ? "Downloading PDF…" : "Download PDF"}</button></>}
+      {controls && <fieldset className="documentOutputControls" disabled={Boolean(busy)}>{controls}</fieldset>}
       {activity && !outputDisabled && !compactActions && <OutputRecordMenu context={activity} content={html} beforeSave={beforeOutput}/>}
       {!previewOnly && !compactActions && <ActionMenu label="More Options">
         <button className="secondary" type="button" disabled={!ready || Boolean(busy) || outputDisabled} onClick={openDocument}>Open Document In New Tab</button>
@@ -151,6 +158,7 @@ export function DocumentViewer({ html, title, filename, copies, beforeOutput, ac
         {file && typeof navigator !== "undefined" && navigator.canShare?.({ files: [file] }) && <button className="secondary" type="button" onClick={() => void share()}>Share PDF</button>}
       </ActionMenu>}
     </div>
+    {layout.message && <div className="documentLayoutWarning" role={layout.blocked ? "alert" : "status"}><p>{layout.message}</p>{layout.blocked && onUseA4 && <button type="button" className="secondary" onClick={onUseA4}>Switch to A4</button>}</div>}
     {error && <DismissibleMessage role="alert">{error}</DismissibleMessage>}{notice && <DismissibleMessage role="status">{notice}</DismissibleMessage>}
     <iframe ref={frame} title={title} srcDoc={busy?capturedHtml:html} onLoad={() => void load()}/>
   </div>;
