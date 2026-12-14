@@ -10,6 +10,10 @@ export function retainPendingDocument(value:Omit<PendingDocument,'actor'|'at'>){
 export function discardPendingDocument(id:string,businessId:string,queueId?:string){store(pendingDocuments().filter(row=>row.id!==id||row.businessId!==businessId||row.actor!==actor||queueId&&row.queueId!==queueId));}
 export function documentOutboxIsVolatile(){return memory!==null;}
 async function post(path:string,body:Record<string,unknown>,requestedBy=actor){const response=await fetch('/api/erp/'+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...body,requestedBy}),signal:AbortSignal.timeout(12000)});return {response,data:await response.json()};}
+export async function linkInvoiceReceipts(document:{id:string;orderId?:string;receiptLinks?:{id:string;expectedRevision?:number;expectedUpdatedAt?:string}[]},requestedBy=actor){
+ for(const link of document.receiptLinks||[]){const result=await post('billing',{operation:'link_payment',id:link.id,...(document.orderId?{orderId:document.orderId}:{invoiceId:document.id}),expectedRevision:link.expectedRevision,expectedUpdatedAt:link.expectedUpdatedAt},requestedBy);if(!result.response.ok||!result.data.ok)return result;}
+ return undefined;
+}
 export async function syncPendingDocuments(){
  if(running||!actor||!navigator.onLine)return;running=true;
  try{for(const row of pendingDocuments().filter(row=>row.actor===actor&&!row.problem&&(!row.retryAfter||row.retryAfter<Date.now()))){
@@ -18,6 +22,7 @@ export async function syncPendingDocuments(){
    let result;
    if(row.body.reviewPricing){const document=row.body.document as {orderId:string;taxMode:string;issueDate:string};const review=await post('order-billing',{operation:'review',orderId:document.orderId,basis:row.body.basis||'eligible',taxMode:document.taxMode},row.actor);if(row.actor!==actor)continue;result=!review.response.ok||!review.data.ok?review:await post('order-billing',{operation:'apply',orderId:document.orderId,basis:row.body.basis||'eligible',taxMode:document.taxMode,token:review.data.token,reason:'Invoice created from agreed order pricing',date:document.issueDate,document},row.actor);}
    else result=await post(row.kind==='production'?'production':'billing',row.body,row.actor);
+   if(result.response.ok&&result.data.ok&&row.kind==='billing'&&row.body.operation==='create'){const linked=await linkInvoiceReceipts(row.body.document as {id:string},row.actor);if(linked)result=linked;}
    const {response,data}=result;
    if(!response.ok||!data.ok){if(response.status===409||response.status===403||response.status===400){store(pendingDocuments().map(item=>item.queueId===row.queueId&&item.id===row.id&&item.actor===row.actor?{...item,problem:data.message||'Review before retrying.'}:item));}continue;}
    discardPendingDocument(row.id,row.businessId,row.queueId);window.dispatchEvent(new CustomEvent('jinam:document-saved',{detail:{id:row.id,kind:row.kind,businessId:row.businessId}}));

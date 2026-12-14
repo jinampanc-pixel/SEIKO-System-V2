@@ -18,7 +18,9 @@ export type SeikoBillingLine = {
   zeroPriceReason?:string;
 };
 
+export type InvoiceReceiptLink = {id:string;amount:number;date:string;expectedRevision?:number;expectedUpdatedAt?:string};
 export type SeikoCommercialDocument = {
+  receiptLinks?:InvoiceReceiptLink[];
   brandVersion?: "uniforms-v1";
   creationFingerprint?: string;
   pricingSnapshot?: PricingSnapshot;
@@ -79,6 +81,7 @@ export type SeikoCommercialDocument = {
 
 export type SeikoPaymentRecord = {
   refundOf?:string; refundReceiptNumber?:string; refundedAmount?:number; refundedBy?:string;
+  preInvoiceAdvance?:boolean;
   linkedAt?:string; linkedBy?:string; originalPayer?:string; originalPhone?:string;
   updatedAt?: string;
   revision?: number;
@@ -200,6 +203,7 @@ export function billingStatus(document: SeikoCommercialDocument, payments: Seiko
 }
 
 export function validateBillingDocument(document: SeikoCommercialDocument): string {
+  if(document.receiptLinks!==undefined&&(!Array.isArray(document.receiptLinks)||document.receiptLinks.length>100||new Set(document.receiptLinks.map(link=>link?.id)).size!==document.receiptLinks.length||document.receiptLinks.some(link=>!link||typeof link.id!=="string"||!link.id||link.id.length>200||!Number.isFinite(link.amount)||link.amount<=0||!validBillingDate(link.date)||link.expectedRevision!==undefined&&(!Number.isInteger(link.expectedRevision)||link.expectedRevision<0))))return "Choose valid existing receipts, up to 100 per invoice.";
   if (!["invoice", "quotation", "delivery_challan"].includes(document.kind)) return "Choose an invoice, quotation or challan.";
   if (!document.clientName?.trim() || !document.clientPhone?.trim()) return "Client name and phone are required.";
   if (!document.supplier?.name?.trim()) return "Supplier name is required.";
@@ -256,6 +260,14 @@ export function allocateOrderPayments(documents: SeikoCommercialDocument[], paym
     allocations.set(payment.id, applied);
   }
   return payments.map(p => {const next={...p,allocations:allocations.get(p.id)||[]};delete next.refundedAmount;if(refunded.has(p.id))next.refundedAmount=(refunded.get(p.id)||0)/100;return next;});
+}
+/** Project existing receipts onto this editor copy without posting or changing saved allocations. */
+export function invoicePreviewPayments(draft:SeikoCommercialDocument,documents:SeikoCommercialDocument[],payments:SeikoPaymentRecord[]){
+ if(draft.kind!=="invoice")return payments;
+ const preview={...draft,status:draft.status==="draft"?"issued" as const:draft.status};
+ const selected=new Set((draft.receiptLinks||[]).map(link=>link.id));
+ const projected=payments.map(payment=>selected.has(payment.id)&&!payment.invoiceId&&!payment.orderId&&!payment.refundOf?{...payment,...(draft.orderId?{orderId:draft.orderId}:{invoiceId:draft.id})}:payment);
+ return allocateOrderPayments([...documents.filter(document=>document.id!==draft.id),preview],projected);
 }
 export function unappliedOrderPayment(payment: SeikoPaymentRecord) {
   return payment.invoiceId || payment.refundOf ? 0 : Math.max(0,Math.round(payment.amount*100)-Math.round((payment.refundedAmount||0)*100)-(payment.allocations||[]).reduce((sum,a)=>sum+Math.round(a.amount*100),0))/100;

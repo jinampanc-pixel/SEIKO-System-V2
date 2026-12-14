@@ -151,11 +151,11 @@ export async function POST(request: Request) {
       const problem = validateBillingDocument(saved); if (problem) return reply(problem);
       const snapshotProblem = snapshotError(saved, original); if (snapshotProblem) return reply(snapshotProblem,403);
       const paid = await db.prepare("SELECT COALESCE(SUM(amount_paise),0) AS total FROM seiko_billing_payments WHERE invoice_id = ?").bind(draft.id).first<{ total: number }>();
-      if(saved.kind==="invoice"&&await db.prepare("SELECT id FROM seiko_billing_payments WHERE invoice_id=? AND json_extract(data,'$.date')<? LIMIT 1").bind(saved.id,saved.issueDate).first())return reply("The invoice date cannot be later than a directly linked receipt date.",409);
+      if(saved.kind==="invoice"&&await db.prepare("SELECT id FROM seiko_billing_payments WHERE invoice_id=? AND json_extract(data,'$.date')<? AND COALESCE(json_extract(data,'$.preInvoiceAdvance'),0)<>1 LIMIT 1").bind(saved.id,saved.issueDate).first())return reply("The invoice date cannot be later than a directly linked receipt date.",409);
       const totalPaise = Math.round(documentTotals(saved).total * 100);
       if (saved.kind === "invoice" && totalPaise < Number(paid?.total || 0) && totalPaise < Math.round(documentTotals(original).total*100)) return reply("The amended invoice total cannot be lower than payments already received.", 409);
       // Check both the original revision and payments in the same statement as the amendment.
-      const amended = await db.prepare("UPDATE seiko_billing_documents SET data = ?, total_paise = ? WHERE id = ? AND data = ? AND cancelled = 0 AND (? <> 'invoice' OR ? >= COALESCE((SELECT SUM(amount_paise) FROM seiko_billing_payments WHERE invoice_id = ?),0) OR ? >= ?) AND (?<>'invoice' OR NOT EXISTS(SELECT 1 FROM seiko_billing_payments WHERE invoice_id=? AND json_extract(data,'$.date')<?))").bind(JSON.stringify(saved), totalPaise, saved.id, row.data, saved.kind, totalPaise, saved.id, totalPaise, Math.round(documentTotals(original).total*100),saved.kind,saved.id,saved.issueDate).run();
+      const amended = await db.prepare("UPDATE seiko_billing_documents SET data = ?, total_paise = ? WHERE id = ? AND data = ? AND cancelled = 0 AND (? <> 'invoice' OR ? >= COALESCE((SELECT SUM(amount_paise) FROM seiko_billing_payments WHERE invoice_id = ?),0) OR ? >= ?) AND (?<>'invoice' OR NOT EXISTS(SELECT 1 FROM seiko_billing_payments WHERE invoice_id=? AND json_extract(data,'$.date')<? AND COALESCE(json_extract(data,'$.preInvoiceAdvance'),0)<>1))").bind(JSON.stringify(saved), totalPaise, saved.id, row.data, saved.kind, totalPaise, saved.id, totalPaise, Math.round(documentTotals(original).total*100),saved.kind,saved.id,saved.issueDate).run();
       if (!amended.meta?.changes) return reply("This document or its payments changed while you were editing. Refresh before amending again.", 409);
     } else if(body.operation==="refund"){
       const draft=body.payment;
@@ -188,7 +188,7 @@ export async function POST(request: Request) {
       if((original.revision||0)!==(body.expectedRevision||0)||original.updatedAt!==body.expectedUpdatedAt)return reply("This receipt changed. Reload before linking it.",409);
       const now=new Date().toISOString();
       let target:{invoiceId:string;orderId:string;orderNo:string;clientName:string;clientPhone:string};
-      let invoiceData="";
+      let invoiceData="",preInvoiceAdvance=false;
       // Guard the complete payment snapshot: concurrent receipts/advances cannot consume the same balance.
       const stampSql="COALESCE((SELECT group_concat(id || ':' || data, '|') FROM (SELECT id,data FROM seiko_billing_payments ORDER BY id)),'')";
       const docStampSql="COALESCE((SELECT group_concat(id || ':' || data || ':' || cancelled, '|') FROM (SELECT id,data,cancelled FROM seiko_billing_documents ORDER BY id)),'')";
@@ -197,7 +197,8 @@ export async function POST(request: Request) {
         const invoiceRow=await db.prepare("SELECT sequence,id,data,cancelled FROM seiko_billing_documents WHERE id=?").bind(body.invoiceId).first<DocumentRow>();
         if(!invoiceRow||invoiceRow.cancelled)return reply("Choose an active invoice.",409);
         const invoice=documentFromRow(invoiceRow);invoiceData=invoiceRow.data;
-        if(invoice.kind!=="invoice"||invoice.deletedAt||original.date<invoice.issueDate)return reply("Choose an invoice issued on or before the payment date.");
+        if(invoice.kind!=="invoice"||invoice.deletedAt)return reply("Choose an active invoice.");
+        preInvoiceAdvance=original.date<invoice.issueDate;
         const documents=await db.prepare("SELECT sequence,id,data,cancelled FROM seiko_billing_documents").all<DocumentRow>();
         const payments=await db.prepare("SELECT sequence,id,data FROM seiko_billing_payments ORDER BY sequence DESC").all<PaymentRow>();
         const allocated=allocateOrderPayments(documents.results.map(documentFromRow),payments.results.map(paymentFromRow));
@@ -209,7 +210,7 @@ export async function POST(request: Request) {
         const details=JSON.parse(order.document_json).details;
         target={invoiceId:"",orderId:body.orderId!,orderNo:details.orderNo||"",clientName:details.clientName||"",clientPhone:details.contactNumber||""};
       }
-      const saved:SeikoPaymentRecord={...original,...target,linkedAt:now,linkedBy:actor.email,originalPayer:original.clientName,originalPhone:original.clientPhone,updatedAt:now,revision:(original.revision||0)+1};
+      const saved:SeikoPaymentRecord={...original,...target,preInvoiceAdvance:preInvoiceAdvance||undefined,linkedAt:now,linkedBy:actor.email,originalPayer:original.clientName,originalPhone:original.clientPhone,updatedAt:now,revision:(original.revision||0)+1};
       const json=JSON.stringify(saved);
       const result=await db.batch([
         db.prepare("UPDATE seiko_billing_payments SET invoice_id=?,data=? WHERE id=? AND data=? AND NOT EXISTS(SELECT 1 FROM seiko_billing_payments WHERE json_extract(data,'$.refundOf')=?) AND "+stampSql+"=? AND "+docStampSql+"=? AND (?='' OR EXISTS(SELECT 1 FROM seiko_billing_documents WHERE id=? AND data=? AND cancelled=0)) AND (?='' OR EXISTS(SELECT 1 FROM erp_orders WHERE id=? AND business_id='seiko' AND status<>'Cancelled' AND json_extract(document_json,'$.deletedAt') IS NULL))").bind(saved.invoiceId,json,row.id,row.data,original.id,stamp?.stamp||"",stamp?.docs||"",saved.invoiceId,saved.invoiceId,invoiceData,body.orderId||"",body.orderId||""),
@@ -231,7 +232,7 @@ export async function POST(request: Request) {
       if(draft.date>billingToday())return reply("Future payments remain pending. A receipt can record only funds already received.");
       if(original.invoiceId){
         const invoice=await db.prepare("SELECT sequence,id,data,cancelled FROM seiko_billing_documents WHERE id=?").bind(original.invoiceId).first<DocumentRow>();
-        if(!invoice||invoice.cancelled||draft.date<JSON.parse(invoice.data).issueDate)return reply("Choose a payment date on or after the active invoice's issue date.");
+        if(!invoice||invoice.cancelled||draft.date<JSON.parse(invoice.data).issueDate&&!original.preInvoiceAdvance)return reply("Choose a payment date on or after the active invoice's issue date.");
       }
       // Keep the authorised original appearance and source snapshot. Receipt corrections
       // cannot replace signature assets or reassign money to another order.
@@ -239,7 +240,7 @@ export async function POST(request: Request) {
       const saved:SeikoPaymentRecord={...original,allocations:undefined,amount:draft.amount,date:draft.date,mode:draft.mode.trim(),reference:String(draft.reference||""),notes:String(draft.notes||""),showNotes:draft.showNotes??original.showNotes,updatedAt:now,revision:(original.revision||0)+1,amendedAt:now,amendedBy:actor.email};
       const json=JSON.stringify(saved),paise=Math.round(saved.amount*100),oldPaise=Math.round(original.amount*100);
       const balance=original.invoiceId?await paymentBalance(original.invoiceId,original.id):null;
-      if(balance&&(!balance.invoice||balance.invoice.status==="cancelled"||balance.invoice.deletedAt||saved.date<balance.invoice.issueDate))return reply("The invoice changed. Reload before amending this receipt.",409);
+      if(balance&&(!balance.invoice||balance.invoice.status==="cancelled"||balance.invoice.deletedAt||saved.date<balance.invoice.issueDate&&!original.preInvoiceAdvance))return reply("The invoice changed. Reload before amending this receipt.",409);
       if(balance&&paise>oldPaise&&saved.amount>balance.outstanding)return reply("The amended receipt exceeds the invoice balance after advances. Reload before amending.",409);
       const results=await db.batch([
         db.prepare("UPDATE seiko_billing_payments SET data=?,amount_paise=? WHERE id=? AND data=? AND (?=1 OR NOT EXISTS(SELECT 1 FROM seiko_billing_payments WHERE json_extract(data,'$.refundOf')=?)) AND (?='' OR ("+paymentStampSql+"=? AND "+documentStampSql+"=?)) AND (?='' OR ?<=? OR EXISTS(SELECT 1 FROM seiko_billing_documents d WHERE d.id=? AND d.cancelled=0 AND d.total_paise-COALESCE((SELECT SUM(p.amount_paise) FROM seiko_billing_payments p WHERE p.invoice_id=d.id AND p.id<>?),0)>=?))").bind(json,paise,row.id,row.data,saved.amount===original.amount&&saved.date===original.date?1:0,original.id,original.invoiceId,balance?.stamp?.payments||"",balance?.stamp?.documents||"",original.invoiceId,paise,oldPaise,original.invoiceId,row.id,paise),

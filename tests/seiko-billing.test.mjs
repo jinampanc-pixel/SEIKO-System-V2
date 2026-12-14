@@ -576,3 +576,11 @@ test('local draft library preserves multiple drafts, account isolation and legac
   assert.match(printing.billingPrintHtml(old,[],'customer',{...oldReceipt,appearance:{brandVersion:'uniforms-v1'}}),/seiko-uniforms-v1\/logo-black\.png/,'new receipts use their own brand snapshot');
   assert.equal(old.brandVersion,undefined,'printing does not mutate stored records');
  });
+test('invoice editor projects only remaining order advances without posting the draft or duplicating receipts',()=>{
+ const prior={...invoice('prior'),orderId:'school',issueDate:'2026-09-25',lines:[{...invoice().lines[0],unitRate:50}]};
+ const draft={...invoice('draft'),orderId:'school',status:'draft'};
+ const receipts=[{...payment('direct',20),invoiceId:'prior',receiptNumber:'RCP-DIRECT'},{...payment('advance',200.01),invoiceId:'',orderId:'school',receiptNumber:'RCP-ADVANCE'},{...payment('refund',-20.01),invoiceId:'',orderId:'school',refundOf:'advance',receiptNumber:'RCP-REFUND'},{...payment('other',999),invoiceId:'',orderId:'other',receiptNumber:'RCP-OTHER'},{...payment('quick',100),invoiceId:'',orderId:'',receiptNumber:'RCP-QUICK'}];
+ const before=JSON.stringify({prior,draft,receipts});const projected=model.invoicePreviewPayments(draft,[prior],receipts);
+ assert.equal(model.paymentsForInvoice(projected,prior.id),100);assert.equal(model.paymentsForInvoice(projected,draft.id),100);assert.equal(model.invoiceOutstanding(draft,projected),0,'draft stays outside financial balances');assert.equal(model.isIssuedInvoice(draft),false);assert.equal(JSON.stringify({prior,draft,receipts}),before);
+ const html=printing.billingPrintHtml(draft,projected,'customer');assert.match(html,/Received<\/b><span>₹100\.00/);assert.match(html,/Balance Due<\/b><strong>₹150\.00/);
+});
