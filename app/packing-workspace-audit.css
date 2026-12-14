@@ -209,7 +209,7 @@
   overflow-x: hidden !important;
   box-sizing: border-box !important;
   padding: 0 20px 24px !important;
-  background: #fffaf4 !important;
+  background: var(--uniforms-paper,#fffaf4) !important;
   opacity: 1 !important;
   box-shadow: -18px 0 50px rgba(16,45,73,.24) !important;
   overscroll-behavior: contain !important;
@@ -220,14 +220,14 @@
   z-index: 5 !important;
   margin: 0 -20px !important;
   padding: 18px 20px 14px !important;
-  background: #fffaf4 !important;
+  background: var(--uniforms-paper,#fffaf4) !important;
   border-bottom: 1px solid var(--line) !important;
 }
 .packingWorkflowDesigner .packingPresentationHead > div { min-width: 0 !important; }
 .packingWorkflowDesigner .packingPresentationHead p:last-child { max-width: 500px !important; }
 .packingWorkflowDesigner .packingLayoutModes { grid-template-columns: minmax(0, 1fr) !important; gap: 8px !important; padding: 14px 0 !important; }
 .packingWorkflowDesigner .packingPresentationRules { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 9px !important; margin-top: 12px !important; }
-.packingWorkflowDesigner .packingPresentationRules details { width: 100% !important; box-sizing: border-box !important; background: #fffaf4 !important; }
+.packingWorkflowDesigner .packingPresentationRules details { width: 100% !important; box-sizing: border-box !important; background: var(--uniforms-paper,#fffaf4) !important; }
 .packingWorkflowDesigner .packingPresentationRules summary { min-height: 38px !important; align-items: center !important; }
 .packingWorkflowDesigner .packingRuleBody { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; column-gap: 10px !important; row-gap: 8px !important; }
 .packingWorkflowDesigner .packingRuleBody .packingCheck,

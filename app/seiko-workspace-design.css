@@ -2,7 +2,6 @@
    generous type and a consistent reading grid. Other businesses retain their layout. */
 body[data-seiko-palette="true"] .app[data-brand-screen]{font-size:16px}
 body[data-seiko-palette="true"] .app[data-brand-screen]>.surface{max-width:none;width:100%;margin:0;border:0;border-radius:0}
-.uniformsWorkspaceRail{display:none}
 .uniformsOrderSummary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:4px 0 24px}
 .uniformsOrderSummary article{display:flex;align-items:center;gap:18px;min-width:0;min-height:112px;padding:22px;border:1px solid #D4D7CF;border-radius:14px;background:#fff}
 .uniformsMetricIcon{display:grid;place-items:center;flex:0 0 54px;height:54px;border-radius:12px;background:#FAFAD9;color:#171A19}
@@ -78,24 +77,6 @@ body[data-seiko-palette="true"] .ordersPage .orderTools{display:flex!important;a
 .ordersPage .orderTools>input{flex:1;min-width:180px!important;width:auto!important}
 .uniformsSortControl{display:flex;align-items:center;gap:10px;white-space:nowrap;font-size:15px}
 .uniformsSortControl select{min-height:48px;font-size:16px;background:#fff;color:#171A19;border:1px solid #D4D7CF;border-radius:8px;padding:10px 32px 10px 12px}
-@media(min-width:1200px){
- .app[data-brand-screen="orders"]:not(:has(.ordersPage)) .uniformsWorkspaceRail{display:none}
- body[data-seiko-palette="true"] .app[data-brand-screen="orders"]:not(:has(.ordersPage))>.surface>.topbar{margin-left:0;width:100%}
- body[data-seiko-palette="true"] .app[data-brand-screen="orders"]:not(:has(.ordersPage))>.surface>main{margin-left:0}
- .app[data-brand-screen] .uniformsWorkspaceRail{display:flex;position:fixed;inset:0 auto 0 0;width:216px;padding:28px 18px;flex-direction:column;gap:28px;background:#F5F238;color:#171A19;border-right:1px solid #171A1920;z-index:200}
- .uniformsRailBrand{padding:0 18px 26px;border-bottom:1px solid #171A1940}
- .uniformsRailBrand img{display:block;width:136px;height:99px;object-fit:contain;margin:auto}
- .uniformsWorkspaceRail nav{display:grid;gap:10px}
- .uniformsWorkspaceRail nav button{display:flex;align-items:center;gap:16px;min-height:54px;padding:12px 16px;border:0;border-radius:10px;background:transparent;color:#171A19;font-size:18px;font-weight:650;text-align:left}
- .uniformsWorkspaceRail nav button[aria-current="page"]{background:#171A19;color:#F5F238}
- .uniformsWorkspaceRail nav button:hover{box-shadow:inset 0 0 0 1px #171A1980}
- .uniformsWorkspaceRail svg{width:25px;height:25px;flex:none}
- .uniformsWorkspaceRail>p{margin:auto 10px 0;font-size:13px;line-height:1.6;color:#171A19}
- body[data-seiko-palette="true"] .app[data-brand-screen]>.surface>.topbar{margin-left:216px;width:calc(100% - 216px);min-height:76px!important;background:#fff!important;border-bottom:1px solid #D4D7CF!important;padding-inline:32px!important}
- body[data-seiko-palette="true"] .app[data-brand-screen]>.surface>main{margin-left:216px}
- body[data-seiko-palette="true"] .app[data-brand-screen]>.surface>.topbar .businessWordmark{display:none!important}
- body[data-seiko-palette="true"] .app[data-brand-screen]>.surface>.topbar .globalHomeLogo::after{content:"Seiko Uniforms";font-size:18px;font-weight:700;color:#171A19;white-space:nowrap}
-}
 @media(min-width:901px) and (max-width:1199px){
  body[data-seiko-palette="true"] .seikoOperationalDashboard .homeOrderScroll .homeOrderOperationalRow{grid-template-columns:minmax(170px,1fr) 100px minmax(280px,350px) 44px!important;gap:12px!important}
 }
@@ -120,11 +101,10 @@ body[data-seiko-palette="true"] .ordersPage .orderTools{display:flex!important;a
  body[data-seiko-palette="true"] .ordersPage .orderTools>input{flex-basis:100%!important;width:100%!important}
  body[data-seiko-palette="true"] .ordersPage .orderTools .uniformsSortControl{flex-basis:100%!important;width:100%!important;justify-content:space-between!important}
  body[data-seiko-palette="true"] .homeOrderStatus .orderOperationalFields{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr);gap:6px}
- body[data-seiko-palette="true"] .app[data-brand-screen] .assistantLauncher{bottom:94px!important}
  .uniformsSelectedOrder{grid-template-columns:1fr;padding:20px;gap:24px}
  .uniformsSelectedOrder>div+div{border-left:0;border-top:1px solid #D4D7CF;padding:22px 0 0}
  .uniformsSortControl{width:100%;justify-content:space-between}
- body[data-seiko-palette="true"] .app[data-brand-screen] :is(.overview,.ordersPage){padding:20px 16px 100px!important}
+ body[data-seiko-palette="true"] .app[data-brand-screen] :is(.overview,.ordersPage){padding:20px 16px!important}
  body[data-seiko-palette="true"] :is(.seikoDashboardHead h1,.orderCenterHead h2){font-size:30px!important}
  .uniformsPageSubtitle{font-size:16px!important}
  .uniformsOrderSummary{grid-template-columns:1fr;gap:10px;margin-bottom:16px}
@@ -137,13 +117,31 @@ body[data-seiko-palette="true"] .ordersPage .orderTools{display:flex!important;a
  body[data-seiko-palette="true"] .seikoDailyActionGrid{gap:10px!important}
  body[data-seiko-palette="true"] .seikoDailyActionGrid button{padding:10px!important;white-space:normal!important}
  body[data-seiko-palette="true"] .ordersPage .orderList .orderRow{padding:18px!important;gap:16px!important}
- .app[data-brand-screen] .uniformsWorkspaceRail{display:block;position:fixed;inset:auto 0 0;z-index:450;background:#F5F238;padding:8px 8px max(8px,env(safe-area-inset-bottom));border-top:1px solid #171A1930}
- .uniformsWorkspaceRail :is(.uniformsRailBrand,p){display:none}
- .uniformsWorkspaceRail nav{display:flex;justify-content:space-around;gap:4px}
- .uniformsWorkspaceRail nav button{display:flex;flex:1;align-items:center;justify-content:center;flex-direction:column;gap:5px;min-height:58px;padding:6px 4px;border:0;border-radius:9px;background:transparent;color:#171A19;font-size:12px;font-weight:700}
- .uniformsWorkspaceRail nav button[aria-current="page"]{background:#171A19;color:#F5F238}
- .uniformsWorkspaceRail nav button:is([data-module="settings"],[data-module="people"]){display:none}
- .uniformsWorkspaceRail svg{width:24px;height:24px}
+
 }
-.app[data-brand-screen="orders"]:not(:has(.ordersPage)) .uniformsWorkspaceRail{display:none!important}
-@media print{.uniformsWorkspaceRail{display:none!important}}
+/* Screen-only reading layout. Document iframes and physical label canvases keep their own geometry. */
+@media screen {
+ body[data-seiko-palette="true"] .app{font-size:16px}
+ body[data-seiko-palette="true"] :is(.app,.seikoPhase2Surface,.personLookupDialog){--muted:#565B58!important}
+ body[data-seiko-palette="true"] .app>.surface{width:100%;max-width:none!important;margin:0!important}
+ body[data-seiko-palette="true"] :is(.page,.moduleBackRow,.phase2Workspace,.seikoPhase2Head,.seikoMethWorkspace,.productionWorkspace){max-width:none!important;width:100%;margin-inline:0!important;box-sizing:border-box}
+ body[data-seiko-palette="true"] :is(.page,.seikoPhase2Surface){padding-inline:clamp(16px,2vw,36px)!important}
+ body[data-seiko-palette="true"] :is(.labelLauncher,.scanPage,.tracePage,.productionWorkspace,.phase2Workspace,.seikoMethWorkspace,.orderSetup,.entryWorkspace){font-size:16px;color:#171A19!important}
+ body[data-seiko-palette="true"] :is(.labelLauncher,.scanPage,.tracePage,.productionWorkspace,.phase2Workspace,.seikoMethWorkspace,.orderSetup,.entryWorkspace) :is(h1,h2){font-size:clamp(26px,2vw,34px)!important;line-height:1.25}
+ body[data-seiko-palette="true"] :is(.labelLauncher,.scanPage,.tracePage,.productionWorkspace,.phase2Workspace,.seikoMethWorkspace,.orderSetup,.entryWorkspace) :is(button,input:not([type=checkbox]):not([type=radio]),select,textarea){font-size:16px!important;min-height:44px}
+ body[data-seiko-palette="true"] :is(.labelLauncher,.scanPage,.tracePage,.productionWorkspace,.phase2Workspace,.seikoMethWorkspace) :is(label,small,.phase2TableRow,.phase2TableHead,.labelBatchRow,.seikoMethEmpty){font-size:14px!important;line-height:1.5}
+ body[data-seiko-palette="true"] :is(.phase2LibraryRow,.productionSavedRow,.labelBatchRow){padding-block:18px!important}
+ body[data-seiko-palette="true"] :is(.phase2TableHead,.productionSpecificationHeader th){background:#FAFAD9!important;color:#171A19!important}
+ body[data-seiko-palette="true"] :is(.themeHead,.settingsModuleNav,.settingsUsersModule,.settingsSectionTitle,.themePanel>.themeField,.themePanel>.settingsWorkspace){max-width:none!important}
+ body[data-seiko-palette="true"] .settingsIntro{font-size:16px!important;line-height:1.5}
+ body[data-seiko-palette="true"] .moduleMenu .nav,body[data-seiko-palette="true"] .globalStandaloneMenu .nav{font-size:16px!important;min-height:48px}
+ body[data-seiko-palette="true"] .moduleMenu .nav.active,body[data-seiko-palette="true"] .globalStandaloneMenu .nav.active{background:#F5F238!important;color:#171A19!important}
+ body[data-seiko-palette="true"] .scanInput input{font-size:18px!important;min-height:52px!important}
+ body[data-seiko-palette="true"] .operationGrid button{font-size:16px!important;min-height:56px}
+ @media(min-width:1000px){body[data-seiko-palette="true"] .seikoMethLegalGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+}
+@media screen {
+ body[data-seiko-palette="true"] :is(.orderDetailPage,.entryPage,.workspacePage){width:100%;max-width:none!important;font-size:16px}
+ body[data-seiko-palette="true"] :is(.orderDetailPage,.entryPage,.workspacePage) :is(.workspaceTable th,.workspaceTable td){font-size:14px!important;line-height:1.5}
+ body[data-seiko-palette="true"] :is(.phase2Workspace,.productionWorkspace,.labelLauncher) :is(.phase2TableRow b,.productionTextButton,.labelBatchRow b){font-size:17px!important}
+}

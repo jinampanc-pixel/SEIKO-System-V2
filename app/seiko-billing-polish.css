@@ -52,36 +52,36 @@
 
 /* Quiet work surface: document branding belongs to the printed document. */
 .seikoPhase2Surface[aria-label="SEIKO billing"]{background:#f6f7f9}
-.seikoBillingWorkspace{--navy:#173c5e;--paper:#fff;--line:#dce2e7;--pale:#f2f4f6;color:#203448}
+.seikoBillingWorkspace{--navy:var(--uniforms-ink,#173c5e);--paper:#fff;--line:#dce2e7;--pale:#f2f4f6;color:#203448}
 .billingViewActions{border-bottom:1px solid #dce2e7;padding-bottom:12px;gap:8px}
-.seikoBillingWorkspace .billingViewActions>button[aria-pressed]{background:transparent!important;color:#526171!important;border:0!important;border-radius:0!important;border-bottom:2px solid transparent!important}
-.seikoBillingWorkspace .billingViewActions>button[aria-pressed="true"]{color:#173c5e!important;border-bottom-color:#173c5e!important}
-.billingSettingsLink{margin-left:auto!important;min-height:38px;padding:6px 12px;background:#fff;color:#173c5e;border:1px solid #dce2e7;border-radius:6px}
-.seikoBillingWorkspace .billingViewActions>.billingSettingsLink{background:#fff!important;color:#173c5e!important;margin-left:0!important}.billingViewActions>button:nth-child(3){margin-left:auto}
+.seikoBillingWorkspace .billingViewActions>button[aria-pressed]{background:transparent!important;color:var(--uniforms-muted,#526171)!important;border:0!important;border-radius:0!important;border-bottom:2px solid transparent!important}
+.seikoBillingWorkspace .billingViewActions>button[aria-pressed="true"]{color:var(--uniforms-ink,#173c5e)!important;border-bottom-color:var(--uniforms-ink,#173c5e)!important}
+.billingSettingsLink{margin-left:auto!important;min-height:38px;padding:6px 12px;background:#fff;color:var(--uniforms-ink,#173c5e);border:1px solid #dce2e7;border-radius:6px}
+.seikoBillingWorkspace .billingViewActions>.billingSettingsLink{background:#fff!important;color:var(--uniforms-ink,#173c5e)!important;margin-left:0!important}.billingViewActions>button:nth-child(3){margin-left:auto}
 .seikoBillingWorkspace .phase2Toolbar{border:0;border-radius:0;background:transparent;padding:0;align-items:end}
 .seikoBillingWorkspace .phase2Toolbar .phase2Actions button{border-radius:6px;min-height:40px!important}
 .seikoBillingWorkspace .phase2Toolbar .phase2Actions .secondary{border-color:transparent;background:transparent}
 .billingListControls{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
 .billingFilters,.billingCreateMenu{position:relative;flex:none}
-.billingFilters>summary,.billingCreateMenu>summary{list-style:none;display:flex;align-items:center;justify-content:center;min-height:42px;padding:8px 14px;border:1px solid #dce2e7;border-radius:6px;cursor:pointer;background:#fff;color:#173c5e;font-size:14px;font-weight:600}
+.billingFilters>summary,.billingCreateMenu>summary{list-style:none;display:flex;align-items:center;justify-content:center;min-height:42px;padding:8px 14px;border:1px solid #dce2e7;border-radius:6px;cursor:pointer;background:#fff;color:var(--uniforms-ink,#173c5e);font-size:14px;font-weight:600}
 .billingFilters>summary::-webkit-details-marker,.billingCreateMenu>summary::-webkit-details-marker{display:none}
-.billingCreateMenu>summary{background:#173c5e;color:#fff;border-color:#173c5e}
+.billingCreateMenu>summary{background:var(--uniforms-ink,#173c5e);color:#fff;border-color:var(--uniforms-ink,#173c5e)}
 .billingCreateMenu>div,.billingFilterPanel{position:absolute;top:calc(100% + 6px);right:0;z-index:12;display:grid;gap:14px;width:330px;max-width:calc(100vw - 32px);padding:16px;border:1px solid #dce2e7;border-radius:8px;background:#fff;box-shadow:0 8px 24px #173c5e1a}
 .billingCreateMenu>div{width:210px;gap:4px;padding:8px}
-.billingFilterPanel>label{display:grid;gap:5px;font-size:12px;color:#526171}.billingFilterPanel select{width:100%;min-height:40px;border:1px solid #dce2e7;border-radius:6px;padding:8px;background:#fff;color:#203448}
-.billingFilterDot{width:7px;height:7px;border-radius:50%;background:#173c5e;margin-left:5px}
-.seikoBillingWorkspace .phase2Toolbar .billingCreateMenu button{width:100%;text-align:left;background:#fff;color:#173c5e;border:0;min-height:40px}
+.billingFilterPanel>label{display:grid;gap:5px;font-size:12px;color:var(--uniforms-muted,#526171)}.billingFilterPanel select{width:100%;min-height:40px;border:1px solid #dce2e7;border-radius:6px;padding:8px;background:#fff;color:#203448}
+.billingFilterDot{width:7px;height:7px;border-radius:50%;background:var(--uniforms-ink,#173c5e);margin-left:5px}
+.seikoBillingWorkspace .phase2Toolbar .billingCreateMenu button{width:100%;text-align:left;background:#fff;color:var(--uniforms-ink,#173c5e);border:0;min-height:40px}
 @media(max-width:620px){.billingFilterPanel{right:0;width:300px}.billingListControls{grid-template-columns:1fr!important}.billingViewActions>button{font-size:12px!important}.billingSettingsLink{margin-left:auto!important}}
-.billingListControls label{display:grid;gap:5px;font-size:12px;color:#526171;min-width:160px}
+.billingListControls label{display:grid;gap:5px;font-size:12px;color:var(--uniforms-muted,#526171);min-width:160px}
 .billingListControls select{min-height:40px;border:1px solid #dce2e7;border-radius:6px;padding:7px 30px 7px 10px;background:#fff;color:#203448;font:inherit}
 .billingDocumentFilters{gap:0;width:fit-content;border:1px solid #dce2e7;border-radius:6px;overflow:hidden}
-.billingDocumentFilters button{min-height:38px;border:0;border-radius:0;font-size:13px;background:#fff;color:#526171;padding:8px 16px}
-.seikoBillingWorkspace .billingDocumentFilters button.primary{background:#e9eef3;color:#173c5e;box-shadow:inset 0 -2px #173c5e}
-.billingMetricScope{padding:9px 0}.billingMetricScope summary{cursor:pointer;color:#526171}.billingMetricScope .phase2Metrics{margin-top:10px}
+.billingDocumentFilters button{min-height:38px;border:0;border-radius:0;font-size:13px;background:#fff;color:var(--uniforms-muted,#526171);padding:8px 16px}
+.seikoBillingWorkspace .billingDocumentFilters button.primary{background:#e9eef3;color:var(--uniforms-ink,#173c5e);box-shadow:inset 0 -2px var(--uniforms-ink,#173c5e)}
+.billingMetricScope{padding:9px 0}.billingMetricScope summary{cursor:pointer;color:var(--uniforms-muted,#526171)}.billingMetricScope .phase2Metrics{margin-top:10px}
 .seikoBillingWorkspace .billingStatusBadge{background:#f2f4f6;color:#3b4c5c;border-color:#dce2e7;font-weight:500}
 .themeScrim{z-index:1800!important}.themeScrim>.themePanel{height:min(900px,calc(100dvh - 32px))!important}
 .themePanel .settingsModuleNav{display:flex!important;max-width:none!important;flex-wrap:wrap!important;gap:8px!important}
-.themePanel .settingsModuleNav>*{min-height:40px;padding:8px 12px;border:1px solid #dce2e7;border-radius:6px;background:#fff;color:#173c5e;text-decoration:none}
+.themePanel .settingsModuleNav>*{min-height:40px;padding:8px 12px;border:1px solid #dce2e7;border-radius:6px;background:#fff;color:var(--uniforms-ink,#173c5e);text-decoration:none}
 .themePanel .settingsModuleNav>.active{background:#e9eef3}.themePanel .settingsModuleNav small{display:none}
 @media(max-width:620px){.billingListControls{display:grid;grid-template-columns:1fr 1fr}.billingListControls label{min-width:0}.billingSettingsLink{margin-left:0!important}.billingViewActions{flex-wrap:wrap}}
 
@@ -98,14 +98,14 @@
 @media(max-width:900px){.seikoBillingWorkspace .phase2Toolbar .phase2Actions{width:100%;margin:0}.seikoBillingWorkspace .phase2TableRow{grid-template-columns:1fr 1fr}.billingRowAction{grid-column:1 / -1}.seikoBillingWorkspace .phase2Metrics strong{font-size:21px}}
 @media(max-width:620px){.seikoPhase2Surface[aria-label="SEIKO billing"] .seikoPhase2Head h1{font-size:25px}.seikoBillingWorkspace .phase2Metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important}.seikoBillingWorkspace .phase2Metrics article:last-child{grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between}.billingViewActions>button:last-child{margin-left:0}.seikoBillingWorkspace .phase2Toolbar>label{min-width:0;max-width:none;flex-basis:100%}.seikoBillingWorkspace .phase2TableRow{grid-template-columns:1fr 1fr;gap:8px}.billingRowAction{width:100%;gap:8px;flex-direction:row!important}.billingRowAction .primary{width:auto!important}.seikoBillingWorkspace .phase2TableRow>span:nth-child(3){white-space:normal}}
 
-.billingAsset{display:grid;gap:8px;min-width:0}.billingAsset img,.billingAssetPreview{max-width:160px;max-height:110px;object-fit:contain;background:#fbf5ed;padding:8px;border:1px solid #d8d2c8}.billingSignatory{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;border:1px solid #d8d2c8;padding:16px}.billingPaymentSetup fieldset{border:0;padding:0;display:grid;gap:8px}.billingFull>fieldset{min-width:0}.billingFormBody>.billingItems{grid-column:1/-1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;border:0;padding:0;margin:0}.billingItems>legend{font-size:13px;font-weight:700;padding:0;margin-bottom:8px}.billingItems>.billingLine{min-width:0;width:100%;margin:0;grid-template-columns:minmax(0,2.2fr) minmax(65px,.8fr) minmax(55px,.6fr) minmax(85px,1fr) 40px;align-items:end}.billingItems>.billingLine.gstLine{grid-template-columns:minmax(0,2fr) minmax(70px,.8fr) minmax(60px,.7fr) minmax(50px,.6fr) minmax(75px,.8fr) minmax(60px,.7fr) 40px}.billingItems>.billingLine.challanLine{grid-template-columns:minmax(0,2fr) minmax(65px,1fr) minmax(55px,.7fr) 40px}.billingItems .billingLine>label{min-width:0;align-self:start}.billingItems .billingLine input{min-width:0;max-width:100%}.billingItems .billingLine>.billingRemoveItem{grid-column:auto;align-self:end;justify-self:end;min-width:40px;width:40px;min-height:40px;padding:8px!important}.billingRemoveItem svg{display:block;width:18px;height:18px}.billingItems>.billingAddItem{justify-self:start;align-self:start;min-height:40px;height:auto;width:auto}.billingFields>.billingFull{border:0;min-width:0;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.billingPaymentSetup{grid-template-columns:minmax(0,1fr);align-items:start}.billingPaymentSetup .phase2Check{align-self:start;justify-self:start}.billingPaymentSetup>fieldset{min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0}.billingPaymentSetup>fieldset>label{min-width:0}.billingPaymentSetup>fieldset input{width:100%;min-width:0}.billingPaymentSetup>.billingUpiFields {grid-template-columns:minmax(0,1fr)}.billingPaymentSetup>.billingAssetPreview{justify-self:start;margin:0}.billingFormBody{align-content:start;align-items:start}.billingFormBody>details{min-width:0}
+.billingAsset{display:grid;gap:8px;min-width:0}.billingAsset img,.billingAssetPreview{max-width:160px;max-height:110px;object-fit:contain;background:var(--uniforms-paper,#fbf5ed);padding:8px;border:1px solid var(--uniforms-line,#d8d2c8)}.billingSignatory{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;border:1px solid var(--uniforms-line,#d8d2c8);padding:16px}.billingPaymentSetup fieldset{border:0;padding:0;display:grid;gap:8px}.billingFull>fieldset{min-width:0}.billingFormBody>.billingItems{grid-column:1/-1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;border:0;padding:0;margin:0}.billingItems>legend{font-size:13px;font-weight:700;padding:0;margin-bottom:8px}.billingItems>.billingLine{min-width:0;width:100%;margin:0;grid-template-columns:minmax(0,2.2fr) minmax(65px,.8fr) minmax(55px,.6fr) minmax(85px,1fr) 40px;align-items:end}.billingItems>.billingLine.gstLine{grid-template-columns:minmax(0,2fr) minmax(70px,.8fr) minmax(60px,.7fr) minmax(50px,.6fr) minmax(75px,.8fr) minmax(60px,.7fr) 40px}.billingItems>.billingLine.challanLine{grid-template-columns:minmax(0,2fr) minmax(65px,1fr) minmax(55px,.7fr) 40px}.billingItems .billingLine>label{min-width:0;align-self:start}.billingItems .billingLine input{min-width:0;max-width:100%}.billingItems .billingLine>.billingRemoveItem{grid-column:auto;align-self:end;justify-self:end;min-width:40px;width:40px;min-height:40px;padding:8px!important}.billingRemoveItem svg{display:block;width:18px;height:18px}.billingItems>.billingAddItem{justify-self:start;align-self:start;min-height:40px;height:auto;width:auto}.billingFields>.billingFull{border:0;min-width:0;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.billingPaymentSetup{grid-template-columns:minmax(0,1fr);align-items:start}.billingPaymentSetup .phase2Check{align-self:start;justify-self:start}.billingPaymentSetup>fieldset{min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0}.billingPaymentSetup>fieldset>label{min-width:0}.billingPaymentSetup>fieldset input{width:100%;min-width:0}.billingPaymentSetup>.billingUpiFields {grid-template-columns:minmax(0,1fr)}.billingPaymentSetup>.billingAssetPreview{justify-self:start;margin:0}.billingFormBody{align-content:start;align-items:start}.billingFormBody>details{min-width:0}
 @media(max-width:700px){.billingItems>.billingLine,.billingItems>.billingLine.gstLine,.billingItems>.billingLine.challanLine{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.billingItems>.billingLine>label:first-of-type{grid-column:1/-1;grid-row:1;padding-right:48px}.billingItems>.billingLine>.billingRemoveItem{grid-column:3;grid-row:1;justify-self:end}.billingFields>.billingFull,.billingPaymentSetup>fieldset{grid-template-columns:minmax(0,1fr)}}
 .themeScrim .themePanel .settingsModuleNav{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(145px,1fr))!important;max-width:none!important;gap:8px!important}
 .themeScrim .themePanel .settingsModuleNav>*{display:flex!important;align-items:center!important;justify-content:center!important;width:auto!important;min-width:0!important;min-height:44px!important;padding:10px!important;font-size:13px!important;gap:0!important;white-space:normal!important;text-align:center!important}
 .themeScrim .themePanel .settingsModuleNav button small{display:none!important}.themeScrim .themePanel .settingsModuleNav button span{font-size:13px!important}
 @media(max-width:620px){.themeScrim .themePanel .settingsModuleNav{grid-template-columns:1fr 1fr!important}.themeScrim .themePanel .settingsUsersModule{padding:14px!important;min-height:0!important}}
-.signatoryLayoutEditor{min-width:0}.signatoryLayoutEditor h4{margin:0 0 8px}.signatoryLayoutEditor p{font-size:13px;line-height:1.5}.signatoryLayoutCanvas{position:relative;width:min(100%,480px);aspect-ratio:5/3;background:#fbf5ed;border:1px solid #bd945e;overflow:hidden;isolation:isolate}.signatoryLayoutCanvas .signatoryLayoutPart{position:absolute;margin:0;padding:3px;min-width:0;min-height:0;border:1px dashed transparent;border-radius:0;background:transparent;color:#173c5e;box-shadow:none;cursor:grab;touch-action:none;display:flex;align-items:center;justify-content:center;text-align:center;user-select:none;font-size:clamp(10px,1.5vw,14px);line-height:1.25}.signatoryLayoutCanvas .signatoryLayoutPart[aria-pressed=true]{border-color:#173c5e}.signatoryLayoutCanvas .signatoryLayoutPart:active{cursor:grabbing}.signatoryLayoutCanvas .signatoryLayoutPart:focus-visible{outline:2px solid #bd945e;outline-offset:-2px}.signatoryLayoutCanvas .signatoryLayoutPart img{width:100%;height:100%;object-fit:contain;pointer-events:none;background:transparent;padding:0;border:0;mix-blend-mode:multiply;max-width:none;max-height:none}.signatoryLayoutPart span{pointer-events:none;overflow-wrap:anywhere}.signatoryLayoutControls{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-top:12px}.signatoryLayoutControls label{flex:1 1 110px;min-width:0}.signatoryLayoutControls input[type=range]{padding:0;width:100%}
-.billingDetailLabels{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.billingDetailLabels>div{padding:10px;border:1px solid #d8d2c8;display:grid;gap:8px;min-width:0}
+.signatoryLayoutEditor{min-width:0}.signatoryLayoutEditor h4{margin:0 0 8px}.signatoryLayoutEditor p{font-size:13px;line-height:1.5}.signatoryLayoutCanvas{position:relative;width:min(100%,480px);aspect-ratio:5/3;background:var(--uniforms-paper,#fbf5ed);border:1px solid #bd945e;overflow:hidden;isolation:isolate}.signatoryLayoutCanvas .signatoryLayoutPart{position:absolute;margin:0;padding:3px;min-width:0;min-height:0;border:1px dashed transparent;border-radius:0;background:transparent;color:var(--uniforms-ink,#173c5e);box-shadow:none;cursor:grab;touch-action:none;display:flex;align-items:center;justify-content:center;text-align:center;user-select:none;font-size:clamp(10px,1.5vw,14px);line-height:1.25}.signatoryLayoutCanvas .signatoryLayoutPart[aria-pressed=true]{border-color:var(--uniforms-ink,#173c5e)}.signatoryLayoutCanvas .signatoryLayoutPart:active{cursor:grabbing}.signatoryLayoutCanvas .signatoryLayoutPart:focus-visible{outline:2px solid #bd945e;outline-offset:-2px}.signatoryLayoutCanvas .signatoryLayoutPart img{width:100%;height:100%;object-fit:contain;pointer-events:none;background:transparent;padding:0;border:0;mix-blend-mode:multiply;max-width:none;max-height:none}.signatoryLayoutPart span{pointer-events:none;overflow-wrap:anywhere}.signatoryLayoutControls{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-top:12px}.signatoryLayoutControls label{flex:1 1 110px;min-width:0}.signatoryLayoutControls input[type=range]{padding:0;width:100%}
+.billingDetailLabels{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.billingDetailLabels>div{padding:10px;border:1px solid var(--uniforms-line,#d8d2c8);display:grid;gap:8px;min-width:0}
 
 .seikoBillingWorkspace .phase2TableHead{border-radius:11px 11px 0 0}.seikoBillingWorkspace .phase2Table{border-radius:12px}.seikoBillingWorkspace .phase2TableRow:last-child{border-radius:0 0 11px 11px}
 
@@ -113,10 +113,10 @@
 
 /* Raise the entire open row above subsequent row stacking contexts. */
 .billingDocumentRow:has(.billingDocumentMenu[open]){z-index:80}
-.billingDocumentMenu[open]>div{z-index:100;isolation:isolate;background:#fbf5ed;box-shadow:0 12px 32px #173c5e30}
+.billingDocumentMenu[open]>div{z-index:100;isolation:isolate;background:var(--uniforms-paper,#fbf5ed);box-shadow:0 12px 32px #173c5e30}
 .billingDocumentMenu>div>button{display:flex;align-items:center;width:100%;line-height:1.4;white-space:normal}
-.billingPreview{background:#fbf5ed;color:#173c5e;gap:10px;padding:18px;position:relative}
-.billingPreview>header{padding:0 0 12px;border-bottom:1px solid #c3a06c;align-items:center}
+.billingPreview{background:var(--uniforms-paper,#fbf5ed);color:var(--uniforms-ink,#173c5e);gap:10px;padding:18px;position:relative}
+.billingPreview>header{padding:0 0 12px;border-bottom:1px solid var(--uniforms-line,#c3a06c);align-items:center}
 .billingPreview>header h2{font-size:19px;line-height:1.4;font-weight:700}
 .billingPreview>header h2{padding-right:0}
 .billingRelatedReceipts{font-size:12px}.billingRelatedReceipts>summary{cursor:pointer;min-height:28px;display:flex;align-items:center}
@@ -126,11 +126,11 @@
 @media(max-width:650px){.billingPreview>header h2{padding-right:0;font-size:16px}.billingPreview{padding:12px}}
 /* Editing and preview use independent scroll panes; draft output is read-only. */
 .phase2Scrim>.phase2Editor.billingLiveEditor{width:min(1600px,100%);height:94dvh;max-height:94dvh;display:flex;flex-direction:column;overflow:hidden}
-.billingLiveContent{min-height:0;overflow:auto}.billingLiveEditor>.billingLiveContent{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);flex:1;overflow:hidden}.billingLiveEditor .billingFormBody{overflow:auto;min-width:0;min-height:0;margin:0}.billingLivePreview{min-width:0;min-height:0;display:flex;flex-direction:column;padding:12px;border-left:1px solid var(--gold,#b78e3b);background:var(--paper,#fbf5ed)}.billingLivePreview h3{margin:0 0 8px;font-size:16px}.billingLivePreview .documentViewer{display:flex;flex-direction:column;flex:1;min-height:0}.billingLivePreview iframe{flex:1;min-height:0;width:100%}.billingLiveTabs{display:none}.billingLiveEditor>header,.billingLiveEditor>footer{flex-shrink:0}
-@media(max-width:1000px){.billingLiveEditor>.billingLiveContent{grid-template-columns:minmax(0,1fr)}.billingLiveEditor>.billingLiveTabs{display:flex;gap:8px;padding:8px 16px}.billingLiveEditor .billingLivePreview{display:none;border-left:0}.billingLiveEditor.billingShowPreview .billingFormBody{display:none}.billingLiveEditor.billingShowPreview .billingLivePreview{display:flex}.billingLiveTabs button[aria-pressed=true]{background:var(--navy,#173e60);color:var(--paper,#fbf5ed)}}
+.billingLiveContent{min-height:0;overflow:auto}.billingLiveEditor>.billingLiveContent{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);flex:1;overflow:hidden}.billingLiveEditor .billingFormBody{overflow:auto;min-width:0;min-height:0;margin:0}.billingLivePreview{min-width:0;min-height:0;display:flex;flex-direction:column;padding:12px;border-left:1px solid var(--gold,var(--uniforms-line,#b78e3b));background:var(--paper,var(--uniforms-paper,#fbf5ed))}.billingLivePreview h3{margin:0 0 8px;font-size:16px}.billingLivePreview .documentViewer{display:flex;flex-direction:column;flex:1;min-height:0}.billingLivePreview iframe{flex:1;min-height:0;width:100%}.billingLiveTabs{display:none}.billingLiveEditor>header,.billingLiveEditor>footer{flex-shrink:0}
+@media(max-width:1000px){.billingLiveEditor>.billingLiveContent{grid-template-columns:minmax(0,1fr)}.billingLiveEditor>.billingLiveTabs{display:flex;gap:8px;padding:8px 16px}.billingLiveEditor .billingLivePreview{display:none;border-left:0}.billingLiveEditor.billingShowPreview .billingFormBody{display:none}.billingLiveEditor.billingShowPreview .billingLivePreview{display:flex}.billingLiveTabs button[aria-pressed=true]{background:var(--navy,#173e60);color:var(--paper,var(--uniforms-paper,#fbf5ed))}}
 
 .billingInvoiceSettings {
-  border: 1px solid #d8d2c8;
+  border: 1px solid var(--uniforms-line,#d8d2c8);
   border-radius: 8px;
   padding: 4px 12px;
 }
@@ -143,7 +143,7 @@
   gap: 12px;
   margin-top: 16px;
   padding: 14px 0 10px;
-  border-top: 1px solid #d8d2c8;
+  border-top: 1px solid var(--uniforms-line,#d8d2c8);
 }
 .billingInvoiceSignatory h3 { font-size: 13px; margin: 0; }
 .billingInvoiceSignOptions { display: flex; flex-wrap: wrap; gap: 8px 16px; }
@@ -167,7 +167,7 @@
   .billingInvoiceSettings > .billingFields,
   .billingInvoiceSignatory .documentSignatoryEditor > .billingFields { grid-template-columns:minmax(0,1fr); }
 }
-.billingEditorSection { border:1px solid #d8d2c8; border-radius:8px; padding:4px 12px; }
+.billingEditorSection { border:1px solid var(--uniforms-line,#d8d2c8); border-radius:8px; padding:4px 12px; }
 .billingEditorSectionFields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding:10px 0; min-width:0; }
 .billingEditorSectionFields > .billingItems { grid-column:1/-1; display:grid; gap:12px; border:0; padding:0; min-width:0; margin:0; }
 @media(max-width:650px){.billingEditorSectionFields {grid-template-columns:minmax(0,1fr);}}
@@ -182,7 +182,7 @@
 .billingOutputControls small { flex-basis:100%; }
 @media(min-width:701px){.billingItems .billingLine > .billingRemoveItem{grid-column:-2/-1;grid-row:1;}}
 .billSourceField { display:grid; gap:5px; min-width:0; font-size:11px; }
-.billSourceDialog { width:min(600px,calc(100vw - 24px)); max-height:85dvh; padding:20px; border:1px solid #bd945e; border-radius:12px; background:#fbf5ed; color:#173c5e; }
+.billSourceDialog { width:min(600px,calc(100vw - 24px)); max-height:85dvh; padding:20px; border:1px solid #bd945e; border-radius:12px; background:var(--uniforms-paper,#fbf5ed); color:var(--uniforms-ink,#173c5e); }
 .billSourceDialog::backdrop { background:#173c5e70; }
 .billSourceDialog header { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px; }
 .billSourceDialog h2 { margin:0; font-size:18px; }
@@ -190,10 +190,10 @@
 .billSourceDialog > label { display:grid; gap:6px; }
 .billSourceDialog input { width:100%; min-width:0; padding:10px; }
 .billSourceResults { display:grid; gap:8px; margin-top:12px; max-height:55dvh; overflow:auto; }
-.billSourceResults button { display:grid; gap:5px; text-align:left; padding:12px; border:1px solid #d8d2c8; border-radius:8px; background:transparent; color:inherit; overflow-wrap:anywhere; }
+.billSourceResults button { display:grid; gap:5px; text-align:left; padding:12px; border:1px solid var(--uniforms-line,#d8d2c8); border-radius:8px; background:transparent; color:inherit; overflow-wrap:anywhere; }
 .billSourceResults span { font-size:12px; }
 
-.billSourceTrigger{display:flex!important;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:10px 12px;text-align:left;border:1px solid var(--gold,#c3a06c);border-radius:8px;background:var(--paper,#fbf5ed);color:var(--navy,#173c5e)}
+.billSourceTrigger{display:flex!important;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:10px 12px;text-align:left;border:1px solid var(--gold,var(--uniforms-line,#c3a06c));border-radius:8px;background:var(--paper,var(--uniforms-paper,#fbf5ed));color:var(--navy,var(--uniforms-ink,#173c5e))}
 .billSourceTrigger span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.billSourceTrigger svg{flex:none;width:20px;height:20px}
 .billSourceDialog[open]{position:fixed;inset:0;margin:auto;max-height:85dvh;overflow:auto}
 

@@ -7,7 +7,7 @@
   padding: 10px 12px !important;
   border: 1px solid var(--line) !important;
   border-radius: 10px !important;
-  background: #fffaf4 !important;
+  background: var(--uniforms-paper,#fffaf4) !important;
 }
 
 .packingWorkflowDesigner .packingInspectorBar > b {
@@ -239,7 +239,7 @@
   padding: 16px !important;
   border: 1px solid var(--line) !important;
   border-radius: 14px !important;
-  background: #fffaf4 !important;
+  background: var(--uniforms-paper,#fffaf4) !important;
   box-shadow: 0 20px 55px rgba(16,45,73,.24) !important;
 }
 

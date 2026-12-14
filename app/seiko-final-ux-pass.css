@@ -15,8 +15,8 @@
 .packingWorkflowDesigner > .packingInformationPanel:not(.finalInfoDrawerOpen)>.packingInfoGrid{display:none!important}
 .packingWorkflowDesigner .finalInfoCustomize{min-height:34px!important;flex:0 0 auto}
 .packingWorkflowDesigner .finalInfoBackdrop{position:fixed;inset:0;z-index:10040;border:0;background:rgba(16,45,73,.42)}
-.packingWorkflowDesigner > .packingInformationPanel.finalInfoDrawerOpen{position:fixed!important;z-index:10050!important;top:0!important;right:0!important;bottom:0!important;left:auto!important;width:min(620px,96vw)!important;height:100dvh!important;margin:0!important;padding:0 18px 22px!important;overflow:auto!important;background:#fffaf4!important;box-shadow:-18px 0 50px rgba(16,45,73,.24)!important}
-.packingWorkflowDesigner .finalInfoDrawerOpen .finalInfoHead{position:sticky;top:0;z-index:3;margin:0 -18px 10px;padding:16px 18px 13px;background:#fffaf4;border-bottom:1px solid var(--line)}
+.packingWorkflowDesigner > .packingInformationPanel.finalInfoDrawerOpen{position:fixed!important;z-index:10050!important;top:0!important;right:0!important;bottom:0!important;left:auto!important;width:min(620px,96vw)!important;height:100dvh!important;margin:0!important;padding:0 18px 22px!important;overflow:auto!important;background:var(--uniforms-paper,#fffaf4)!important;box-shadow:-18px 0 50px rgba(16,45,73,.24)!important}
+.packingWorkflowDesigner .finalInfoDrawerOpen .finalInfoHead{position:sticky;top:0;z-index:3;margin:0 -18px 10px;padding:16px 18px 13px;background:var(--uniforms-paper,#fffaf4);border-bottom:1px solid var(--line)}
 .packingWorkflowDesigner .finalInfoDrawerOpen>.packingInfoGrid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
 .packingWorkflowDesigner .finalInfoDrawerOpen .fieldChoice{min-height:0!important;padding:9px 10px!important;display:grid!important;gap:7px!important}
 .packingWorkflowDesigner .finalInfoDrawerOpen .fieldChoice>label:first-child{min-height:22px!important}

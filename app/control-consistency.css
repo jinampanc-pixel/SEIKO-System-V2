@@ -8,7 +8,7 @@ button.uiIconButton{display:inline-flex!important;align-items:center!important;j
 button.uiIconButton>svg{display:block;flex:none;width:20px;height:20px;pointer-events:none}
 button.uiCloseButton{width:40px;height:40px;min-width:40px!important;min-height:40px!important;border:1px solid transparent;background:transparent;box-shadow:none;margin:0;align-self:flex-start}
 button.uiCloseButton:hover:not(:disabled){background:color-mix(in srgb,currentColor 8%,transparent)}
-button.uiIconButton:focus-visible{outline:2px solid var(--gold,#c3a06c);outline-offset:2px}
+button.uiIconButton:focus-visible{outline:2px solid var(--gold,var(--uniforms-line,#c3a06c));outline-offset:2px}
 button.uiIconButton:disabled{cursor:default;opacity:.5}
 :is(.phase2Editor,.accessPanel,.membershipEditor,.billingPreview)>header{gap:16px;align-items:flex-start}
 :is(.phase2Editor,.accessPanel,.membershipEditor,.billingPreview)>header>:first-child{min-width:0;overflow-wrap:anywhere}
@@ -31,4 +31,4 @@ button.uiIconButton:disabled{cursor:default;opacity:.5}
   outline-offset:2px;
 }
 
-.eventIcon.rejected{background:var(--paper,#fbf5ed);color:var(--navy,#173c5e);border:2px solid var(--gold,#c3a06c)}
+.eventIcon.rejected{background:var(--paper,var(--uniforms-paper,#fbf5ed));color:var(--navy,var(--uniforms-ink,#173c5e));border:2px solid var(--gold,var(--uniforms-line,#c3a06c))}

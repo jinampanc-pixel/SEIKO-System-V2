@@ -35,7 +35,8 @@ export async function POST(request:Request){
  }
  let row=await db.prepare("SELECT document_json FROM erp_orders WHERE id=? AND business_id='seiko' AND json_extract(document_json,'$.deletedAt') IS NULL").bind(b.orderId).first<{document_json:string}>();if(!row)return fail("Order unavailable.",404);
  if(JSON.parse(row.document_json).googleSheet){try{await (await import("../../../lib/server-order-sheets")).syncOrderSheet(db,actor,b.orderId,true);row=await db.prepare("SELECT document_json FROM erp_orders WHERE id=? AND business_id='seiko'").bind(b.orderId).first<{document_json:string}>();if(!row)return fail("Order unavailable.",404);}catch(e){return fail((e as Error).message,409);}}
- const order=JSON.parse(row.document_json) as SeikoOrder;if(!commerceOf(order).rules.length)return fail("Save order pricing before reviewing billing.");const problem=validateCommerce(order);if(problem)return fail(problem);
+ const order=JSON.parse(row.document_json) as SeikoOrder;if(!commerceOf(order).rules.length)return fail("Save order pricing before reviewing billing.");// This is a stored snapshot, not a person-settings edit. Preserve unchanged historical settings.
+ const problem=validateCommerce(order,order);if(problem)return fail(problem);
  const availableRecordIds=new Set(order.records.map(record=>record.recordId));
  if(b.recordIds!==undefined&&(!Array.isArray(b.recordIds)||!b.recordIds.length||b.recordIds.length>5000||b.recordIds.some(id=>typeof id!=="string"||!availableRecordIds.has(id)||!recordInOrderGroup(order,id,b.group||"all"))))return fail("Choose valid people from the current order group.");
  const selectedIds=b.recordIds?[...new Set(b.recordIds)].sort():undefined,selectedRecordIds=selectedIds?new Set(selectedIds):undefined;

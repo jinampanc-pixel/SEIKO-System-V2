@@ -10,6 +10,9 @@ module.exports=async({page,seed,navigate,order,sqlite})=>{
  await navigate('Billing');
  await page.locator('.billingCreateMenu>summary').click();await page.getByRole('button',{name:uiLabel('+ Invoice', true),exact:true}).click();
  const form=page.getByRole('dialog',{name:uiLabel('New invoice', true),exact:true});await require('./select-bill-source.cjs')(page,form,o.orderId);
+ const previewFrame=form.frameLocator('iframe');await previewFrame.locator('.copy').first().waitFor();
+ const draftStyle=await previewFrame.locator('.copy').first().evaluate(e=>{const h=e.querySelector('header'),th=e.querySelector('thead th');return {page:e.getBoundingClientRect().width,header:h.getBoundingClientRect().width,background:getComputedStyle(th).backgroundColor,color:getComputedStyle(th).color};});
+ assert.ok(Math.abs(draftStyle.page-draftStyle.header)<2,'yellow document header fills page without white side strips');assert.equal(draftStyle.background,'rgb(255, 255, 255)');assert.equal(draftStyle.color,'rgb(23, 26, 25)');
  await form.getByRole('button',{name:'Search Bill Source',exact:true}).click();
  const sourceSearch=page.getByRole('dialog',{name:'Find Bill Source',exact:true});
  assert.equal(await form.getByRole('combobox',{name:/Bill source/i}).count(),0);

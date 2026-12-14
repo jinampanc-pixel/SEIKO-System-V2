@@ -63,7 +63,7 @@
   border:1px solid color-mix(in srgb,#b7791f 24%,var(--line))!important;
   border-left:3px solid #b7791f!important;
   border-radius:10px!important;
-  background:color-mix(in srgb,#fffaf0 72%,var(--paper))!important;
+  background:color-mix(in srgb,var(--uniforms-pale,#fffaf0) 72%,var(--paper))!important;
   color:var(--ink)!important;
   box-shadow:none!important;
 }
