@@ -6,7 +6,7 @@ module.exports=async({page,seed,navigate,order})=>{
  for(const fixture of [make('SMALL',12,['T Shirt','Track Pant']),make('MIXED',140,['Shirt','Male Pant','Kurti','Female Pant','Vest','T Shirt']),make('EMPTY',0,['T Shirt'])])await seed(fixture);
  await page.route('**/api/erp/order-sheets',route=>route.fulfill({json:{ok:true,canCreate:true,canConnect:true,connection:{configured:true,connected:true,accountEmail:'owner@example.invalid'},link:{id:'audit-sheet',url:'https://docs.google.com/spreadsheets/d/audit-sheet/edit',status:'ready',syncedAt:'2026-11-28T00:00:00Z'},deletedPeople:[]}}));
  fs.mkdirSync('work/order-page-audit',{recursive:true});
- const open=async id=>{await navigate('Orders');await page.locator('.orderRow').filter({hasText:id+' Uniform Client'}).locator('.orderCenterInfo').click();await page.locator('.orderPeopleHead').waitFor();};
+ const open=async id=>{await navigate('Orders');await page.locator('.orderRow').filter({hasText:id+' Uniform Client'}).press('Enter');await page.locator('.orderPeopleHead').waitFor();};
  for(const id of ['SMALL','MIXED','EMPTY']){
   await open(id);const people=page.locator('.orderPeopleEntry');assert.equal(await page.locator('.orderDetailPage h2,.orderDetailPage h3').filter({hasText:/People & Measurements/}).count(),1,'one clear workspace heading');assert.equal(await people.locator('.entryPrevious').count(),0,'no redundant last-entry strip while browsing');
   for(const width of [360,390,1365]){
