@@ -584,3 +584,13 @@ test('invoice editor projects only remaining order advances without posting the 
  assert.equal(model.paymentsForInvoice(projected,prior.id),100);assert.equal(model.paymentsForInvoice(projected,draft.id),100);assert.equal(model.invoiceOutstanding(draft,projected),0,'draft stays outside financial balances');assert.equal(model.isIssuedInvoice(draft),false);assert.equal(JSON.stringify({prior,draft,receipts}),before);
  const html=printing.billingPrintHtml(draft,projected,'customer');assert.match(html,/Received<\/b><span>₹100\.00/);assert.match(html,/Balance Due<\/b><strong>₹150\.00/);
 });
+
+test('current saved QR follows the same UPI account without rewriting invoice details',()=>{
+ const doc=invoice();doc.supplier={name:'Seiko Uniforms',upi:'shop@bank',paymentQr:'https://example.invalid/old.png',showQr:true};
+ const current={name:'Seiko Uniforms',upi:'SHOP@BANK',paymentQr:'https://example.invalid/current.png',showQr:true};
+ const before=JSON.stringify(doc);
+ const render=(supplier=current)=>printing.billingPrintHtml(doc,[],'customer',undefined,undefined,'a4',supplier);
+ assert.match(render(),/https:\/\/example.invalid\/current.png/);assert.doesNotMatch(render(),/https:\/\/example.invalid\/old.png/);assert.equal(JSON.stringify(doc),before);
+ assert.match(render({...current,upi:'different@bank'}),/https:\/\/example.invalid\/old.png/);
+ doc.supplier.showQr=false;assert.doesNotMatch(render(),/alt="UPI payment QR"/);
+});

@@ -1,5 +1,5 @@
 "use client";
-import {OrderScreenSummary,SelectedOrderSummary} from "./seiko-workspace-design";
+import {OrderScreenSummary,OrderSummaryDialog} from "./seiko-workspace-design";
 import {appPrompt,appNotice} from "./app-confirm";
 import { visibleOrderStatus } from "./lib/order-workflow";
 import { useAccess } from "./access-control";
@@ -149,7 +149,7 @@ function SeikoDashboard() {
 
 function HomeOrderList({orders, rows, resetKey}: {orders: SeikoOrder[]; rows: number; resetKey: string}) {
   const [previewId,setPreviewId]=useState("");
-  const previewOrder=orders.find(order=>order.orderId===previewId)||orders[0];
+  const previewOrder=orders.find(order=>order.orderId===previewId);
   const host = useRef<HTMLDivElement>(null);
   const [scroll, setScroll] = useState({key:"", top:0});
   const [mobile, setMobile] = useState(false);
@@ -169,7 +169,7 @@ function HomeOrderList({orders, rows, resetKey}: {orders: SeikoOrder[]; rows: nu
     <div aria-hidden="true" style={{height:mobile?0:start*rowHeight}}/>
     {orders.length?orders.slice(start,end).map(order=><article className="seikoDashboardActivityRow homeOrderOperationalRow" key={order.orderId}><button type="button" className="homeOrderOpen" title={`${order.details.orderNo} · ${order.details.clientName}`} onClick={()=>openSeikoOrder(order)}><strong>{order.details.orderNo||order.orderId}</strong><span>{order.details.clientName||"Client"}</span></button><HomeOrderDetails order={order} onPreview={()=>setPreviewId(order.orderId)}/><div className="homeOrderStatus"><OrderWorkflowButton businessId="seiko" order={order}/></div><HomeOrderActions order={order}/></article>):<div className="seikoDashboardActivityEmpty">No orders match your search or filters.</div>}
     <div aria-hidden="true" style={{height:mobile?0:(orders.length-end)*rowHeight}}/>
-  </div>{mobile&&pageCount>1&&<nav className="homeOrderPagination" aria-label="Home Order Pages"><button type="button" className="secondary" disabled={pageIndex===0} onClick={()=>changePage(pageIndex-1)}>Previous</button><span>{pageIndex+1} / {pageCount}</span><button type="button" className="secondary" disabled={pageIndex===pageCount-1} onClick={()=>changePage(pageIndex+1)}>Next</button></nav>}<SelectedOrderSummary order={previewOrder} onOpen={()=>previewOrder&&openSeikoOrder(previewOrder)}/></>;
+  </div>{mobile&&pageCount>1&&<nav className="homeOrderPagination" aria-label="Home Order Pages"><button type="button" className="secondary" disabled={pageIndex===0} onClick={()=>changePage(pageIndex-1)}>Previous</button><span>{pageIndex+1} / {pageCount}</span><button type="button" className="secondary" disabled={pageIndex===pageCount-1} onClick={()=>changePage(pageIndex+1)}>Next</button></nav>}<OrderSummaryDialog order={previewOrder} onClose={()=>setPreviewId("")} onOpen={()=>previewOrder&&openSeikoOrder(previewOrder)}/></>;
 }
 function HomeOrderDetails({order,onPreview}:{order:SeikoOrder;onPreview:()=>void}){
  const anchor=useRef<HTMLButtonElement>(null),[position,setPosition]=useState<{left:number;top:number}|null>(null);

@@ -8,7 +8,7 @@ const money = (v: number) => formatInr(v);
 const date = (v?: string) => v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(`${v}T00:00:00`).toLocaleDateString("en-IN", { day:"2-digit", month:"short", year:"numeric" }) : esc(v);
 const image = (v?: string) => v && (/^data:image\/(png|jpeg|webp);base64,/i.test(v) || /^\/api\/erp\/billing-profile\?asset=[a-f0-9-]{36}$/.test(v) || /^https:\/\//i.test(v)) ? esc(v) : "";
 
-export function billingPrintHtml(doc: SeikoCommercialDocument, payments: SeikoPaymentRecord[], copies: BillingCopies, receipt?: SeikoPaymentRecord, preferences?: BillingPrintPreferences, paper: BillingPaper = "a4") {
+export function billingPrintHtml(doc: SeikoCommercialDocument, payments: SeikoPaymentRecord[], copies: BillingCopies, receipt?: SeikoPaymentRecord, preferences?: BillingPrintPreferences, paper: BillingPaper = "a4", currentSupplier?: SeikoCommercialDocument["supplier"]) {
   if (receipt) doc = { ...doc, ...receipt.appearance, brandVersion: receipt.appearance?.brandVersion };
   const fieldLabel = (key:string, fallback:string, shown=true) => {
     const setting=preferences?.fieldLabels?.[key];
@@ -39,7 +39,8 @@ export function billingPrintHtml(doc: SeikoCommercialDocument, payments: SeikoPa
   const history = !receipt && doc.kind === "invoice" && (historyRows||refundRows) ? `<section class="history"><b>Payments Received</b>${historyRows}${refundRows?`<b>Refunds Issued</b>${refundRows}`:""}</section>` : "";
   const credits = !receipt&&doc.credits?.length?`<section class="history"><b>Linked Credit Adjustments</b>${doc.credits.map(c=>`<div><span>${date(c.date)} &middot; ${esc(c.id.slice(0,8))} &middot; ${esc(c.reason)}</span><b>−${money(c.amount)}</b></div>`).join("")}</section>`:"";
   const customerCredit=!receipt&&doc.kind==="invoice"?Math.max(0,paymentsForInvoice(payments,doc.id)-totals.total):0;
-  const qr = image(supplier?.paymentQr);
+  const sameUpi = Boolean(currentSupplier?.upi?.trim()) && currentSupplier!.upi!.trim().toLowerCase() === supplier?.upi?.trim().toLowerCase();
+  const qr = image(sameUpi && currentSupplier?.paymentQr ? currentSupplier.paymentQr : supplier?.paymentQr);
   const acknowledgement = `<div class="acknowledgement">${receipt?"Payer Acknowledgement":challan?"Goods Received By":"Client Acknowledgement"}<span class="ackSignature">Signature:</span><span class="ackLine">Name:</span><span class="ackLine">Date:</span></div>`;
   const legacyBank = (supplier?.bank||"").split(/\r?\n/).filter(Boolean).map(line=>{
     const match=/^\s*(A\/c\s*(?:No\.?|Number)|Account number|A\/c\s*Name|Account name|IFSC(?:\s*Code)?|Bank(?:\s*name)?)\s*:\s*(.+)$/i.exec(line);

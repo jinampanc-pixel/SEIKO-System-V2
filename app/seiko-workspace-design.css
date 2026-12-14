@@ -1,5 +1,21 @@
 /* Home and Orders share the locked brand reference: lemon navigation, white content,
    generous type and a consistent reading grid. Other businesses retain their layout. */
+@media screen{
+ body[data-seiko-palette="true"],body[data-seiko-palette="true"] *{scrollbar-color:#565B58 transparent}
+ body[data-seiko-palette="true"]::-webkit-scrollbar-thumb,body[data-seiko-palette="true"] *::-webkit-scrollbar-thumb{background-color:#565B58}
+ body[data-seiko-palette="true"] .assistantLauncher.primary{border:0!important;box-shadow:none}
+ body[data-seiko-palette="true"] .personLookupLaunch.secondary{display:inline-flex;align-items:center;justify-content:center;flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;padding:0!important;background:transparent!important;border:0!important;border-radius:8px}
+ body[data-seiko-palette="true"] .personLookupLaunch.secondary:hover{background:#ffffff55!important}
+ body[data-seiko-palette="true"] :is(.physicalPackingEditor,.labelLauncher){--pale:#FAFAD9;--muted:#565B58}
+ body[data-seiko-palette="true"] :is(.physicalStage,.labelRecordTabs,.physicalPackageSummary,.physicalRecordChoice.selected){background:#FAFAD9!important}
+ body[data-seiko-palette="true"] :is(.physicalPackingEditor,.labelLauncher) small{color:#565B58}
+}
+.uniformsSummaryDialog{position:fixed;inset:0;margin:auto;width:min(900px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid #D4D7CF;border-radius:16px;padding:24px;background:#fff;color:#171A19;font-size:16px}
+.uniformsSummaryDialog::backdrop{background:#171A1970}
+.uniformsSummaryDialog>header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}
+.uniformsSummaryDialog h2{margin:0;font-size:24px}
+.uniformsSummaryDialog .uniformsSelectedOrder{margin:0}
+@media(max-width:600px){.uniformsSummaryDialog{padding:16px}.uniformsSummaryDialog .uniformsSelectedOrder{grid-template-columns:minmax(0,1fr)}}
 body[data-seiko-palette="true"] .app[data-brand-screen]{font-size:16px}
 body[data-seiko-palette="true"] .app[data-brand-screen]>.surface{max-width:none;width:100%;margin:0;border:0;border-radius:0}
 .uniformsOrderSummary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:4px 0 24px}

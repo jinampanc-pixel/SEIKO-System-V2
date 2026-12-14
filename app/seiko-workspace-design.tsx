@@ -1,4 +1,6 @@
 "use client";
+import {useEffect,useRef} from "react";
+import {CloseIcon} from "./ui-icons";
 import {quantityForRecord, type SeikoOrder} from "./lib/order-domain";
 import {useAccess} from "./access-control";
 import {useOrderTrackingStatuses} from "./lib/order-tracking-client";
@@ -25,4 +27,11 @@ export function SelectedOrderSummary({order,onOpen}:{order?:SeikoOrder;onOpen:()
  const statuses=useOrderTrackingStatuses(session?.user.email||'','seiko',order?[order.orderId]:[]);
  if(!order||!membership?.modules.includes('orders')||!can('orders.view'))return null;
  return <section className="uniformsSelectedOrder" aria-label="Selected order summary"><div><p className="uniformsPageEyebrow">SELECTED ORDER</p><h3>{order.details.orderNo}</h3><strong>{order.details.clientName}</strong><dl><div><dt>People</dt><dd>{new Set(order.records.map(record=>record.personId||record.recordId)).size}</dd></div><div><dt>Delivery</dt><dd>{order.details.deliveryDate?new Date(order.details.deliveryDate+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):'Not scheduled'}</dd></div><div><dt>Status</dt><dd>{visibleOrderStatus(order.status,statuses.get(order.orderId))}</dd></div></dl><button type="button" className="secondary" onClick={onOpen}>Open Workspace</button></div><div><h3>Order Summary</h3><table><thead><tr><th>Garment</th><th>Quantity</th></tr></thead><tbody>{order.products.filter(product=>product.name.trim()).map(product=><tr key={product.id}><td>{product.name}</td><td>{(product.quantityMode==='order_total'?product.orderTotal:order.records.reduce((sum,record,index)=>sum+(record.held?0:quantityForRecord(product,record,index===0)),0)).toLocaleString('en-IN')}</td></tr>)}</tbody></table>{!order.products.some(product=>product.name.trim())&&<p>No garments added yet.</p>}</div></section>;
+}
+
+export function OrderSummaryDialog({order,onOpen,onClose}:{order?:SeikoOrder;onOpen:()=>void;onClose:()=>void}){
+ const dialog=useRef<HTMLDialogElement>(null);
+ useEffect(()=>{if(!order)return;const previous=document.activeElement as HTMLElement|null;const node=dialog.current;node?.showModal();return()=>{node?.close();previous?.focus();};},[order]);
+ if(!order)return null;
+ return <dialog ref={dialog} className="uniformsSummaryDialog" aria-label="Order Summary" onCancel={event=>{event.preventDefault();onClose();}}><header><h2>Order Summary</h2><button type="button" className="uiIconButton uiCloseButton" aria-label="Close Order Summary" onClick={onClose}><CloseIcon/></button></header><SelectedOrderSummary order={order} onOpen={()=>{onClose();onOpen();}}/></dialog>;
 }

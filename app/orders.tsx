@@ -1,5 +1,5 @@
 "use client";
-import {OrderScreenSummary,SelectedOrderSummary} from "./seiko-workspace-design";
+import {OrderScreenSummary,OrderSummaryDialog} from "./seiko-workspace-design";
 import {appPrompt} from "./app-confirm";
 import {appConfirm} from "./app-confirm";
 import { DismissibleMessage } from "./dismissible-message";
@@ -193,7 +193,7 @@ export function Orders({ onAssistantContext, businessId, canManageSuggestions = 
       <button className="openOrderButton" onClick={() => openWorkspace(order)}>Open Order</button>
       <OrderActionsMenu order={order} busy={busy} onWorkspace={()=>openWorkspace(order)} onFinancial={action=>openOrderFinancialAction(order.orderId,action)} onHandover={()=>setHandoverOrder(structuredClone(order))} onManagement={businessId==="seiko"?()=>openWorkspace(order,true):undefined} onProduction={membership?.modules.includes("production")?()=>window.dispatchEvent(new CustomEvent("seiko:production-order",{detail:order.orderId})):undefined} onSetup={()=>businessId==="seiko"?openWorkspace(order,false,true):(()=>{setupBase.current=structuredClone(order);setCurrent(structuredClone(order));setSetupReturnView("center");setView("setup");})()} onLabels={()=>openLabelCreation({businessId,orderId:order.orderId})} onArchive={()=>void archiveOrder(order)} onDelete={()=>deleteOrder(order)}/>
     </article>) : <div className="orderEmpty"><b>{archivedOnly ? "No Archived Orders" : "No Orders Yet"}</b></div>}</section>
-    <nav className="workspacePager" aria-label="Order Pages"><span>{filtered.length} Matching Orders</span><button disabled={safeCenterPage <= 1} onClick={() => setCenterPage(safeCenterPage - 1)}>Previous</button><span>Page {safeCenterPage} Of {centerPageCount}</span><button disabled={safeCenterPage >= centerPageCount} onClick={() => setCenterPage(safeCenterPage + 1)}>Next</button></nav>{businessId === "seiko" && <SelectedOrderSummary order={filtered.find(order=>order.orderId===previewOrderId)||filtered[0]} onOpen={()=>{const selected=filtered.find(order=>order.orderId===previewOrderId)||filtered[0];if(selected)openWorkspace(selected);}}/>}
+    <nav className="workspacePager" aria-label="Order Pages"><span>{filtered.length} Matching Orders</span><button disabled={safeCenterPage <= 1} onClick={() => setCenterPage(safeCenterPage - 1)}>Previous</button><span>Page {safeCenterPage} Of {centerPageCount}</span><button disabled={safeCenterPage >= centerPageCount} onClick={() => setCenterPage(safeCenterPage + 1)}>Next</button></nav>{businessId === "seiko" && <OrderSummaryDialog order={filtered.find(order=>order.orderId===previewOrderId)} onClose={()=>setPreviewOrderId("")} onOpen={()=>{const selected=filtered.find(order=>order.orderId===previewOrderId);if(selected)openWorkspace(selected);}}/>}
   </div>;
 }
 
