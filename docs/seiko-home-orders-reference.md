@@ -14,3 +14,5 @@ Uses the app concept in the locked brand guide (`docs/branding/seiko-uniforms/v1
 Verification: `npm test`, lint, `--workspace-redesign` (360, 390, 768, 1024, 1366, 1920px and read-only accounts), Home workflow, order tracking workflow, and both desktop/mobile responsive audits (228 combinations each). The focused redesign browser check is included in `test:smoke`.
 
 Screen palette coverage: legacy navy, cream and gold literals use business-scoped tokens with their original fallbacks for other businesses. Labels, Scan, Trace, Production, Clients, Catalog, Billing, manufacturing and settings use the locked palette. Screen widths and reading controls expand without altering physical label canvases or document dimensions. Branded document headers span the page; draft table headings use white with black text.
+
+Existing Seiko financial documents and receipts render with the current identity without rewriting their saved financial data or appearance metadata. Delivery/return records use the same logo, typeface and colours. Order pop-up placement has one owner (FloatingMenus) to prevent click-through during submenu interaction.

@@ -123,7 +123,7 @@ export function SeikoBillingWorkspace({ orders, legacyDocuments = [], initialAct
     if(queued){
       const draftDocument={...queued.document,number:'PENDING — NOT SAVED'};
       const draftReceipt=queued.kind==='receipt'?{...body.payment as SeikoPaymentRecord,amount:body.operation==="refund"?-Math.abs((body.payment as SeikoPaymentRecord).amount):(body.payment as SeikoPaymentRecord).amount,receiptNumber:'PENDING — NOT SAVED'}:undefined;
-      const html=billingPrintHtml(draftDocument,ledger.payments,'customer',draftReceipt,profileState.profile.printPreferences).replace(/(<body[^>]*>)/,'$1<p style="font-weight:bold;color:#173c5e">PENDING SHARED SAVE — DRAFT COPY</p>');
+      const html=billingPrintHtml(draftDocument,ledger.payments,'customer',draftReceipt,profileState.profile.printPreferences).replace(/(<body[^>]*>)/,'$1<p style="font-weight:bold;color:#171A19">PENDING SHARED SAVE — DRAFT COPY</p>');
       const reviewPricing=body.operation==='create'&&body.document?.kind==='invoice'&&orders.some(o=>o.orderId===body.document?.orderId&&commerceOf(o).rules.length);
       retainPendingDocument({id:queued.id,businessId:'seiko',kind:queued.kind,title:queued.kind==='receipt'?(body.operation==="refund"?"Refund Receipt — Pending Save":"Payment Receipt — Pending Save"):"Billing Document — Pending Save",html,body:{...body,reviewPricing},retryAfter:Date.now()+60000});setPendingPreview({id:queued.id,kind:queued.kind,html,title:"Pending Save — Draft Copy"});
     }

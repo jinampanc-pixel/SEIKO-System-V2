@@ -12,13 +12,8 @@ export function OrderActionsMenu({order,busy=false,onWorkspace,onFinancial,onHan
       }} onToggle={event => {
         const menu = event.currentTarget; if(event.target!==menu)return;cancelLeave(); if(!menu.open){menu.querySelectorAll<HTMLDetailsElement>(".orderMenuSection[open]").forEach(section=>{section.open=false;});return;}
         document.querySelectorAll<HTMLDetailsElement>(".seikoRowActionMenu[open]").forEach(other => { if (other !== menu) other.open = false; });
-        const anchor = menu.querySelector("summary")!.getBoundingClientRect();
-        const panel = menu.querySelector<HTMLElement>(".seikoRowActionPanel")!;
-        const width = Math.min(240, window.innerWidth - 16);
-        panel.style.width = `${width}px`; panel.style.maxHeight = `${window.innerHeight - 16}px`;
-        panel.style.left = `${Math.max(8, Math.min(window.innerWidth - width - 8, anchor.right - width))}px`;
-        const top = Math.max(8, Math.min(window.innerHeight - panel.getBoundingClientRect().height - 8, anchor.bottom + 5));
-        panel.style.top = `${top}px`; panel.style.maxHeight = `${window.innerHeight - top - 8}px`;
+        // FloatingMenus owns viewport placement; a second writer would remove its !important offsets.
+
       }}><summary aria-label={`Actions for ${order.details.orderNo}`}><MoreIcon/></summary><div className="seikoRowActionPanel" onClickCapture={event => { if ((event.target as Element).closest("button")) event.currentTarget.closest("details.orderCenterActionMenu")!.removeAttribute("open"); }} style={{ position: "fixed", right: "auto", zIndex: 12000, boxSizing: "border-box", maxHeight: "calc(100dvh - 16px)", overflowY: "auto" }}>
         <div className="orderMenuContext"><b>{order.details.orderNo}</b><span>{order.details.clientName}</span></div>{!hideWorkspace&&<button disabled={busy} onClick={() => onWorkspace()}>Open Workspace</button>}
         <button onClick={() => onFinancial("payment")}>Record Payment</button>

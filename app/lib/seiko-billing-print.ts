@@ -16,7 +16,8 @@ export function billingPrintHtml(doc: SeikoCommercialDocument, payments: SeikoPa
   };
   const prefix = (key:string, fallback:string, shown=true) => { const label=fieldLabel(key,fallback,shown);return label?`${label}: `:""; };
   const detail = (key:string, label:string, value?:string, shown=true) => value ? `<p>${prefix(key,label,shown)}${esc(value)}</p>` : "";
-  const branded = doc.brandVersion === "uniforms-v1";
+  // Every Seiko document renders with the current identity, including older saved documents.
+  const branded = true;
   const totals = documentTotals(doc), supplier = branded && doc.supplier && /^(?:seiko(?: tailors| uniforms)?)$/i.test(doc.supplier.name.trim()) ? {...doc.supplier,name:"Seiko Uniforms"} : doc.supplier, challan = !receipt && doc.kind === "delivery_challan";
   const showValues = !challan || doc.taxMode === "gst" || Boolean(doc.showMonetaryValues), gstChallan = challan && doc.taxMode === "gst";
   const title = receipt ? receipt.refundOf?"Refund Receipt":"Payment Receipt" : doc.kind === "invoice" ? doc.taxMode === "gst" ? "Tax Invoice" : "Invoice" : doc.kind === "quotation" ? "Quotation" : gstChallan ? "GST Delivery Challan" : "Delivery Challan";

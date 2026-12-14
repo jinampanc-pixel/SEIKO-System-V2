@@ -81,7 +81,7 @@ body[data-seiko-palette="true"] .ordersPage .orderTools{display:flex!important;a
  body[data-seiko-palette="true"] .seikoOperationalDashboard .homeOrderScroll .homeOrderOperationalRow{grid-template-columns:minmax(170px,1fr) 100px minmax(280px,350px) 44px!important;gap:12px!important}
 }
 @media(min-width:901px){body[data-seiko-palette="true"] .seikoOperationalDashboard .homeOrderScroll .homeOrderOperationalRow>.orderCenterActionMenu{margin-top:22px!important}}
-@media(min-width:721px){body[data-seiko-palette="true"] .app .ordersPage .orderRowClickable[data-order-source="react"]>.orderCenterActionMenu{transform:translateY(11px)}}
+@media(min-width:721px){body[data-seiko-palette="true"] .app .ordersPage .orderRowClickable[data-order-source="react"]>.orderCenterActionMenu{margin-top:22px!important;transform:none!important}}
 @media(max-width:900px){
  body[data-seiko-palette="true"] .app[data-brand-screen] :is(.overview,.ordersPage){padding:24px!important}
  body[data-seiko-palette="true"] .seikoOperationalDashboard .homeOrderScroll .homeOrderOperationalRow{height:256px!important;min-height:256px!important;grid-template-columns:minmax(0,1fr) 44px!important;gap:12px!important;padding:16px!important;border:1px solid #D4D7CF!important;border-radius:12px;margin:0 0 14px;background:#fff!important}
@@ -144,4 +144,11 @@ body[data-seiko-palette="true"] .ordersPage .orderTools{display:flex!important;a
  body[data-seiko-palette="true"] :is(.orderDetailPage,.entryPage,.workspacePage){width:100%;max-width:none!important;font-size:16px}
  body[data-seiko-palette="true"] :is(.orderDetailPage,.entryPage,.workspacePage) :is(.workspaceTable th,.workspaceTable td){font-size:14px!important;line-height:1.5}
  body[data-seiko-palette="true"] :is(.phase2Workspace,.productionWorkspace,.labelLauncher) :is(.phase2TableRow b,.productionTextButton,.labelBatchRow b){font-size:17px!important}
+}
+@media screen {
+ body[data-seiko-palette="true"] :is(.phase2Editor,.labelCreateDialog,.themePanel,.accessPanel,.personLookupDialog){font-size:16px}
+ body[data-seiko-palette="true"] :is(.phase2Editor,.themePanel,.accessPanel,.personLookupDialog) :is(input:not([type=checkbox]):not([type=radio]),select,textarea){font-size:16px!important}
+ body[data-seiko-palette="true"] :is(.phase2Editor,.themePanel,.accessPanel,.personLookupDialog) :is(label,.themeField>span,.billingFields label,.billingLine label){font-size:14px!important;line-height:1.45}
+ body[data-seiko-palette="true"] .labelCreateDialog :is(.labelSetup,.labelProperties,.labelContextInspector) :is(input,select,textarea){font-size:16px!important}
+ body[data-seiko-palette="true"] .billingFormScrim .billingLiveEditor{width:100%!important;max-width:none!important}
 }

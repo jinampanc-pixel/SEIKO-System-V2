@@ -1,5 +1,5 @@
 /* Seiko Uniforms v1: the approved brand is scoped to this business only. */
-body[data-seiko-palette="true"]{--uniforms-ink:#171A19;--uniforms-paper:#FFFFFF;--uniforms-line:#D4D7CF;--uniforms-muted:#565B58;--uniforms-pale:#FAFAD9}
+body[data-seiko-palette="true"]{--uniforms-page-max:none;--uniforms-reading-size:16px;--uniforms-action:#F5F238;--uniforms-ink:#171A19;--uniforms-paper:#FFFFFF;--uniforms-line:#D4D7CF;--uniforms-muted:#565B58;--uniforms-pale:#FAFAD9}
 @font-face{font-family:"DM Sans";src:url("/fonts/seiko-uniforms/DM-Sans.ttf") format("truetype");font-weight:100 1000;font-style:normal;font-display:swap}
 body[data-seiko-palette="true"]{--brand-lemon:#F5F238;--brand-black:#171A19;--brand-white:#FFFFFF;--navy:#171A19;--navy2:#171A19;--ink:#171A19;--brand:#171A19;--blue:#171A19;--gold:#D4D7CF;--paper:#FFFFFF;--pale:#FAFAD9;--bg:#FFFFFF;--app-background:#FFFFFF;--muted:#565B58;--line:#D4D7CF;--heading-font:"DM Sans",Arial,sans-serif;font-family:"DM Sans",Arial,sans-serif!important;background:#FFFFFF;color:#171A19}
 body[data-seiko-palette="true"] :is(button,input,select,textarea){font-family:"DM Sans",Arial,sans-serif!important}

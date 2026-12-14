@@ -347,7 +347,7 @@ test("delivery documents support non-GST quantity-only, valued and statutory GST
   assert.match(challan, /Delivery Challan/i); assert.match(challan, /<th>Qty<\/th><th>Unit<\/th>/);
   assert.doesNotMatch(challan, /<th>Rate<\/th>|<th>Amount<\/th>|Sub Total|Balance Due|Bank A 123|seiko@upi|₹/);
   const invoiceHtml = printing.billingPrintHtml({ ...bill, kind: "invoice", number: "INV-2026-00002" }, [], "customer");
-  assert.match(invoiceHtml, /Bank A 123/); assert.match(invoiceHtml, /seiko@upi/); assert.match(invoiceHtml, /Scan to pay/); assert.match(invoiceHtml, /#173c5e/);
+  assert.match(invoiceHtml, /Bank A 123/); assert.match(invoiceHtml, /seiko@upi/); assert.match(invoiceHtml, /Scan to pay/); assert.match(invoiceHtml, /#171A19/);
   assert.match(challan, /Recipient Copy/); assert.match(printing.billingPrintHtml(bill, [], "supplier"), /Office Copy/);
   assert.match(printing.billingPrintHtml({ ...bill, showMonetaryValues: true }, [], "customer"), /Delivery Challan/i);
   const gst = { ...bill, taxMode: "gst", placeOfSupply: "Maharashtra 27", supplier: { ...bill.supplier, address: "Mumbai", gstin: "27ABCDE1234F1Z5" }, clientAddress: "Pune", lines: bill.lines.map(line => ({ ...line, hsnSac: "6203", taxRate: 5 })) };
@@ -567,12 +567,12 @@ test('local draft library preserves multiple drafts, account isolation and legac
  exports.clearIssuedInvoiceDraft('owner','legacy-order','legacy-draft');assert.equal(exports.listInvoiceDrafts('owner').length,1);
 });
 
- test('versioned branding covers new documents while preserving historical invoices and receipts',()=>{
+ test('current branding covers historical documents and receipts without mutating their saved data',()=>{
   const old=invoice();const legacy=printing.billingPrintHtml(old,[],'customer');
-  assert.match(legacy,/seiko-logo-document\.svg/);assert.match(legacy,/#173c5e/);
+  assert.match(legacy,/seiko-uniforms-v1\/logo-black\.png/);assert.match(legacy,/#F5F238/);
   const fresh={...old,brandVersion:'uniforms-v1'};
   for(const kind of ['invoice','quotation','delivery_challan']){const html=printing.billingPrintHtml({...fresh,kind},[],'customer');assert.match(html,/seiko-uniforms-v1\/logo-black\.png/);assert.match(html,/#F5F238/);assert.match(html,/data-billing-brand="uniforms-v1"/);assert.match(html,/Seiko Document Sans/);assert.doesNotMatch(html,/seiko-logo-document\.svg/);}
-  const oldReceipt=payment('old-receipt',20);assert.match(printing.billingPrintHtml(fresh,[],'customer',oldReceipt),/seiko-logo-document\.svg/,'old receipts retain legacy branding even if later linked to a new invoice');
+  const oldReceipt=payment('old-receipt',20);assert.match(printing.billingPrintHtml(fresh,[],'customer',oldReceipt),/seiko-uniforms-v1\/logo-black\.png/,'old receipts use the current identity without rewriting their appearance snapshot');
   assert.match(printing.billingPrintHtml(old,[],'customer',{...oldReceipt,appearance:{brandVersion:'uniforms-v1'}}),/seiko-uniforms-v1\/logo-black\.png/,'new receipts use their own brand snapshot');
   assert.equal(old.brandVersion,undefined,'printing does not mutate stored records');
  });
