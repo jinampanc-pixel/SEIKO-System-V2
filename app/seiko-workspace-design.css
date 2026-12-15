@@ -3,8 +3,8 @@
 @media screen{
  body[data-seiko-palette="true"] :is(.seikoOperationalDashboard,.ordersPage){padding-bottom:96px}
  body[data-seiko-palette="true"] .ordersPage .workspacePager{padding-inline-end:144px;flex-wrap:wrap}
- body[data-seiko-palette="true"],body[data-seiko-palette="true"] *{scrollbar-color:#565B58 transparent}
- body[data-seiko-palette="true"]::-webkit-scrollbar-thumb,body[data-seiko-palette="true"] *::-webkit-scrollbar-thumb{background-color:#565B58}
+ html:has(body[data-seiko-palette="true"]),body[data-seiko-palette="true"],body[data-seiko-palette="true"] *{scrollbar-color:#565B58 transparent}
+ html:has(body[data-seiko-palette="true"])::-webkit-scrollbar-thumb,body[data-seiko-palette="true"]::-webkit-scrollbar-thumb,body[data-seiko-palette="true"] *::-webkit-scrollbar-thumb{background-color:#565B58}
  body[data-seiko-palette="true"] .assistantLauncher.primary{border:0!important;box-shadow:none}
  body[data-seiko-palette="true"] .personLookupLaunch.secondary{display:inline-flex;align-items:center;justify-content:center;flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;padding:0!important;background:transparent!important;border:0!important;border-radius:8px}
  body[data-seiko-palette="true"] .personLookupLaunch.secondary:hover{background:#ffffff55!important}
@@ -174,3 +174,5 @@ body[data-seiko-palette="true"] .ordersPage .orderTools{display:flex!important;a
 .billingReceiptChoices{border:1px solid var(--line);padding:14px;margin-top:16px;min-width:0}.billingReceiptChoices label{display:flex!important;align-items:flex-start;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.billingReceiptChoices input{flex:none;width:20px;height:20px}.billingReceiptChoices span,.billingReceiptChoices small{display:block;min-width:0;overflow-wrap:anywhere}
 .billingReceiptPickerScrim{z-index:19500!important}.billingReceiptPickerScrim .phase2EditorBody{display:flex;flex-direction:column;gap:16px}.billingReceiptPickerScrim input{width:100%;min-height:44px}.billingReceiptPickerScrim .billingOrderReceiptList{max-height:55dvh;overflow:auto}.billingReceiptPickerScrim .billingOrderReceiptList button{min-height:48px;justify-content:flex-start;text-align:left;padding:12px}
 .billingReceiptChoiceRows{max-height:280px;overflow:auto}.billingReceiptChoices>label{display:grid!important}.billingReceiptChoices input[type=search]{width:100%;height:44px}
+
+@media screen and (forced-colors:active){html:has(body[data-seiko-palette="true"]),body[data-seiko-palette="true"],body[data-seiko-palette="true"] *{scrollbar-color:auto}}
