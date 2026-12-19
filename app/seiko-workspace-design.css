@@ -88,12 +88,12 @@ html body[data-seiko-palette="true"] :is(button,a).appBackControl {
  box-sizing:border-box!important;flex:none!important;align-self:flex-start!important;justify-self:start!important;
  width:96px!important;min-width:96px!important;height:48px!important;min-height:48px!important;
  margin:0 0 8px!important;padding:0!important;border:0!important;border-radius:999px!important;
- background:#ffda45!important;color:#191909!important;box-shadow:none!important;
+ background:var(--brand-lemon,#F5F238)!important;color:var(--brand-black,#171A19)!important;box-shadow:none!important;
  font-family:inherit!important;text-decoration:none!important;text-align:center!important;
  font-size:16px!important;font-weight:650!important;line-height:1.25!important;
  letter-spacing:normal!important;text-transform:none!important;white-space:nowrap!important;
 }
-html body[data-seiko-palette="true"] :is(button,a).appBackControl:hover {background:#ffcb16!important}
+html body[data-seiko-palette="true"] :is(button,a).appBackControl:hover {box-shadow:inset 0 0 0 2px var(--brand-black,#171A19)!important}
 }
 body:has(.app .topbar .moduleMenu) .seikoPhase2Surface {visibility:hidden}
 .phase2Actions:has(> .appBackControl){justify-content:flex-start!important}

@@ -166,7 +166,7 @@ function load(path, imports = {}) {
           });
           console.log(name,style);
           if(Math.abs(style[5]-style[6]-16)>1||Math.abs(style[4]-Math.max(16,Math.min(36,page.viewportSize().width*.02)))>1)throw Error('Unexpected Back position');
-          if(!['rgb(255, 218, 69)','rgb(255, 203, 22)'].includes(style[2])||[style[0],style[1],style[3]].join('|')!=='96px|48px|999px')throw Error('Unexpected Back style');
+          if(style[2]!=='rgb(245, 242, 56)'||[style[0],style[1],style[3]].join('|')!=='96px|48px|999px')throw Error('Unexpected Back style');
           return control;
         };
         await check(origin);
