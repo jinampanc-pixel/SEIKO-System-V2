@@ -151,3 +151,4 @@
  .app .orderDetailPage .orderPeopleList{grid-template-columns:minmax(0,1fr)}
 }
 .app .orderPeopleEntry .entryPersonGroup{display:block;font-size:13px;font-weight:500;line-height:1.4;overflow-wrap:anywhere;margin-top:4px;color:var(--muted,#565B58)}
+.app .orderDetailPage .orderPeopleHeadActions>button.primary{display:inline-flex;justify-content:center;align-items:center;flex:0 0 40px;width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important;padding:0!important;font-size:24px!important;line-height:1!important}

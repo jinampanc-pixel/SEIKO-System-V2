@@ -8,9 +8,11 @@ module.exports=async({page,seed,navigate,order})=>{
  fs.mkdirSync('work/order-page-audit',{recursive:true});
  const open=async id=>{await navigate('Orders');await page.locator('.orderRow').filter({hasText:id+' Uniform Client'}).press('Enter');await page.locator('.orderPeopleHead').waitFor();};
  for(const id of ['SMALL','MIXED','EMPTY']){
-  await open(id);const people=page.locator('.orderPeopleEntry');assert.equal(await page.locator('.orderDetailPage h2,.orderDetailPage h3').filter({hasText:/People & Measurements/}).count(),1,'one clear workspace heading');assert.equal(await people.locator('.entryPrevious').count(),0,'no redundant last-entry strip while browsing');
+  await open(id);const people=page.locator('.orderPeopleEntry');assert.equal(await page.locator('.orderDetailPage h2,.orderDetailPage h3').filter({hasText:/Garment Entries/}).count(),1,'one clear workspace heading');assert.equal(await people.locator('.entryPrevious').count(),0,'no redundant last-entry strip while browsing');
   for(const width of [360,390,1365]){
    await page.setViewportSize({width,height:900});await page.locator('.orderOverviewHeader').scrollIntoViewIfNeeded();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),id+' fits '+width);await page.screenshot({path:'work/order-page-audit/'+id+'-'+width+'.png'});
+   const add=people.getByRole('button',{name:'Add garment entry',exact:true});
+   assert.equal(await add.innerText(),'+');
    const toolbar=page.locator('.orderOverviewToolbar');
    const controls=await toolbar.locator('.orderOperationalFields select,.orderOperationalFields input,.orderCenterActionMenu>summary').evaluateAll(items=>items.map(el=>el.getBoundingClientRect()).filter(b=>b.width).map(b=>b.bottom));
    assert.ok(controls.length>=3&&Math.max(...controls)-Math.min(...controls)<=2,'order controls align at '+width);
