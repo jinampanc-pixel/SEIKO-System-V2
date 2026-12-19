@@ -131,7 +131,18 @@
 .app .orderDetailPage .orderOverviewTitle small{padding:0;min-height:0}
 .app .orderDetailPage .orderOverviewClient{display:flex;flex-wrap:wrap;gap:8px 24px;margin:0 0 12px}
 .orderOverviewClient>div{min-width:0;overflow-wrap:anywhere}
-.orderOverviewToolbar{display:flex;align-items:flex-end;gap:8px;margin-top:10px}
+.app .orderDetailPage .orderOverviewTitle{display:flex;align-items:flex-start;flex-wrap:wrap;gap:8px 20px}
+.orderOverviewTitle>div:first-child{min-width:0}
+.orderOverviewToolbar{display:flex;align-items:flex-end;gap:8px;margin-left:auto;width:min(492px,100%);min-width:0}
+.app .orderDetailPage .orderPeopleHeadActions{display:flex;flex-wrap:nowrap;gap:6px;max-width:100%;min-width:0}
+.app .orderPeopleHeadActions .entrySelectToggle[aria-pressed=true]{background:var(--brand-lemon,#F5F238)!important;color:var(--brand-black,#171A19)!important}
+.app .orderDetailPage .entryGroupsDisclosure{min-width:0;flex:0 1 auto}
+.app .orderDetailPage .entryGroupsDisclosure>summary{box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:3px 8px!important;height:40px;min-width:0}
+.entryGroupContext{display:grid;min-width:0;max-width:22ch;text-align:left;line-height:1.15;gap:1px}
+.entryGroupContext strong{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px}
+.entryGroupContext small{font-size:11px;font-weight:500;white-space:nowrap}
+@media(max-width:600px){.app .orderDetailPage .orderOverviewToolbar{width:100%}.app .orderDetailPage .entryGroupsDisclosure{flex:1 1 0}.entryGroupContext{max-width:100%}}
+
 .app .orderDetailPage .orderOverviewToolbar .orderOverviewActions{position:static;margin:0;flex:none}
 .orderOverviewToolbar .orderOperationalFields{flex:0 1 440px;min-width:0;margin:0}
 .app .orderDetailPage .orderOverviewToolbar :is(.orderOperationalFields select,.orderOperationalFields input,.orderTrackingValue,.orderCenterActionMenu>summary){height:44px!important;min-height:44px!important;box-sizing:border-box!important;border-radius:8px!important}
@@ -142,8 +153,8 @@
 .orderOverviewProducts .orderOverviewProduct>summary{display:flex;gap:12px}
 .app .orderDetailPage .orderPeopleList{grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),max-content));justify-content:start;align-items:stretch}
 .app .orderDetailPage .orderPeopleCard{box-sizing:border-box;max-width:24rem;overflow-wrap:anywhere}
-.app .orderDetailPage .entryGroupContext{position:sticky;top:0;z-index:3;background:var(--brand-white,#fff);display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;padding:6px 0;font-size:14px;overflow-wrap:anywhere}
-.entryGroupContext span{color:var(--muted,#565B58);font-size:13px}
+
+
 @media(max-width:600px){
  .app .orderDetailPage .orderOverviewToolbar{gap:5px}
  .app .orderDetailPage .orderOverviewToolbar .orderOperationalFields{gap:4px;grid-template-columns:repeat(3,minmax(0,1fr))}

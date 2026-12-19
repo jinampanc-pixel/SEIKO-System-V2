@@ -1,4 +1,5 @@
 "use client";
+import {ScrollBackControls} from "./scroll-back-controls";
 import {AppInstallationRuntime} from "./app-installation";
 
 import { DocumentSaveSync } from "./pending-documents";
@@ -34,6 +35,7 @@ import { MethServerSync } from "./meth-server-sync";
 export function AppEnhancements() {
   return <>
     <AppInstallationRuntime/>
+    <ScrollBackControls/>
     <DocumentSaveSync/>
     <LabelCreateDialog/>
     <ErpOrderSync />
