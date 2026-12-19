@@ -42,7 +42,7 @@ test('real edit tool proposes from authoritative order and preserves its version
   const ctx={request:new Request('https://test.invalid'),business:'seiko',userId:'owner'};
   const setup=await tools.readAssistantTool(ctx,'order_setup',{orderId:'2099-01-001'});
   assert.equal(setup.personCount,1);assert.equal(setup.version,7);assert.equal(setup.records,undefined);
-  assert.match(setup.note,/No fresh Google Sheets/);
+  assert.match(setup.note,/No person measurements, deliveries, production or balances are asserted/);
   assert.equal(setup.products[0].specifications[0].groupRules[0].match,undefined);
   assert.equal(setup.interpretation.garments[0].specifications[0].rules[0].conditions[0].values,'actual group');
   const found=await tools.readAssistantTool(ctx,'search',{query:'Example Academy, Fictional Village'});
