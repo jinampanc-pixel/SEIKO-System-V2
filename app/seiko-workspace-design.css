@@ -68,8 +68,12 @@ body[data-seiko-palette="true"] .ordersPage .orderCenterOperationalMeta b{font-s
 body[data-seiko-palette="true"] :is(.orderCenterHead .primary,.orderSelectionTools button,.workspacePager button){min-height:46px!important;font-size:16px!important;padding:10px 16px!important}
 /* Keep visibility under the owning screen's control (embedded and print views hide duplicates). */
 @layer backControl {
-.appBackControl[data-scroll-back]{position:relative!important;z-index:30;translate:0 var(--back-offset);box-shadow:0 2px 8px #171a1926!important}
+.appBackControl[data-scroll-back="floating"],.appBackControl:not([data-scroll-back]):not(:focus-visible){
+ position:fixed!important;top:var(--back-top,12px)!important;left:clamp(16px,2vw,36px)!important;z-index:30;
+}
 .appBackControl:not([data-scroll-back]):not(:focus-visible){opacity:0!important;pointer-events:none!important}
+:is(.moduleBackRow,.labelWorkspaceBackRow,.jinamContextBar):not(:has(.appBackControl[data-scroll-back="shown"],.appBackControl:focus-visible)){display:contents!important}
+
 
 body[data-seiko-palette="true"] .app :is(.ordersPage,.orderDetailPage,.labelLauncher,.productionSimpleFlow,.orderSetup:not(.orderSetupEmbedded),.moduleBackRow) {
  margin-top:0!important;

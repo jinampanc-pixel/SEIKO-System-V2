@@ -1,50 +1,70 @@
 "use client";
 import {useEffect} from "react";
 
-// Reveal the original control, keeping the screen's own history and draft guards.
+// Use the original button so navigation and draft guards stay with their owner.
 export function ScrollBackControls(){
  useEffect(()=>{
-  const active=new Map<HTMLElement,number>();
-  let timer=0,frame=0;
+  const positions=new WeakMap<Element,number>();
+  let active:HTMLElement|null=null;
+  let touchY=0,touchX=0;
   function hide(){
-   for(const button of active.keys()){
-    button.removeAttribute("data-scroll-back");
-    button.style.removeProperty("--back-offset");
-   }
-   active.clear();
+   if(!active)return;
+   active.removeAttribute("data-scroll-back");
+   active.style.removeProperty("--back-top");
+   active=null;
   }
-  function show(){
-   frame=0;
-   for(const button of document.querySelectorAll<HTMLElement>(".appBackControl")){
-    if(!button.getClientRects().length||button.closest("[inert],[hidden]"))continue;
-    let top=0;
-    for(let parent=button.parentElement;parent&&parent!==document.body;parent=parent.parentElement){
-     if(/auto|scroll/.test(getComputedStyle(parent).overflowY)){
-      top=Math.max(top,parent.getBoundingClientRect().top);
-      break;
-     }
-    }
-    const original=button.getBoundingClientRect().top-(active.get(button)??0);
-    const offset=Math.max(0,top+12-original);
-    active.set(button,offset);
-    button.style.setProperty("--back-offset",offset+"px");
+  function update(target:EventTarget|null,up:boolean){
+   if(!up){hide();return;}
+   const source=target instanceof Element?target:document.body;
+   const scope=source.closest('dialog[open],[role="dialog"],.seikoPhase2Surface')||document;
+   const button=Array.from(scope.querySelectorAll<HTMLElement>(".appBackControl")).find(el=>
+    el.getClientRects().length&&!el.closest("[inert],[hidden]")&&getComputedStyle(el).visibility==="visible");
+   if(!button)return;
+   if(active!==button)hide();
+   active=button;
+   const surface=button.closest(".seikoPhase2Surface");
+   const host=surface||button.closest('dialog[open],[role="dialog"]')||document.scrollingElement;
+   if(!host||host.scrollTop<=0){
     button.dataset.scrollBack="shown";
+    return;
    }
-   window.clearTimeout(timer);
-   timer=window.setTimeout(hide,2000);
+   const header=surface?.querySelector(".phase2BrandHeader")||document.querySelector(".app .topbar,.labelCreateTopbar");
+   const bottom=header?.getBoundingClientRect().bottom??0;
+   button.style.setProperty("--back-top",Math.max(12,bottom+12)+"px");
+   button.dataset.scrollBack="floating";
   }
-  function reveal(){
-   if(!frame)frame=window.requestAnimationFrame(show);
+  function scroll(event:Event){
+   const host=event.target===document?document.scrollingElement:event.target;
+   if(!(host instanceof Element))return;
+   const y=Math.max(0,host.scrollTop),previous=positions.get(host)??0;
+   positions.set(host,y);
+   if(y===previous||host!==document.scrollingElement&&!host.querySelector(".appBackControl"))return;
+   update(host,y<previous);
   }
-  // Wheel and touch also work at the page boundary and on short screens.
-  const events=["scroll","wheel","touchmove"];
-  for(const event of events)document.addEventListener(event,reveal,{capture:true,passive:true});
-  return()=>{
-   for(const event of events)document.removeEventListener(event,reveal,true);
-   window.cancelAnimationFrame(frame);
-   window.clearTimeout(timer);
-   hide();
-  };
+  // A single upward gesture also works at the top or on a short page.
+  function wheel(event:WheelEvent){
+   if(!event.ctrlKey&&Math.abs(event.deltaY)>Math.abs(event.deltaX))update(event.target,event.deltaY<0);
+  }
+  function start(event:TouchEvent){
+   if(event.touches.length===1){touchY=event.touches[0].clientY;touchX=event.touches[0].clientX;}
+  }
+  function move(event:TouchEvent){
+   if(event.touches.length!==1)return;
+   const point=event.touches[0],dy=point.clientY-touchY;
+   if(Math.abs(dy)<4||Math.abs(dy)<=Math.abs(point.clientX-touchX))return;
+   update(event.target,dy>0);
+   start(event);
+  }
+  const controller=new AbortController();
+  const options={capture:true,passive:true,signal:controller.signal};
+  document.addEventListener("scroll",scroll,options);
+  document.addEventListener("wheel",wheel,options);
+  document.addEventListener("touchstart",start,options);
+  document.addEventListener("touchmove",move,options);
+  document.addEventListener("click",event=>{
+   if(event.target instanceof Element&&event.target.closest(".appBackControl,.moduleMenu,.globalHomeLogo"))hide();
+  },options);
+  return()=>{controller.abort();hide();};
  },[]);
  return null;
 }

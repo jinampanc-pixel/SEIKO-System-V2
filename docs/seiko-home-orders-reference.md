@@ -9,7 +9,7 @@ Uses the app concept in the locked brand guide (`docs/branding/seiko-uniforms/v1
 - View Summary displays saved garment quantities and the current tracking status. Held records do not contribute garment quantities. Opening the workspace uses the existing order flow.
 - Search opens the existing app search and person detail flow. No independent people database or replacement workflow is introduced.
 - Navigation and Home actions respect the existing module and permission settings. Read-only accounts do not receive creation or billing actions. Server authorization is unchanged.
-- Back controls use a 72 × 36 px lemon pill with 14 px text. The 44 px tap area appears on scroll in either direction or keyboard focus and hides after two idle seconds. The Record Payment picker uses the locked palette rather than the former navy/cream literals.
+- Back controls use a 72 × 36 px lemon pill with 14 px text. The 44 px tap area appears on one upward scroll or keyboard focus. Scrolling down hides it without reserving a row. There is no idle timer. The Record Payment picker uses the locked palette rather than the former navy/cream literals.
 
 Verification: `npm test`, lint, `--workspace-redesign` (360, 390, 768, 1024, 1366, 1920px and read-only accounts), Home workflow, order tracking workflow, and both desktop/mobile responsive audits (228 combinations each). The focused redesign browser check is included in `test:smoke`.
 

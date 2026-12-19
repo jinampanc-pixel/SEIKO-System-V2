@@ -17,13 +17,26 @@ module.exports=async({page,seed,navigate,order})=>{
    assert.ok(Math.abs((await add.boundingBox()).y-(await tick.boundingBox()).y)<5,'select and add stay on one line');
    if(id==='MIXED'){
     const back=page.locator('.orderOverviewHeader .appBackControl');
+    const title=page.locator('.orderOverviewTitle');
+    await back.dispatchEvent('wheel',{deltaY:1});
+    assert.equal(await back.evaluate(el=>getComputedStyle(el).opacity),'0');
+    assert.ok((await title.boundingBox()).y-(await page.locator('.app .topbar').boundingBox()).height<=18,'hidden Back reserves no space');
     await page.evaluate(()=>window.scrollTo(0,540));
-    await page.waitForFunction(()=>document.querySelector('.orderOverviewHeader .appBackControl')?.dataset.scrollBack==='shown',null,{timeout:4000});
-    await page.waitForFunction(()=>getComputedStyle(document.querySelector('.orderOverviewHeader .appBackControl')).opacity==='0',null,{timeout:4000});
-    await page.evaluate(()=>window.scrollBy(0,-60));
-    await page.waitForFunction(()=>document.querySelector('.orderOverviewHeader .appBackControl')?.dataset.scrollBack==='shown',null,{timeout:4000});
+    await page.waitForFunction(()=>scrollY===540);
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+    assert.equal(await back.evaluate(el=>getComputedStyle(el).opacity),'0');
+    await page.evaluate(()=>window.scrollBy(0,-1));
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+    await page.waitForFunction(()=>document.querySelector('.orderOverviewHeader .appBackControl')?.dataset.scrollBack==='floating',null,{timeout:4000});
     assert.ok(Math.abs((await back.boundingBox()).y-12)<2);
+    if(width===360)await page.waitForTimeout(2200);
+    assert.equal(await back.evaluate(el=>getComputedStyle(el).opacity),'1');
     await page.evaluate(()=>window.scrollTo(0,0));
+    await page.waitForFunction(()=>document.querySelector('.orderOverviewHeader .appBackControl')?.dataset.scrollBack==='shown');
+    await back.dispatchEvent('wheel',{deltaY:1});
+    assert.equal(await back.evaluate(el=>getComputedStyle(el).opacity),'0');
+    await back.dispatchEvent('wheel',{deltaY:-1});
+    assert.equal(await back.evaluate(el=>getComputedStyle(el).opacity),'1');
    }
    const toolbar=page.locator('.orderOverviewToolbar');
    const controls=await toolbar.locator('.orderOperationalFields select,.orderOperationalFields input,.orderCenterActionMenu>summary').evaluateAll(items=>items.map(el=>el.getBoundingClientRect()).filter(b=>b.width).map(b=>b.bottom));
