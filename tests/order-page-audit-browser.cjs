@@ -27,6 +27,8 @@ module.exports=async({page,seed,navigate,order})=>{
     assert.equal(await back.evaluate(el=>getComputedStyle(el).opacity),'0');
     await page.evaluate(()=>window.scrollBy(0,-1));
     await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+    assert.equal(await back.evaluate(el=>getComputedStyle(el).opacity),'0','automatic layout scroll cannot reveal Back');
+    await back.dispatchEvent('wheel',{deltaY:-1});
     await page.waitForFunction(()=>document.querySelector('.orderOverviewHeader .appBackControl')?.dataset.scrollBack==='floating',null,{timeout:4000});
     assert.ok(Math.abs((await back.boundingBox()).y-12)<2);
     if(width===360)await page.waitForTimeout(2200);
@@ -35,7 +37,14 @@ module.exports=async({page,seed,navigate,order})=>{
     await page.waitForFunction(()=>document.querySelector('.orderOverviewHeader .appBackControl')?.dataset.scrollBack==='shown');
     await back.dispatchEvent('wheel',{deltaY:1});
     assert.equal(await back.evaluate(el=>getComputedStyle(el).opacity),'0');
-    await back.dispatchEvent('wheel',{deltaY:-1});
+    const swipe=dy=>page.evaluate(distance=>{
+     const fire=(type,y)=>document.body.dispatchEvent(new TouchEvent(type,{touches:[new Touch({identifier:1,target:document.body,clientX:50,clientY:y})]}));
+     fire('touchstart',100);fire('touchmove',100+distance);
+    },dy);
+    await swipe(-30);
+    await swipe(3);
+    assert.equal(await back.evaluate(el=>getComputedStyle(el).opacity),'0','downward scrolling and tap jitter keep Back hidden');
+    await swipe(30);
     assert.equal(await back.evaluate(el=>getComputedStyle(el).opacity),'1');
    }
    const toolbar=page.locator('.orderOverviewToolbar');
