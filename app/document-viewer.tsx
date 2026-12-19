@@ -44,7 +44,9 @@ export function DocumentViewer({ html, title, filename, copies, beforeOutput, ac
     const top=Array.from(document.querySelectorAll<HTMLElement>('dialog[open],[role="dialog"]')).filter(element=>element.getClientRects().length).at(-1);
     if(!dialog||top!==dialog)return;
     event.preventDefault();event.stopPropagation();
-    if(ready&&readyHtml===html&&!busy&&!outputDisabled)void printDocument();
+    // printDocument checks pending.current synchronously. React may still show
+    // the previous print as busy when the next keyboard event arrives.
+    if(ready&&readyHtml===html&&!outputDisabled)void printDocument();
   };});
   useEffect(()=>{const key=(event:KeyboardEvent)=>outputKey.current(event);window.addEventListener("keydown",key,true);return()=>window.removeEventListener("keydown",key,true);},[]);
   useEffect(() => () => clearGestures.current(), []);
