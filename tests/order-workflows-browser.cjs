@@ -72,9 +72,9 @@ module.exports = async ({ page, browser, sqlite, order, seed, navigate, base, or
   await page.setViewportSize({ width: 1365, height: 900 });
   await page.evaluate(draft=>localStorage.setItem('jinam:seiko:order-setup-draft-v1',JSON.stringify(draft)),{...structuredClone(order),orderId:'unrelated-recovery',revisions:[]});
   await action('SMOKE-001', 'Edit Order');
-  const cell = page.getByLabel(uiLabel('Contact person / Attn', true),{exact:true});
+await require('./setup-dialog.cjs')(page,'Client Details');  const cell = page.getByLabel(uiLabel('Contact person / Attn', true),{exact:true});
   await cell.fill('Persisted through Save and Close'); await cell.press('Tab');assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('jinam:seiko:order-setup-draft-v1')).orderId),'unrelated-recovery','editing a saved order without revisions does not overwrite another new-order draft');
-  await page.getByRole('button', { name: uiLabel('Save Changes', true), exact: true }).first().click();
+await require('./setup-dialog.cjs')(page);  await page.getByRole('button', { name: uiLabel('Save Changes', true), exact: true }).first().click();
   await page.locator('.orderSetup').waitFor({state:'detached'});await require('./click-back.cjs')(page.locator('.orderDetailPage').getByRole('button',{name:uiLabel('Back',true),exact:true}));await row('SMOKE-001').waitFor();
   assert.equal(read(order.orderId).details.contactPerson, 'Persisted through Save and Close');assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('jinam:seiko:order-setup-draft-v1')).orderId),'unrelated-recovery','saving an existing order retains unrelated draft recovery');await page.evaluate(()=>localStorage.removeItem('jinam:seiko:order-setup-draft-v1'));
   for (const [status, body, message] of [[502, '<html>Gateway unavailable</html>', 'unreadable response (HTTP 502)'], [401, '<html>Sign in</html>', 'sign-in session has expired'], [200, '{}', 'did not confirm the save']]) {
@@ -87,13 +87,13 @@ module.exports = async ({ page, browser, sqlite, order, seed, navigate, base, or
       }
     });
     await action('SMOKE-001', 'Edit Order');
-    await cell.fill('Unsaved failure fixture'); await cell.press('Tab');
-        await page.getByRole('button', { name: uiLabel('Save Changes', true), exact: true }).first().click();
+await require('./setup-dialog.cjs')(page,'Client Details');    await cell.fill('Unsaved failure fixture'); await cell.press('Tab');
+await require('./setup-dialog.cjs')(page);        await page.getByRole('button', { name: uiLabel('Save Changes', true), exact: true }).first().click();
     await page.getByRole('alert').filter({ hasText: message }).waitFor();
-    assert.equal(await cell.inputValue(), 'Unsaved failure fixture');
+await require('./setup-dialog.cjs')(page,'Client Details');    assert.equal(await cell.inputValue(), 'Unsaved failure fixture');
     assert.equal(await page.locator('.orderSaveConfirmation').count(), 0, 'Failed saves never show success');
     assert.equal(read(order.orderId).details.contactPerson, 'Persisted through Save and Close');
-        const leave=()=>page.getByRole('dialog',{name:'Confirm Action',exact:true}).getByRole('button',{name:'Continue',exact:true}).click();await require('./click-back.cjs')(page.getByRole('button', { name: uiLabel('Back', true), exact: true }).first());await leave();
+await require('./setup-dialog.cjs')(page);        const leave=()=>page.getByRole('dialog',{name:'Confirm Action',exact:true}).getByRole('button',{name:'Continue',exact:true}).click();await require('./click-back.cjs')(page.getByRole('button', { name: uiLabel('Back', true), exact: true }).first());await leave();
     await row('SMOKE-001').waitFor();
   }
   await page.unroute('**/api/erp/orders');
@@ -102,9 +102,9 @@ module.exports = async ({ page, browser, sqlite, order, seed, navigate, base, or
     await route.fulfill({ status: response.status, contentType: 'application/json', body: await response.text() });
   });
   await action('SMOKE-001', 'Edit Order');
-  assert.equal(await cell.inputValue(), 'Persisted through Save and Close');
+await require('./setup-dialog.cjs')(page,'Client Details');  assert.equal(await cell.inputValue(), 'Persisted through Save and Close');
   await page.reload(); await navigate('Orders'); await action('SMOKE-001', 'Edit Order');
-  assert.equal(await cell.inputValue(), 'Persisted through Save and Close');
+await require('./setup-dialog.cjs')(page,'Client Details');  assert.equal(await cell.inputValue(), 'Persisted through Save and Close');
 
   // A failed shared write must keep the draft open and must never claim a save.
   await cell.fill('Unsaved failure fixture'); await cell.press('Tab');
@@ -112,9 +112,9 @@ module.exports = async ({ page, browser, sqlite, order, seed, navigate, base, or
     if (JSON.parse(request.postData()).operation === 'upsert') await route.fulfill({ status: 503, json: { ok: false, code: 'ERP_STORAGE_ERROR', message: 'Simulated shared save failure' } });
     else await route.fallback();
   });
-  await page.getByRole('button', { name: uiLabel('Save Changes', true), exact: true }).first().click();
+await require('./setup-dialog.cjs')(page);  await page.getByRole('button', { name: uiLabel('Save Changes', true), exact: true }).first().click();
   await page.getByRole('alert').filter({ hasText: 'Simulated shared save failure' }).waitFor();
-  assert.equal(await cell.inputValue(), 'Unsaved failure fixture');
+await require('./setup-dialog.cjs')(page,'Client Details');  assert.equal(await cell.inputValue(), 'Unsaved failure fixture');
     assert.equal(await page.locator('.orderSaveConfirmation').count(), 0, 'Failed saves never show success');
   assert.equal(read(order.orderId).details.contactPerson, 'Persisted through Save and Close');
   await page.unroute('**/api/erp/orders');
@@ -122,7 +122,7 @@ module.exports = async ({ page, browser, sqlite, order, seed, navigate, base, or
     const response = await ordersApi.POST(new Request(`${base}/api/erp/orders`, { method: 'POST', body: route.request().postData() }));
     await route.fulfill({ status: response.status, contentType: 'application/json', body: await response.text() });
   });
-  await page.getByRole('button', { name: uiLabel('Save Changes', true), exact: true }).first().click();
+await require('./setup-dialog.cjs')(page);  await page.getByRole('button', { name: uiLabel('Save Changes', true), exact: true }).first().click();
   await page.locator('.orderSetup').waitFor({state:'detached'});await require('./click-back.cjs')(page.locator('.orderDetailPage').getByRole('button',{name:uiLabel('Back',true),exact:true}));await row('SMOKE-001').waitFor();
   assert.equal(read(order.orderId).details.contactPerson, 'Unsaved failure fixture');
   await page.reload();

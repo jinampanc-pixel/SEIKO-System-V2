@@ -19,10 +19,10 @@ module.exports=async({page,sqlite,seed,navigate,order,domain,sheetModel})=>{
  await page.reload();await navigate('Orders');
  const row=page.locator('.orderRow').filter({hasText:'SHARED-001'});await row.locator('.orderCenterOperationalMeta').waitFor();assert.equal(await row.locator('.openOrderButton').isVisible(),false);assert.equal(await page.evaluate(()=>localStorage.getItem('jinam:seiko:orders-v1').includes('shared-measurement-order')),false);await require('./open-order-setup.cjs')(row);await page.locator('.orderSetup').waitFor();
  assert.equal(await page.locator('.workspacePage').count(),0);
- const measurement=page.locator('.productMeasurementRow').first();await measurement.locator('.measurementProductLinks>summary').click();
+await require('./setup-dialog.cjs')(page,'Product Details'); const measurement=page.locator('.productMeasurementRow').first();await measurement.locator('.measurementProductLinks>summary').click();
  await measurement.getByRole('checkbox',{name:uiLabel('Use Waist for Dress', true),exact:true}).check();
  await measurement.getByRole('checkbox',{name:uiLabel('Use Waist for Track pant', true),exact:true}).check();
- await page.getByRole('button',{name:uiLabel('Save Changes',true),exact:true}).last().click();await page.getByRole('region',{name:uiLabel('Garment Entries', true),exact:true}).waitFor();
+await require('./setup-dialog.cjs')(page); await page.getByRole('button',{name:uiLabel('Save Changes',true),exact:true}).last().click();await page.getByRole('region',{name:uiLabel('Garment Entries', true),exact:true}).waitFor();
  const entry=page.getByRole('region',{name:uiLabel('Garment Entries', true),exact:true});await entry.locator('.orderPeopleList').getByRole('button').filter({hasText:'S-001'}).click();
  const input=entry.getByRole('textbox',{name:uiLabel(/^Waist/, false)});assert.equal(await input.count(),1,'one shared Waist field appears for all three products');assert.equal(await input.inputValue(),'30');await input.fill('36/34');await entry.locator('[data-save-next]').focus();await page.keyboard.press('Shift+Tab');await page.keyboard.press('Tab');assert.equal(await entry.locator('[data-save-next]').evaluate(e=>getComputedStyle(e).outlineWidth),'4px');await entry.getByRole('button',{name:uiLabel('Save & close', true),exact:true}).click();await entry.getByRole('status').filter({hasText:'Saved:'}).waitFor();
  const stored=JSON.parse(sqlite.prepare('SELECT document_json FROM erp_orders WHERE id=?').get(fixture.orderId).document_json);

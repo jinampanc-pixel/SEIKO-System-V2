@@ -1,0 +1,50 @@
+.app .orderSetup:has(>.setupSummaryList){display:block!important;max-width:920px!important;margin-inline:auto!important}
+.app .orderSetup>.setupSummaryList{display:grid;grid-template-columns:minmax(0,1fr);border:1px solid var(--line,#d6d8d2);border-radius:14px;background:white;overflow:hidden}
+.app .setupSummaryList button.setupSummaryRow{display:grid!important;grid-template-columns:32px 155px minmax(0,1fr) auto;gap:14px;align-items:center;text-align:left;width:100%;padding:18px!important;border:none!important;border-radius:0!important;background:white!important;color:var(--brand-black,#171a19)!important;box-shadow:none!important}
+.app .setupSummaryList button.setupSummaryRow+button{border-top:1px solid #dde0da!important}
+.app .setupSummaryList button.setupSummaryRow:is(:hover,:focus-visible){background:#fafbeb!important;outline-offset:-3px}
+.setupProgress{display:grid;place-items:center;width:30px;height:30px;background:#f1f2ee;border-radius:50%;font-weight:650}
+.setupProgress[data-ready=true]{background:var(--brand-lemon,#f5f238)}
+.setupDescription{font-size:14px;font-weight:400;color:#505650;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.setupEdit{display:flex;gap:10px;align-items:center;font-size:14px}
+.setupEdit span{font-size:22px}
+.app .orderSetup dialog.setupFormDialog{position:fixed!important;inset:0!important;margin:auto!important;width:min(1080px,94vw)!important;max-width:none!important;height:fit-content!important;max-height:90dvh!important;padding:0!important;overflow:hidden;border:0!important;border-radius:16px!important;background:white;color:var(--brand-black,#171a19);box-sizing:border-box}
+.app .orderSetup dialog.setupFormDialog[open]{display:flex!important;flex-direction:column}
+.app .orderSetup dialog.setupFormDialog[data-step="0"]{width:min(800px,94vw)!important}
+.app .orderSetup dialog.setupFormDialog[data-step="1"]{width:min(680px,94vw)!important}
+.setupFormDialog::backdrop{background:rgb(15 20 18 / 42%)}
+.setupFormDialog>header,.setupFormDialog>footer{display:flex;align-items:center;gap:10px;padding:14px 20px;flex:none}
+.setupFormDialog>header{justify-content:space-between;border-bottom:1px solid #ddd}
+.setupFormDialog>header h2{margin:0;font-size:20px}
+.setupFormDialog>footer{border-top:1px solid #ddd;justify-content:flex-end}
+.setupFormDialog>footer button:first-child{margin-right:auto}
+.setupDialogBody{overflow:auto;overscroll-behavior:contain;min-height:0;outline:none;padding:18px 20px}
+.app .orderSetup .setupDialogBody>section.panel{display:block!important;width:100%!important;max-width:none!important;min-width:0!important;padding:0!important;margin:0!important;border:0!important;box-shadow:none!important}
+.setupDialogBody>.orderCommercial>h3,.setupDialogBody>.setupSection>.sectionTitle>div:first-child:has(>h3){display:none!important}
+.setupDialogBody>.setupSection>.sectionTitle{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.app .setupDialogBody .clientDetails .setupGrid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important}
+.app .setupDialogBody .clientDetails .setupGrid>*{min-width:0;grid-column:auto!important}
+.app .setupDialogBody .clientDetails .setupGrid>.clientLongField{grid-column:1/-1!important}
+.setupDialogBody .attnField{display:flex;align-items:end;flex-wrap:wrap;gap:6px}
+.setupDialogBody .attnToggle{display:flex;align-items:center;gap:6px}
+@media(max-width:680px){
+ .app .setupSummaryList button.setupSummaryRow{grid-template-columns:30px minmax(0,1fr) auto;padding:14px 12px!important;gap:4px 10px}
+ .setupProgress,.setupEdit{grid-row:1/3}.setupEdit{grid-column:3}.setupDescription{grid-column:2}
+ .app .orderSetup dialog.setupFormDialog[open][data-step]{width:100%!important;max-height:100dvh!important;height:100dvh!important;border-radius:0!important}
+ .setupDialogBody{padding:14px;flex:1}
+ .app .setupDialogBody .clientDetails .setupGrid{grid-template-columns:minmax(0,1fr)!important}
+ .setupFormDialog>header,.setupFormDialog>footer{padding:12px;gap:6px}
+ .setupFormDialog>footer{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+ .setupFormDialog>footer button{padding-inline:10px!important;font-size:14px!important;min-height:44px!important}
+}
+
+.app .setupDialogBody .clientDetails .setupGrid input:is([type=tel],[type=date]){width:100%!important;max-width:220px!important;min-width:0!important}
+.app .setupDialogBody .clientDetails .setupGrid input:not([type=checkbox]),.app .setupDialogBody .clientDetails .setupGrid textarea{box-sizing:border-box;min-width:0;max-width:100%}
+.app .setupDialogBody .personDetails .policyRow{margin-block:10px}
+.app .orderSetup:has(>.setupSummaryList)>.orderPageHead>div:last-child{display:flex!important;flex-wrap:wrap;gap:8px}
+@media(max-width:680px){
+ .app .orderSetup:has(>.setupSummaryList)>.orderPageHead{display:flex!important;flex-direction:row!important;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+ .app .orderSetup:has(>.setupSummaryList)>.orderPageHead>div{width:auto!important}
+ .app .orderSetup:has(>.setupSummaryList)>.orderPageHead h2{font-size:20px!important}
+ .app .orderSetup:has(>.setupSummaryList)>.orderPageHead button{padding-inline:10px!important;font-size:14px!important}
+}

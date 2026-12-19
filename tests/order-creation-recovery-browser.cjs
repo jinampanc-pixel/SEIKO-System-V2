@@ -5,9 +5,9 @@ module.exports = async ({page, sqlite, navigate}) => {
   await page.getByRole('button', {name: uiLabel('+ New order', true), exact: true}).click();
   await setup.waitFor();
   assert.equal(await page.getByRole('navigation', {name: uiLabel('Modules', false)}).count(), 0);
-  await setup.getByLabel(uiLabel('Client name *', true), {exact:true}).fill('Recovery test client');
+await require('./setup-dialog.cjs')(page,'Client Details');  await setup.getByLabel(uiLabel('Client name *', true), {exact:true}).fill('Recovery test client');
   await setup.getByLabel(uiLabel('Phone number *', true), {exact:true}).fill('9999999999');
-  for(let i=0;i<6;i++) {
+await setup.getByRole('button',{name:'Save & Next',exact:true}).click();await setup.locator('.personDetails').waitFor();await setup.getByRole('button',{name:'Save & Next',exact:true}).click();  for(let i=0;i<6;i++) {
     if(i) await setup.getByRole('button',{name:uiLabel('+ Add product', true),exact:true}).click();
     await setup.getByLabel(uiLabel('Product', true), {exact:true}).nth(i).fill(`Product ${i+1}`);
   }
@@ -19,23 +19,23 @@ module.exports = async ({page, sqlite, navigate}) => {
   const countBefore = sqlite.prepare('SELECT COUNT(*) AS n FROM erp_orders').get().n;
   const offline = route => route.abort('internetdisconnected');
   await page.route('**/api/erp/orders', offline);
-  await setup.getByRole('button',{name:uiLabel('Create Order', true),exact:true}).last().click();
+await require('./setup-dialog.cjs')(page);  await setup.getByRole('button',{name:uiLabel('Create Order', true),exact:true}).last().click();
   await page.getByRole('alert').filter({hasText:'temporarily unreachable'}).waitFor();
-  assert.equal(await setup.getByLabel(uiLabel('Client name *', true), {exact:true}).inputValue(),'Recovery test client');
+await require('./setup-dialog.cjs')(page,'Client Details');  assert.equal(await setup.getByLabel(uiLabel('Client name *', true), {exact:true}).inputValue(),'Recovery test client');
   assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM erp_orders').get().n, countBefore);
   await page.reload();
   await navigate('Orders');
   await page.getByRole('button',{name:uiLabel('+ New order', true),exact:true}).click();
-  assert.equal(await setup.getByLabel(uiLabel('Client name *', true), {exact:true}).inputValue(),'Recovery test client');
-  assert.equal(await setup.locator('.productPolicy').count(),6);
+await require('./setup-dialog.cjs')(page,'Client Details');  assert.equal(await setup.getByLabel(uiLabel('Client name *', true), {exact:true}).inputValue(),'Recovery test client');
+await require('./setup-dialog.cjs')(page,'Product Details');  assert.equal(await setup.locator('.productPolicy').count(),6);
   await page.unroute('**/api/erp/orders', offline);
   const expired = route => route.fulfill({status:302, headers:{location:'https://unreachable-login.invalid/'}});
   await page.route('**/api/erp/orders', expired);
-  await setup.getByRole('button',{name:uiLabel('Create Order', true),exact:true}).last().click();
+await require('./setup-dialog.cjs')(page);  await setup.getByRole('button',{name:uiLabel('Create Order', true),exact:true}).last().click();
   await page.getByRole('alert').filter({hasText:'sign-in session has expired'}).waitFor();
-  assert.equal(await setup.locator('.productPolicy').count(),6);
+await require('./setup-dialog.cjs')(page,'Product Details');  assert.equal(await setup.locator('.productPolicy').count(),6);
   await page.unroute('**/api/erp/orders', expired);
-  await setup.getByRole('button',{name:uiLabel('Create Order', true),exact:true}).last().click();
+await require('./setup-dialog.cjs')(page);  await setup.getByRole('button',{name:uiLabel('Create Order', true),exact:true}).last().click();
   await page.getByRole('region',{name:uiLabel('Order Workspace', true),exact:true}).waitFor();assert.equal(await page.locator('.workspacePage').count(),0,'order creation opens the current workspace without mounting the legacy grid');
   const saved = sqlite.prepare("SELECT document_json FROM erp_orders WHERE json_extract(document_json, '$.details.clientName') = ?").get('Recovery test client');
   assert.equal(JSON.parse(saved.document_json).products.length,6);

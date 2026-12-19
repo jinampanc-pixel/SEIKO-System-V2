@@ -21,22 +21,22 @@
 @media(max-width:720px){.ordersPage .orderRowClickable[data-order-source="react"]>div.orderCenterInfo:first-child{grid-template-columns:minmax(0,1fr)!important;gap:4px!important}.ordersPage .orderRowClickable[data-order-source="react"] .orderCenterOperationalMeta{display:flex!important;gap:8px 16px!important;margin-top:4px!important;padding-bottom:4px!important}.ordersPage .orderRowClickable[data-order-source="react"] .orderCenterOperationalMeta>span{display:inline-flex!important;align-items:baseline!important;gap:5px!important}.ordersPage .orderRowClickable[data-order-source="react"] .orderCenterOperationalMeta>span:before{content:none!important}}
 @media(max-width:600px){.app .orderOperationalFields{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.1fr)}.app .orderOperationalFields .orderTrackingSelect>select{font-size:12.5px!important;padding-left:6px!important;padding-right:22px!important}.app .homeFocusViews>button{box-sizing:border-box;height:48px!important;min-height:48px!important;flex-wrap:nowrap!important;line-height:1.15!important;align-items:center!important}.app .homeFocusViews>button>span{flex:none;padding:2px 4px!important}}
 /* Person detail controls share one row; only list-choice editing takes a second row. */
-.app .orderSetup>.personDetails .policyRow.personDetailPolicy{display:grid!important;grid-template-columns:minmax(60px,1fr) 100px max-content 36px!important;gap:8px!important;align-items:center!important;margin:8px 0!important}
-.app .orderSetup>.personDetails .policyRow.personDetailPolicy>input:first-child{grid-column:1!important;grid-row:1!important}
-.app .orderSetup>.personDetails .policyRow.personDetailPolicy>select{grid-column:2!important;grid-row:1!important}
-.app .orderSetup>.personDetails .policyRow.personDetailPolicy>input,.app .orderSetup>.personDetails .policyRow.personDetailPolicy>select{box-sizing:border-box;width:100%!important;min-width:0!important;min-height:36px!important;height:36px!important;padding:6px 8px!important;font-size:14px!important;margin:0!important}
-.app .orderSetup>.personDetails .policyRow.personDetailPolicy>.inlineCheck{grid-column:3!important;grid-row:1!important;display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:center;gap:5px!important;min-height:36px!important;margin:0!important;white-space:nowrap;font-size:12px!important}
-.app .orderSetup>.personDetails .policyRow.personDetailPolicy>.inlineCheck>input{width:16px!important;height:16px!important;min-height:16px!important;padding:0!important;margin:0!important}
-.app .orderSetup>.personDetails .policyRow.personDetailPolicy>.inlineCheck>span{display:inline!important}
-.app .orderSetup>.personDetails .policyRow.personDetailPolicy>button{grid-column:4!important;grid-row:1!important;box-sizing:border-box;min-width:0!important;width:36px!important;height:36px!important;min-height:36px!important;padding:0!important}
-.app .orderSetup>.personDetails .policyRow.personDetailPolicy>.optionEditor,.app .orderSetup>.personDetails .policyRow.personDetailPolicy>input[readonly]{grid-column:1/-1!important;grid-row:2!important}
-.app .orderSetup>.personDetails .policyRow.personDetailPolicy:not(:has(>button)){grid-template-columns:minmax(60px,1fr) 100px max-content!important}
+.app .orderSetup .personDetails .policyRow.personDetailPolicy{display:grid!important;grid-template-columns:minmax(60px,1fr) 100px max-content 36px!important;gap:8px!important;align-items:center!important;margin:8px 0!important}
+.app .orderSetup .personDetails .policyRow.personDetailPolicy>input:first-child{grid-column:1!important;grid-row:1!important}
+.app .orderSetup .personDetails .policyRow.personDetailPolicy>select{grid-column:2!important;grid-row:1!important}
+.app .orderSetup .personDetails .policyRow.personDetailPolicy>input,.app .orderSetup .personDetails .policyRow.personDetailPolicy>select{box-sizing:border-box;width:100%!important;min-width:0!important;min-height:36px!important;height:36px!important;padding:6px 8px!important;font-size:14px!important;margin:0!important}
+.app .orderSetup .personDetails .policyRow.personDetailPolicy>.inlineCheck{grid-column:3!important;grid-row:1!important;display:inline-flex!important;flex-direction:row!important;align-items:center!important;justify-content:center;gap:5px!important;min-height:36px!important;margin:0!important;white-space:nowrap;font-size:12px!important}
+.app .orderSetup .personDetails .policyRow.personDetailPolicy>.inlineCheck>input{width:16px!important;height:16px!important;min-height:16px!important;padding:0!important;margin:0!important}
+.app .orderSetup .personDetails .policyRow.personDetailPolicy>.inlineCheck>span{display:inline!important}
+.app .orderSetup .personDetails .policyRow.personDetailPolicy>button{grid-column:4!important;grid-row:1!important;box-sizing:border-box;min-width:0!important;width:36px!important;height:36px!important;min-height:36px!important;padding:0!important}
+.app .orderSetup .personDetails .policyRow.personDetailPolicy>.optionEditor,.app .orderSetup .personDetails .policyRow.personDetailPolicy>input[readonly]{grid-column:1/-1!important;grid-row:2!important}
+.app .orderSetup .personDetails .policyRow.personDetailPolicy:not(:has(>button)){grid-template-columns:minmax(60px,1fr) 100px max-content!important}
 @media(max-width:600px){
- .app .orderSetup>.personDetails .policyRow.personDetailPolicy{grid-template-columns:minmax(60px,1fr) 80px 64px 30px!important;gap:6px!important}
- .app .orderSetup>.personDetails .policyRow.personDetailPolicy>input,.app .orderSetup>.personDetails .policyRow.personDetailPolicy>select{font-size:16px!important}
- .app .orderSetup>.personDetails .policyRow.personDetailPolicy>.inlineCheck{font-size:11px!important;gap:4px!important}
- .app .orderSetup>.personDetails .policyRow.personDetailPolicy>button{width:30px!important}
- .app .orderSetup>.personDetails .policyRow.personDetailPolicy:not(:has(>button)){grid-template-columns:minmax(60px,1fr) 80px 64px!important}
+ .app .orderSetup .personDetails .policyRow.personDetailPolicy{grid-template-columns:minmax(60px,1fr) 80px 64px 30px!important;gap:6px!important}
+ .app .orderSetup .personDetails .policyRow.personDetailPolicy>input,.app .orderSetup .personDetails .policyRow.personDetailPolicy>select{font-size:16px!important}
+ .app .orderSetup .personDetails .policyRow.personDetailPolicy>.inlineCheck{font-size:11px!important;gap:4px!important}
+ .app .orderSetup .personDetails .policyRow.personDetailPolicy>button{width:30px!important}
+ .app .orderSetup .personDetails .policyRow.personDetailPolicy:not(:has(>button)){grid-template-columns:minmax(60px,1fr) 80px 64px!important}
 }
 /* Align the action control with the input baseline, below the tracking labels. */
 @media(min-width:721px){.app .ordersPage .orderRowClickable[data-order-source="react"]>.orderCenterActionMenu{align-self:center!important;transform:translateY(9px);margin:0!important}}
