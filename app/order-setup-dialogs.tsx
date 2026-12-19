@@ -39,7 +39,7 @@ export function OrderSetupDialogs({order,onChange,busy,children}:{order:SeikoOrd
    {sections.map(({name,description,ready},index)=><button type="button" className="setupSummaryRow" aria-label={"Edit "+name} aria-haspopup="dialog" key={name} disabled={busy} onClick={()=>open(index)}>
     <span className="setupProgress" data-ready={ready} aria-hidden="true">{ready?"✓":index+1}</span>
     <strong>{name}</strong><span className="setupDescription">{description}</span>
-    <span className="setupEdit">Edit <span aria-hidden="true">›</span></span>
+    <span className="setupEdit">Edit</span>
    </button>)}
   </nav>
   {step!==null&&sections[step]&&<dialog ref={dialog} key={step} className="setupFormDialog" data-step={step} aria-label={sections[step].name} onCancel={e=>{e.preventDefault();cancel();}}>
