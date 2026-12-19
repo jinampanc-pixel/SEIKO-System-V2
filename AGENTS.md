@@ -4,7 +4,7 @@ This repository is the single source of truth for SEIKO System V2.
 
 ## Source of truth
 
-- The canonical repository is `jinampanc-pixel/seiko-system-v2`.
+- The canonical repository is `jinampanc-pixel/SEIKO-System-V2`.
 - The canonical branch is `main` unless the user explicitly asks for a different branch/PR workflow.
 - Never reconstruct code from chat history when the repository can be read.
 - Before making changes, inspect the latest repository state and the relevant files.

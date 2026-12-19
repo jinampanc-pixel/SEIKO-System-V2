@@ -1,6 +1,6 @@
 # Stage 2 storage stabilization
 
-The authoritative migration sequence is `migrations/*.sql`, recorded by Wrangler in D1's `d1_migrations` table. The older `drizzle/*.sql` files remain historical inputs; the empty Drizzle journal is not used for deployment. Do not apply both sequences independently.
+The authoritative migration sequence is `migrations/*.sql`, recorded by Wrangler in D1's `d1_migrations` table. The older `db/drizzle/*.sql` files remain historical inputs; the empty Drizzle journal is not used for deployment. Do not apply both sequences independently.
 
 ## Schema and adoption
 

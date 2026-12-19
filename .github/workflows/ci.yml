@@ -11,11 +11,36 @@ permissions:
 
 jobs:
   test:
+    concurrency:
+      group: seiko-ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+      cancel-in-progress: true
+    outputs:
+      backup_pages: ${{ steps.scope.outputs.backup_pages }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+
+      - name: Check changed paths
+        id: scope
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # For shallow or multi-commit pushes, publish if the old tree is unavailable.
+          publish=false
+          browser=true
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            if ! git diff --quiet "$BEFORE" HEAD -- docs/backup-site wrangler.backup-info.jsonc .github/workflows/ci.yml; then
+              publish=true
+            fi
+          elif [[ "$GITHUB_EVENT_NAME" == "pull_request" ]] && git diff --quiet HEAD^1 HEAD -- . ':(exclude)README.md' ':(exclude)docs/*.md'; then
+            browser=false
+          fi
+          echo "backup_pages=$publish" >> "$GITHUB_OUTPUT"
+          echo "browser=$browser" >> "$GITHUB_OUTPUT"
 
       - name: Use Node.js 22
         uses: actions/setup-node@v5
@@ -39,17 +64,20 @@ jobs:
         run: npm run test:render
 
       - name: Install smoke browser
+        if: steps.scope.outputs.browser == 'true'
         run: npx playwright install chromium
 
       - name: Navigation and payment smoke
+        if: steps.scope.outputs.browser == 'true'
         run: npm run test:smoke
 
       - name: Large order browser regression
+        if: steps.scope.outputs.browser == 'true'
         run: node tests/stabilization-smoke.cjs --large-orders
 
   backup-information:
     needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.test.outputs.backup_pages == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

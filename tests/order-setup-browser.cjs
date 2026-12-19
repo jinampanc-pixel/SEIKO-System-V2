@@ -6,7 +6,7 @@ function load(path, imports = {}) { const exports = {}; vm.runInNewContext(ts.tr
 
 (async()=>{
  const browser=await chromium.launch({headless:true,channel:'msedge'});const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  const sqlite = new DatabaseSync(':memory:'); sqlite.exec(fs.readFileSync('drizzle/0001_erp_foundation.sql', 'utf8'));
+  const sqlite = new DatabaseSync(':memory:'); sqlite.exec(fs.readFileSync('db/drizzle/0001_erp_foundation.sql', 'utf8'));
   const db = { withSession() { return this; }, prepare(sql) { const stmt = sqlite.prepare(sql); let args = []; return { bind(...values) { args = values; return this; }, async run() { return stmt.run(...args); }, async first() { return stmt.get(...args) || null; }, async all() { return { results: stmt.all(...args) }; } }; } };
   const api = load('app/api/erp/orders/route.ts', { 'cloudflare:workers': { env: { DB: db } }, '../../../lib/order-statuses': load('app/lib/order-statuses.ts'), '../../../lib/server-erp-auth': { authenticateActor: async () => ({ userId: 'test-owner', email: 'test@example.invalid' }), authorizePermission: async () => ({ role: 'owner' }) } });
   await page.route('**/api/erp/orders', async route => { const response = await api.POST(new Request('http://127.0.0.1:5176/api/erp/orders', { method: 'POST', body: route.request().postData() })); await route.fulfill({ status: response.status, contentType: 'application/json', body: await response.text() }); });

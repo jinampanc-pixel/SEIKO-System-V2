@@ -8,7 +8,7 @@ This is a handoff of unfinished native integration, not a completed native app. 
 
 ## Repository and release state
 
-- Canonical remote: `https://github.com/jinampanc-pixel/seiko-system-v2`.
+- Canonical remote: `https://github.com/jinampanc-pixel/SEIKO-System-V2`.
 - Read `AGENTS.md` and parent instructions. Its Windows checkout paths are host-specific; use the Mac checkout of this same remote for the authorized Mac work.
 - Web app: `https://seiko-system-v2-app.jinampanc.workers.dev/?business=seiko`.
 - The web label changes accompanying this document have **not been deployed**. Production deployment is `deploy-cloudflare.yml`, manually dispatched and guarded; pushing main starts CI but does not deploy the app.

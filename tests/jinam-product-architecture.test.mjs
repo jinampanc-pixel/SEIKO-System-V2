@@ -7,15 +7,15 @@ const root = process.cwd();
 const text = path => readFile(join(root, path), "utf8");
 
 test("Jinam product contract locks the three separate business applications", async () => {
-  const spec = await text("JINAM_PRODUCT_ARCHITECTURE.md");
+  const spec = await text("docs/architecture/JINAM_PRODUCT_ARCHITECTURE.md");
   for (const business of ["SEIKO", "véyn health", "MeTh"]) assert.ok(spec.includes(business));
   assert.match(spec, /not skins or presets of one common workflow/i);
   assert.match(spec, /same email\/phone identity/i);
 });
 
 test("MeTh production handoff returns to MeTh for packing and delivery", async () => {
-  const spec = await text("JINAM_PRODUCT_ARCHITECTURE.md");
-  const architecture = await text("JINAM_ARCHITECTURE.md");
+  const spec = await text("docs/architecture/JINAM_PRODUCT_ARCHITECTURE.md");
+  const architecture = await text("docs/architecture/JINAM_ARCHITECTURE.md");
   assert.match(spec, /MeTh creates a linked production request for \*\*SEIKO\*\*/i);
   assert.match(spec, /MeTh handles packing and delivery/i);
   assert.match(architecture, /MeTh order → SEIKO production request → SEIKO production updates → SEIKO ready\/complete → MeTh packing → MeTh delivery/i);
@@ -49,7 +49,7 @@ test("vendor and expense financial visibility is permission-controlled", async (
 });
 
 test("Jinam events remain channel-neutral while supporting WhatsApp integration", async () => {
-  const spec = await text("JINAM_PRODUCT_ARCHITECTURE.md");
+  const spec = await text("docs/architecture/JINAM_PRODUCT_ARCHITECTURE.md");
   assert.match(spec, /WhatsApp logic must not be hardcoded separately inside every page/i);
   assert.match(spec, /event → recipient → message\/template → enabled\/disabled → channel/);
   assert.match(spec, /WhatsApp is one channel/i);

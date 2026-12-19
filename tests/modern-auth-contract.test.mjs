@@ -7,7 +7,7 @@ const server = read("app/lib/server-modern-auth.ts");
 const ui = read("app/modern-auth-ui.tsx");
 const access = read("app/access-control.tsx");
 const accessCss = read("app/access-control.css");
-const migration = read("drizzle/0004_erp_modern_auth.sql");
+const migration = read("db/drizzle/0004_erp_modern_auth.sql");
 
 test("Google sign-in uses OIDC state nonce and PKCE and only auto-links verified exact emails", () => {
   assert.match(server, /code_challenge_method: "S256"/);

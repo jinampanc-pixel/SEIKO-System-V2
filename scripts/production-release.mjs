@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { releaseState } from './release-state.mjs';
 
-const repo = 'jinampanc-pixel/seiko-system-v2';
+const repo = 'jinampanc-pixel/SEIKO-System-V2';
 const git = (...args) => {
   const result = spawnSync('git', args, { encoding: 'utf8' });
   if (result.status !== 0) throw new Error('Cannot verify committed release state.');
@@ -27,6 +27,7 @@ for (;;) {
   console.log('Waiting for GitHub CI before migration and deployment…');
   await new Promise(resolve => setTimeout(resolve, 20000));
 }
+if (process.argv.includes("--verify-only")) process.exit(0);
 // The export must succeed before any schema change; a failed migration prevents deployment.
 for (const args of [['scripts/d1-migrations.mjs', '--remote'], ['node_modules/wrangler/bin/wrangler.js', 'deploy']]) {
   const result = spawnSync(process.execPath, args, { stdio: 'inherit', env: process.env });

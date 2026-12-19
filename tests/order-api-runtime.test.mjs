@@ -73,7 +73,7 @@ test('a failed permission lookup is retryable and never cached as missing edit p
 test('order commands enforce versions, business scope, owner deletion, financial protection and tombstones', async () => {
   const sqlite = new DatabaseSync(':memory:');
   try {
-    sqlite.exec(fs.readFileSync('drizzle/0001_erp_foundation.sql', 'utf8'));
+    sqlite.exec(fs.readFileSync('db/drizzle/0001_erp_foundation.sql', 'utf8'));
     const db = { withSession() { return this; }, prepare(sql) {
       const statement = sqlite.prepare(sql); let args = [];
       return { bind(...values) { args = values; return this; }, async run() { return statement.run(...args); }, async first() { return statement.get(...args) || null; }, async all() { return { results: statement.all(...args) }; } };
@@ -231,7 +231,7 @@ test('saved-order snapshots do not sync Sheets or mutate the version, and still 
 test('1,000 orders: bounded pages, targeted reads and permission boundaries retain every record', async t => {
   const sqlite = new DatabaseSync(':memory:');
   try {
-    sqlite.exec(fs.readFileSync('drizzle/0001_erp_foundation.sql', 'utf8'));
+    sqlite.exec(fs.readFileSync('db/drizzle/0001_erp_foundation.sql', 'utf8'));
     const db = { withSession() { return this; }, prepare(sql) {
       const statement = sqlite.prepare(sql); let args = [];
       return { bind(...values) { args = values; return this; }, async first() { return statement.get(...args) || null; }, async all() { return { results: statement.all(...args) }; } };

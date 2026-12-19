@@ -1,4 +1,4 @@
-name: Jinam independent cloud backup
+name: Jinam Cloud Backup
 on:
   schedule:
     - cron: '47 14 * * *'

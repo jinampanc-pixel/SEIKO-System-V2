@@ -1,9 +1,6 @@
 name: Deploy Shopify Preview
 
 on:
-  push:
-    branches:
-      - fix/veyn-milestone-one
   workflow_dispatch:
 
 permissions:
@@ -22,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Checkout preview branch
+      - name: Check out the selected revision
         uses: actions/checkout@v4
 
       - name: Use Node.js 22

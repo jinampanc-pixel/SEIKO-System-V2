@@ -1,12 +1,19 @@
 # SEIKO System V2
 
-Operational web application for SEIKO Uniforms / SEIKO Tailors.
+**SEIKO Uniforms and Tailors** manages orders, garment specifications, production handoffs, labels, deliveries and billing.
 
-## Source of truth
+[Application](https://seiko-system-v2-app.jinampanc.workers.dev/?business=seiko) · [CI checks](https://github.com/jinampanc-pixel/SEIKO-System-V2/actions/workflows/ci.yml) · [Production deployment](https://github.com/jinampanc-pixel/SEIKO-System-V2/actions/workflows/deploy-cloudflare.yml) · [Cloud backup](https://github.com/jinampanc-pixel/SEIKO-System-V2/actions/workflows/business-backup.yml)
 
-The canonical codebase is this GitHub repository on the `main` branch. ChatGPT, Codex, local development, and deployment must all read from and write back to this repository rather than relying on chat history or an old local preview.
+## Project guide
 
-See `AGENTS.md` for the required handoff and synchronization rules.
+| Area | Location |
+| --- | --- |
+| Application and business rules | [App](app/) · [Domain logic](app/lib/) |
+| Production storage | [D1 migrations](migrations/) · [Storage guide](docs/STAGE_2_STORAGE.md) |
+| Releases and maintenance | [Scripts](scripts/) · [Workflows](.github/workflows/) |
+| Verification | [Tests](tests/) |
+| Design and history | [Architecture](docs/architecture/) · [Documentation](docs/) |
+| Development guidelines | [Working agreement](AGENTS.md) |
 
 ## Technology
 
@@ -38,7 +45,7 @@ npm test
 
 Linting enforces TypeScript, React, React Hooks, accessibility and Next.js rules. The test script runs repository contract tests, performs the production build, and then validates rendered HTML routes.
 
-GitHub Actions runs both linting and the full test/build validation automatically for pushes and pull requests targeting `main` using `.github/workflows/ci.yml`.
+Every push to `main` runs the full checks. Pull requests that change only README or Markdown documentation skip the browser suites. The backup information site publishes only when its files or configuration change, or when Git cannot verify the previous revision. Daily encrypted backups run independently.
 
 ## Architecture discipline
 
@@ -63,23 +70,10 @@ The workflow requires these GitHub repository secrets:
 - `CLOUDFLARE_API_TOKEN`
 - `CLOUDFLARE_ACCOUNT_ID`
 
-Once those secrets exist, run the **Deploy SEIKO to Cloudflare** workflow from GitHub Actions. It installs from the lockfile, runs the full test/build suite, and only then invokes Wrangler.
+Once those secrets exist, run the **Deploy SEIKO to Cloudflare** workflow from GitHub Actions. It verifies that the exact commit passed CI on main, installs locked dependencies and builds once. It checks main again before the D1 export, migrations and Worker deployment. Wait for deployment to finish before updating main.
 
 Do not commit Cloudflare credentials or local `.env` values.
 
 ## ChatGPT Sites project
 
 The repository also carries `.openai/hosting.json` for the linked ChatGPT Sites project. That project metadata is separate from the Cloudflare Worker production deployment and should not be treated as a replacement for GitHub `main` as the source of truth.
-
-## Important files
-
-- `app/` — application UI and behavior
-- `app/app-enhancements.tsx` — deliberate registry of compatibility UI adapters
-- `app/lib/dom-enhancement.ts` — shared DOM enhancement lifecycle/scheduler
-- `worker/` — Cloudflare Worker entry
-- `vite.config.ts` — Vinext/Vite and local Cloudflare integration
-- `wrangler.jsonc` — Cloudflare Worker deployment configuration
-- `package.json` / `package-lock.json` — pinned application and toolchain dependencies
-- `AGENTS.md` — cross-model development and handoff rules
-- `.github/workflows/ci.yml` — automatic lint/build/test validation
-- `.github/workflows/deploy-cloudflare.yml` — manual production deployment

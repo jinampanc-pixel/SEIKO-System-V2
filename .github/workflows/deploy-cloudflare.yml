@@ -13,6 +13,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: production
@@ -26,22 +27,15 @@ jobs:
           node-version: '22.13.0'
           cache: npm
 
-      - name: Install dependencies
+      - name: Verify this exact commit passed CI on main
+        run: node scripts/production-release.mjs --verify-only
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Install locked dependencies
         run: npm ci
 
-      - name: Lint
-        run: npm run lint
-
-      - name: Test and build
-        run: npm test
-
-      - name: Install smoke browser
-        run: npx playwright install chromium
-
-      - name: Navigation and payment smoke
-        run: npm run test:smoke
-
-      - name: Verify main CI, export D1, apply migrations and deploy
+      - name: Build once, recheck main, back up D1, migrate and deploy
         run: npm run deploy:cloudflare
         env:
           GITHUB_TOKEN: ${{ github.token }}
