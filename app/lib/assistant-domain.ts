@@ -101,7 +101,7 @@ export function assistantOrderReview(order: SeikoOrder) {
     order: order.details,
     personFields: order.fields.map(f => f.name),
     garments: order.products.map(p => ({ name: p.name, recipientConditions: p.recipientWhen ? condition(p.recipientWhen) : undefined, quantityMode: p.quantityMode.replaceAll("_", " "), defaultQuantity: p.defaultQuantity, ...(p.quantityMode === "by_group" ? { outsideGroupsQuantity: p.defaultQuantity } : {}), quantityRules: p.quantityGroupRules.map(r => ({ ...condition(r), quantity: r.quantity })), specifications: p.specifications.map(s => ({ name: s.name, value: s.defaultValue, assignment: s.mode.replaceAll("_", " "), rules: s.groupRules.map(r => ({ ...condition(r), value: r.value })) })), measurements: order.measurements.filter(m => m.appliesTo.includes(p.id)).map(m => ({ name: m.name, type: m.type, required: m.requiredMode, entryLocation: m.entryPlacement === "more_options" ? "More Options" : "Main Measurements" })) })),
-    pricing: (order.commerce?.rules || []).map(r => ({ description: r.name, chargeBy: r.mode, rate: r.rate, taxRate: r.taxRate, ...condition(r), contents: r.contents.map(c => ({ garment: order.products.find(p => p.id === c.productId)?.name || "Unknown garment", quantity: c.quantity })) })),
+    pricing: (order.commerce?.rules || []).map(r => ({ description: r.name, chargeBy: r.mode, ...(r.rateTable?{rateTable:r.rateTable,defaultRate:r.rateTable.useDefault?r.rate:undefined}:{rate:r.rate}), taxRate: r.taxRate, ...condition(r), contents: r.contents.map(c => ({ garment: order.products.find(p => p.id === c.productId)?.name || "Unknown garment", quantity: c.quantity })) })),
     personCount: order.records.length,
   };
 }

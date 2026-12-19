@@ -349,3 +349,74 @@ test('class-grouped invoice rows preserve roster quantities and rate totals',()=
  assert.equal(brief.invoiceLinesMatch(priced,[...grouped.slice(0,2),line('8',13,360)]),false);
 });
 test('saved historical person settings do not block current-roster invoice review or issuance',async()=>{const r=runtime();try{r.o.commerce.people['historical-sheet-row']={state:'active',reason:'',rateOverrides:{school:999999}};r.save(r.o);const snapshot=JSON.stringify(r.o.commerce.people);const review=await r.call({operation:'review'});assert.equal(review.status,200,JSON.stringify(review));assert.equal(review.quote.total,1950,'only present student rows contribute charges');const result=await r.call({operation:'apply',token:review.token,reason:'Current student roster'});assert.equal(result.status,200,JSON.stringify(result));assert.equal(r.sqlite.prepare('SELECT count(*) n FROM seiko_billing_documents').get().n,1);const stored=JSON.parse(r.sqlite.prepare('SELECT document_json FROM erp_orders WHERE id=?').get(r.o.orderId).document_json);assert.equal(JSON.stringify(stored.commerce.people),snapshot,'billing preserves historical settings');}finally{r.sqlite.close();}});
+
+function variableOrder(){
+ const o=order();o.records=o.records.slice(0,2);o.commerce.quantityBasis='ordered';
+ o.commerce.rules=[{...o.commerce.rules[0],name:'Uniform',fieldId:'',match:'',rate:0,rateTable:{fields:['class'],rows:[{matches:['1-4'],rate:320},{matches:['5–8'],rate:360}],useDefault:false}}];
+ return o;
+}
+test('one package prices class groups separately and keeps billing keys stable',()=>{
+ const o=variableOrder(),rule=o.commerce.rules[0];
+ assert.equal(commerce.validateCommerce(o),'');
+ const q=commerce.pricingQuote(o);assert.equal(q.total,680);assert.equal(q.units.length,2);
+ assert.equal(commerce.pricingInvoiceLines(q.units).length,2);
+ rule.rateTable.rows.reverse();
+ assert.equal(commerce.pricingDelta(commerce.pricingQuote(o).units,q.units).length,0);
+ rule.rateTable.rows[0].rate=380;const delta=commerce.pricingDelta(commerce.pricingQuote(o).units,q.units);
+ assert.equal(delta.length,1);assert.equal(delta[0].amount,20);
+ assert.equal(commerce.redactCommercialPrices(o).commerce.rules[0].rateTable,undefined);
+});
+test('variable garment prices resolve colour defaults and overrides, custom fields, confirmed sizes and measurements',()=>{
+ const o=variableOrder(),r=o.commerce.rules[0];
+ o.products[0].specifications=[{id:'colour',name:'Colour',role:'detail',mode:'same_for_all',defaultValue:'Blue',groupRules:[]}];
+ o.fields.push({id:'gender',name:'Gender',type:'text',options:[]});
+ o.records[1].values['field:gender']='Female';o.records[1].values['spec:colour:override']='Red';
+ o.commerce.people.a={state:'active',readySize:'M'};o.commerce.people.b={state:'active',readySize:'XL'};
+ r.mode='product';r.contents=[{productId:'shirt',quantity:1}];
+ r.rateTable={fields:['_size','spec:colour','gender','measurement:chest:product:shirt'],rows:[
+ {matches:['S, M','Blue',null,'28-30'],rate:320},{matches:['L,XL','Red','Female','32'],rate:360}],useDefault:true};
+ r.rate=410;
+ assert.equal(commerce.validateCommerce(o),'');
+ assert.equal(commerce.pricingQuote(o).total,1360);
+ delete o.records[1].values['field:gender'];assert.equal(commerce.pricingQuote(o).total,640);
+ assert.ok(commerce.pricingQuote(o).excluded.some(x=>x.reason.includes('Pricing conditions pending')));
+ o.records[1].values['field:gender']='Male';assert.equal(commerce.pricingQuote(o).total,1460);
+ r.rateTable.useDefault=false;assert.equal(commerce.pricingQuote(o).total,640);
+ o.commerce.people.b.rateOverrides={lower:250};assert.equal(commerce.pricingQuote(o).total,1140);
+});
+test('reject overlapping variable rows, removed fields, incomplete values and unapproved zeros',()=>{
+ const o=variableOrder(),r=o.commerce.rules[0],t=r.rateTable;
+ t.rows[1].matches=['4,5'];assert.match(commerce.validateCommerce(o),/overlap/);
+ assert.ok(commerce.pricingRuleIssues(o).lower.length);
+ assert.equal(commerce.pricingQuote(o).units.length,1);
+ t.rows[1].matches=['5'];t.fields=['deleted'];assert.match(commerce.validateCommerce(o),/fields/);
+ t.fields=['class'];t.rows[1].rate=null;assert.match(commerce.validateCommerce(o),/valid rate/);
+ t.rows[1].rate=0;assert.match(commerce.validateCommerce(o),/zero rate/);
+ r.zeroPriceReason='Sponsored';assert.equal(commerce.validateCommerce(o),'');
+ t.fields.push('_size');t.rows[0].matches.push(null);t.rows[1].matches=['4','S'];assert.match(commerce.validateCommerce(o),/overlap/);
+});
+test('billing applies the correct pricing rows and prevents duplicate charges',async()=>{
+ const r=runtime();try{
+ const o=variableOrder();r.save(o);
+ const review=await r.call({operation:'review'});assert.equal(review.quote.total,680);
+ const issued=await r.call({operation:'apply',token:review.token,reason:'Reviewed class rates'});
+ assert.equal(issued.status,200,JSON.stringify(issued));
+ const again=await r.call({operation:'review'});assert.equal(again.delta.length,0);
+ o.commerce.rules[0].rateTable.rows.pop();
+ const current=JSON.parse(r.sqlite.prepare('SELECT document_json FROM erp_orders').get().document_json);
+ current.commerce.rules=o.commerce.rules;r.save(current);
+ const incomplete=await r.call({operation:'review'});
+ assert.ok(incomplete.quote.unpriced.length);
+ assert.notEqual((await r.call({operation:'apply',token:incomplete.token,reason:'Incomplete pricing'})).status,200);
+ assert.equal(r.sqlite.prepare('SELECT COUNT(*) n FROM seiko_billing_documents').get().n,1);
+ }finally{r.sqlite.close();}
+});
+
+test('switching a class price to variable moves its existing restriction into the first row',()=>{
+ const o=order();o.records=o.records.slice(0,2);o.commerce.quantityBasis='ordered';o.commerce.rules=o.commerce.rules.slice(0,1);
+ const r=o.commerce.rules[0];const before=commerce.pricingQuote(o);
+ Object.assign(r,commerce.startVariablePricing(r));
+ assert.equal(r.fieldId,'');assert.equal(r.rateTable.fields[0],'class');assert.equal(r.rateTable.rows[0].matches[0],'BV,1-4');
+ assert.equal(commerce.pricingQuote(o).total,before.total);
+ r.rateTable.rows.push({matches:['5-8'],rate:360});assert.equal(commerce.pricingQuote(o).total,before.total+360);
+});

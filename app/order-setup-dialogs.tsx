@@ -15,7 +15,7 @@ export function OrderSetupDialogs({order,onChange,busy,children}:{order:SeikoOrd
  const rules=order.commerce?.rules||[];
  const sections=[
   {name:"Client Details",description:[details.clientName,details.contactNumber,details.deliveryDate].filter(Boolean).join(" · ")||"Name, phone and delivery",ready:Boolean(details.clientName.trim()&&details.contactNumber?.trim()&&(!details.attnRequired||details.contactPerson.trim()))},
-  {name:"Person Details",description:order.fields.length?order.fields.length+" · "+order.fields.map(f=>f.name||"Unnamed field").join(", "):"Add fields for garment entries",ready:order.fields.length>0&&order.fields.every(f=>f.name.trim())},
+  {name:"Entry Fields",description:order.fields.length?order.fields.length+" · "+order.fields.map(f=>f.name||"Unnamed field").join(", "):"Add fields for garment entries",ready:order.fields.length>0&&order.fields.every(f=>f.name.trim())},
   {name:"Product Details",description:named.length?named.length+" · "+named.map(p=>p.name).join(", "):"Products, quantities and measurements",ready:named.length>0&&named.length===order.products.length},
   ...(can("financials.view")?[{name:"Pricing",description:rules.length?rules.length+" pricing "+(rules.length===1?"rule":"rules"):"Set rates and conditions",ready:rules.length>0&&!Object.values(pricingRuleIssues(order)).some(list=>list.length)}]:[])
  ];

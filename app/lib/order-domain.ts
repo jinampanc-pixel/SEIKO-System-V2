@@ -278,3 +278,40 @@ export function nextPersonReference(ids:string[],highWater=0){
  while(used.has('P-'+String(next).padStart(3,'0')))next++;
  return 'P-'+String(next).padStart(3,'0');
 }
+
+// A null match means Any. An empty string is a draft that still needs values.
+export type RateRow={matches:(string|null)[];rate:number|null};
+export type RateTable={fields:string[];rows:RateRow[];useDefault:boolean};
+export function pricingFields(order:SeikoOrder):OrderField[]{
+ const fields=ruleSourceFields(order);
+ for(const product of order.products)for(const spec of product.specifications){
+  if(spec.role==="asset"||spec.mode==="per_person")continue;
+  fields.push({id:"spec:"+spec.id,name:product.name+" / "+spec.name,type:"text",required:false,options:[spec.defaultValue,...(spec.groupRules||[]).map(r=>r.value)].filter(Boolean)});
+ }
+ return [...fields,{id:"_size",name:"Confirmed Size",type:"text",required:false,options:[]},{id:"_batch",name:"Entry Group",type:"text",required:false,options:[]}];
+}
+export function pricingFieldValue(order:SeikoOrder,record:OrderRecord,id:string){
+ if(id==="_size")return order.commerce?.people[record.recordId]?.readySize?.trim()||"";
+ if(id==="_batch")return order.commerce?.people[record.recordId]?.batch?.trim()||"";
+ if(id.startsWith("spec:")){
+  for(const product of order.products){
+   const spec=product.specifications.find(s=>"spec:"+s.id===id);
+   if(spec)return specificationForRecord(spec,record).trim();
+  }
+  return "";
+ }
+ return conditionValue(record,id);
+}
+export function resolveEntryRate(order:SeikoOrder,record:OrderRecord,rule:OrderCommerce["rules"][number]):number|undefined{
+ const override=order.commerce?.people[record.recordId]?.rateOverrides?.[rule.id];
+ const table=rule.rateTable;
+ if(override!==undefined||!table)return override??rule.rate;
+ const values=table.fields.map(id=>pricingFieldValue(order,record,id));
+ let selected:number|undefined;
+ for(const row of table.rows){
+  if(row.matches.some((match,i)=>match!==null&&values[i]&&!groupRuleMatches(match,values[i])))continue;
+  if(row.matches.some((match,i)=>match!==null&&!values[i])||selected!==undefined||row.rate===null)return undefined;
+  selected=row.rate;
+ }
+ return selected??(table.useDefault?rule.rate:undefined);
+}

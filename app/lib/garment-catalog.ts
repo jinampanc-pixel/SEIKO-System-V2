@@ -38,7 +38,7 @@ export function catalogFromOrders(orders:SeikoOrder[],legacy:ProductLibraryRecor
       add({id,kind:'garment',familyId,familyName,name:[garment.name,...garment.specifications.filter(s=>s.value).map(s=>s.value)].join(' · '),category:'',garment,components:[],prices:[],images:[],archived:false,sourceOrderIds:[order.orderId],version:0,updatedAt:order.updatedAt});
     }
     for(const rule of commerceOf(order).rules){
-      if(!rule.contents.length||rule.contents.some(c=>!ids.has(c.productId)||(c.alternatives||[]).some(id=>!ids.has(id))))continue;
+      if(rule.rateTable||!rule.contents.length||rule.contents.some(c=>!ids.has(c.productId)||(c.alternatives||[]).some(id=>!ids.has(id))))continue;
       const components=rule.contents.map(c=>({garmentId:ids.get(c.productId)!,quantity:c.quantity,alternatives:(c.alternatives||[]).map(id=>ids.get(id)!)}));
       const price:CatalogPrice={label:rule.name||'Standard',rate:rule.rate,basis:rule.mode==='package'?(rule.packageCharge==='set'?'set':'person'):rule.mode,taxRate:rule.taxRate,hsnSac:rule.hsnSac};
       const conditions=rule.conditions?.length?rule.conditions:rule.fieldId?[{fieldId:rule.fieldId,match:rule.match}]:[];

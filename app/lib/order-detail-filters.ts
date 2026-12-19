@@ -1,4 +1,4 @@
-import { predicateState, quantityForRecord, specificationForRecord, type SeikoOrder } from './order-domain';
+import { resolveEntryRate, predicateState, quantityForRecord, specificationForRecord, type SeikoOrder } from './order-domain';
 
 export type DetailFilter = { id:string; field:string; operator:'is'|'contains'|'gte'|'lte'; value:string };
 export type FilterField = { key:string; label:string; values:string[]; numeric?:boolean };
@@ -12,7 +12,7 @@ export function detailFilterFields(orders:SeikoOrder[],money=false):FilterField[
   for(const f of o.fields)add(key('person',f.name),'Person · '+f.name,[...(f.options||[]),...o.records.map(r=>r.values['field:'+f.id]??'')]);
   for(const m of o.measurements)add(key('measurement',m.name),'Measurement · '+m.name,o.records.flatMap(r=>m.appliesTo.map(id=>r.values[m.shared?'measurement:'+m.id+':shared':'measurement:'+m.id+':product:'+id]??'')));
   for(const p of o.products)for(const s of p.specifications.filter(s=>s.role!=='asset'))add(key('spec',s.name),'Specification · '+s.name,[s.defaultValue,...o.records.map(r=>specificationForRecord(s,r))]);
-  if(money&&o.commerce?.rules.length){add('price:name','Pricing · Rule',o.commerce?.rules.map(r=>r.name)||[]);add('price:rate','Pricing · Rate',o.commerce?.rules.map(r=>r.rate)||[],true);add('price:basis','Pricing · Basis',o.commerce.rules.map(r=>r.mode==='fixed'?'Fixed':r.mode==='product'?'Per Garment':r.packageCharge==='set'?'Per Set':'Per Person'));}
+  if(money&&o.commerce?.rules.length){add('price:name','Pricing · Rule',o.commerce?.rules.map(r=>r.name)||[]);add('price:rate','Pricing · Rate',o.commerce?.rules.flatMap(r=>r.rateTable?[...r.rateTable.rows.flatMap(row=>row.rate===null?[]:[row.rate]),...(r.rateTable.useDefault?[r.rate]:[])]:[r.rate])||[],true);add('price:basis','Pricing · Basis',o.commerce.rules.map(r=>r.mode==='fixed'?'Fixed':r.mode==='product'?'Per Garment':r.packageCharge==='set'?'Per Set':'Per Person'));}
  }
  return [...fields.values()];
 }
@@ -31,7 +31,7 @@ export function matchingOrderDetails(order:SeikoOrder,filters:DetailFilter[],inc
    const quantity=quantityForRecord(p,r,r.recordId==='order');if(quantity<=0)continue;
    if(!everyField(garment,f=>f.field==='product'?compare(p.name,f):f.field==='quantity'?compare(quantity,f):f.field.startsWith('spec:')?p.specifications.some(s=>key('spec',s.name)===f.field&&compare(specificationForRecord(s,r),f)):order.measurements.some(m=>m.appliesTo.includes(p.id)&&key('measurement',m.name)===f.field&&compare(r.values[m.shared?'measurement:'+m.id+':shared':'measurement:'+m.id+':product:'+p.id],f))))continue;
    // All pricing criteria must refer to one applicable rule covering this garment.
-   if(prices.length&&!order.commerce?.rules.some(rule=>predicateState(rule,r,rule.fieldId)==='match'&&(rule.mode==='fixed'||rule.contents.some(c=>[c.productId,...c.alternatives||[]].includes(p.id)))&&everyField(prices,f=>compare(f.field==='price:name'?rule.name:f.field==='price:rate'?(order.commerce?.people[r.recordId]?.rateOverrides?.[rule.id]??rule.rate):rule.mode==='fixed'?'Fixed':rule.mode==='product'?'Per Garment':rule.packageCharge==='set'?'Per Set':'Per Person',f))))continue;
+   if(prices.length&&!order.commerce?.rules.some(rule=>predicateState(rule,r,rule.fieldId)==='match'&&(rule.mode==='fixed'||rule.contents.some(c=>[c.productId,...c.alternatives||[]].includes(p.id)))&&everyField(prices,f=>compare(f.field==='price:name'?rule.name:f.field==='price:rate'?(resolveEntryRate(order,r,rule)??""):rule.mode==='fixed'?'Fixed':rule.mode==='product'?'Per Garment':rule.packageCharge==='set'?'Per Set':'Per Person',f))))continue;
    rows.push({recordId:r.recordId,productId:p.id,product:p.name,quantity,measurements:order.measurements.filter(m=>m.appliesTo.includes(p.id)).map(m=>{const value=r.values[m.shared?'measurement:'+m.id+':shared':'measurement:'+m.id+':product:'+p.id];return value!==undefined&&String(value).trim()?m.name+': '+value:'';}).filter(Boolean).join(' / '),specifications:p.specifications.filter(s=>s.role!=='asset').map(s=>{const v=specificationForRecord(s,r);return v?s.name+': '+v:'';}).filter(Boolean).join(' / ')});
   }
  }

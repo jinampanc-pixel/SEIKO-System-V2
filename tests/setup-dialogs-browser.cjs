@@ -20,7 +20,7 @@ module.exports=async ({page})=>{
   assert.ok(await create.isVisible());
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   await page.screenshot({path:'work/setup-summary-'+width+'.png'});
-  for(const [step,name] of ['Client Details','Person Details','Product Details','Pricing'].entries()){
+  for(const [step,name] of ['Client Details','Entry Fields','Product Details','Pricing'].entries()){
    await open(page,name);
    await page.waitForFunction(()=>document.activeElement?.closest('dialog.setupFormDialog'));
    const box=await dialog.boundingBox();

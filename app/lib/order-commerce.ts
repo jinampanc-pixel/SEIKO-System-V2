@@ -1,11 +1,22 @@
-import { recordInOrderGroup, validOrderGroup, quantityForRecord } from './order-domain';
+import { pricingFields,pricingFieldValue,resolveEntryRate,type RateTable,recordInOrderGroup, validOrderGroup, quantityForRecord } from './order-domain';
 import { packingQuantities } from "./packing-label-model";
-import { conditionValue, groupRuleValues, ruleConditions, ruleSourceFields, predicateErrors, predicatesOverlap, orderRuleErrors, predicateState, specificationForRecord, recordRuleIssues, measurementRequired, type RulePredicate, workspaceColumns, type OrderRecord, type SeikoOrder } from "./order-domain";
+import { groupRuleValues, ruleConditions, predicateErrors, predicatesOverlap, orderRuleErrors, predicateState, specificationForRecord, recordRuleIssues, measurementRequired, type RulePredicate, workspaceColumns, type OrderRecord, type SeikoOrder } from "./order-domain";
 
-export type PriceRule = RulePredicate & { id:string; name:string; mode:"package"|"product"|"fixed"; packageCharge?:"person"|"set"; fixedCoverage?:{productId:string;quantity:number}[]; zeroPriceReason?:string; rate:number; taxRate:number; hsnSac:string; fieldId:string; match:string; contents:{productId:string;quantity:number;alternatives?:string[]}[] };
+export type PriceRule = RulePredicate & { rateTable?:RateTable; id:string; name:string; mode:"package"|"product"|"fixed"; packageCharge?:"person"|"set"; fixedCoverage?:{productId:string;quantity:number}[]; zeroPriceReason?:string; rate:number; taxRate:number; hsnSac:string; fieldId:string; match:string; contents:{productId:string;quantity:number;alternatives?:string[]}[] };
+// Move an existing AND filter into the first rate row without changing its coverage.
+// A disjunction cannot be represented by a single row, so keep it as an outer filter.
+export function startVariablePricing(rule:PriceRule):Partial<PriceRule>{
+ const conditions=ruleConditions(rule,rule.fieldId);
+ const fields=conditions.map(c=>c.fieldId.replace(/^field:/,""));
+ const transfer=fields.length>0&&(rule.conditionMode!=="any"||fields.length===1)&&new Set(fields).size===fields.length;
+ return {
+  ...(transfer?{fieldId:"",match:"",conditions:undefined,conditionMode:undefined}:{}),
+  rateTable:{fields:transfer?fields:[],rows:[{matches:transfer?conditions.map(c=>c.match):[],rate:rule.rate|| (rule.zeroPriceReason?0:null)}],useDefault:false}
+ };
+}
 export function changePriceBasis(rule:PriceRule,basis:"package"|"set"|"product"|"fixed"):PriceRule {
  const mode=basis==="set"?"package":basis;
- return {...rule,mode,fixedCoverage:mode==="fixed"?rule.fixedCoverage:undefined,packageCharge:mode==="package"?(basis==="set"?"set":"person"):undefined,contents:mode===rule.mode?rule.contents:mode==="product"?rule.contents.slice(0,1).map(x=>({...x,alternatives:undefined})):mode==="fixed"?[]:rule.contents,...(mode==="fixed"?{fieldId:"",match:"",conditions:undefined,conditionMode:undefined}:{})};
+ return {...rule,mode,rateTable:mode==="fixed"?undefined:rule.rateTable,fixedCoverage:mode==="fixed"?rule.fixedCoverage:undefined,packageCharge:mode==="package"?(basis==="set"?"set":"person"):undefined,contents:mode===rule.mode?rule.contents:mode==="product"?rule.contents.slice(0,1).map(x=>({...x,alternatives:undefined})):mode==="fixed"?[]:rule.contents,...(mode==="fixed"?{fieldId:"",match:"",conditions:undefined,conditionMode:undefined}:{})};
 }
 /** A garment can belong to only one component of a package. */
 export function selectPriceProduct(rule:PriceRule, productId:string, selected:boolean):PriceRule["contents"] {
@@ -24,7 +35,7 @@ export function setPriceAlternative(rule:PriceRule, primaryId:string, alternativ
 }
 export function pricingValueOptions(order:SeikoOrder):Record<string,string[]> {
  const result:Record<string,string[]>={};const add=(field:string,values:string[])=>{const key=field.replace(/^field:/,""),all=[...(result[key]||[]),...values].map(value=>String(value).trim()).filter(Boolean);const unique=new Map<string,string>();for(const value of all)if(!unique.has(value.toLocaleLowerCase()))unique.set(value.toLocaleLowerCase(),value);result[key]=[...unique.values()];};
- for(const field of ruleSourceFields(order))add(field.id,[...(field.options||[]),...order.records.map(record=>conditionValue(record,field.id))]);
+ for(const field of pricingFields(order))add(field.id,[...(field.options||[]),...order.records.map(record=>pricingFieldValue(order,record,field.id))]);
  const addRule=(rule:Parameters<typeof ruleConditions>[0],field?:string)=>{for(const condition of ruleConditions(rule,field))add(condition.fieldId,groupRuleValues(condition.match));};
  for(const product of order.products){if(product.recipientWhen)addRule(product.recipientWhen);for(const rule of product.quantityMode==="by_group"?product.quantityGroupRules||[]:[])addRule(rule,product.quantityGroupFieldId);for(const spec of product.specifications)for(const rule of spec.mode==="by_group"?spec.groupRules||[]:[])addRule(rule,spec.groupFieldId);}
  for(const measurement of order.measurements)if(measurement.requiredWhen)addRule(measurement.requiredWhen);
@@ -33,9 +44,10 @@ export function pricingValueOptions(order:SeikoOrder):Record<string,string[]> {
 export function pricingRuleIssues(order:SeikoOrder):Record<string,string[]> {
  const rules=commerceOf(order).rules,issues:Record<string,string[]>={};const add=(id:string,message:string)=>{(issues[id]||=[]).push(message);};
  for(const r of rules){
+  const problem=rateTableError(order,r);if(problem)add(r.id,problem);
   if(!r.name.trim())add(r.id,"Enter a price description.");
   if(!Number.isFinite(r.rate)||r.rate<0||r.rate>1e9||cents(r.rate)!==r.rate)add(r.id,"Enter a valid rate with up to two decimal places.");
-  if(commerceOf(order).quantityBasis==="ordered"&&r.rate===0&&!r.zeroPriceReason?.trim())add(r.id,"Record why this price is approved at zero.");
+  if(commerceOf(order).quantityBasis==="ordered"&&(!r.rateTable||r.rateTable.useDefault)&&r.rate===0&&!r.zeroPriceReason?.trim())add(r.id,"Record why this price is approved at zero.");
   if(!Number.isFinite(r.taxRate)||r.taxRate<0||r.taxRate>100)add(r.id,"GST must be between 0 and 100%.");
   if(r.mode!=="fixed"&&!r.contents.length)add(r.id,"Select the garments to price.");
   if(r.contents.some(x=>!Number.isInteger(x.quantity)||x.quantity<=0))add(r.id,"Garment quantities must be positive whole numbers.");
@@ -55,7 +67,7 @@ export const emptyCommerce = ():OrderCommerce => ({rules:[],people:{},deliveries
 export const commerceOf = (order:SeikoOrder):OrderCommerce => ({...emptyCommerce(),...order.commerce});
 export function redactCommercialPrices(order:SeikoOrder):SeikoOrder{
  if(!order.commerce)return order;const c=commerceOf(order);
- return {...order,commerce:{...c,rules:c.rules.map(r=>({...r,rate:0,taxRate:0,hsnSac:"",zeroPriceReason:undefined})),people:Object.fromEntries(Object.entries(c.people).map(([id,p])=>{const visible={...p};delete visible.rateOverrides;delete visible.zeroPriceReason;return [id,visible];})),issues:c.issues.map(i=>({...i,extraCharge:0,taxRate:0,hsnSac:""}))}};
+ return {...order,commerce:{...c,rules:c.rules.map(r=>({...r,rateTable:undefined,rate:0,taxRate:0,hsnSac:"",zeroPriceReason:undefined})),people:Object.fromEntries(Object.entries(c.people).map(([id,p])=>{const visible={...p};delete visible.rateOverrides;delete visible.zeroPriceReason;return [id,visible];})),issues:c.issues.map(i=>({...i,extraCharge:0,taxRate:0,hsnSac:""}))}};
 }
 export const cents = (n:number) => Math.round((n+Number.EPSILON)*100)/100;
 const present = (v:unknown) => v!==undefined&&v!==null&&String(v).trim()!==""&&String(v).trim()!=="0";
@@ -170,7 +182,8 @@ export function pricingQuote(order:SeikoOrder,basis:"eligible"|"delivered"="elig
         else if(rule.mode==="fixed"&&order.status!=="Completed")quantity=0;
       }
       if(quantity<=0){excluded.push({recordId:record.recordId,ruleId:rule.id,reason:basis==="delivered"?"Delivery pending":"No items ordered"});continue;}
-      const rate=c.people[record.recordId]?.rateOverrides?.[rule.id]??rule.rate;
+      const rate=resolveEntryRate(order,record,rule);
+      if(rate===undefined){excluded.push({recordId:record.recordId,ruleId:rule.id,reason:"Pricing conditions pending: missing or ambiguous variable rate."});continue;}
       const zeroPriceReason=c.people[record.recordId]?.rateOverrides?.[rule.id]!==undefined?c.people[record.recordId]?.zeroPriceReason:rule.zeroPriceReason;
       if(rate===0&&c.quantityBasis==="ordered"&&!zeroPriceReason?.trim()){excluded.push({recordId:record.recordId,ruleId:rule.id,reason:"Zero price requires recorded approval"});continue;}
       units.push({...(rate===0&&zeroPriceReason?{zeroPriceReason:zeroPriceReason.trim()}:{}),key:`${rule.id}:${record.recordId}:tax${rule.taxRate||0}`,ruleId:rule.id,recordId:record.recordId,unit:rule.mode==="package"?(rule.packageCharge==="set"?"set":"student"):rule.mode==="fixed"?"order":"pc",personName:personName(order,record.recordId),description:rule.name+(rule.mode==="package"?" ("+rule.contents.map(x=>`${variablePerson?"":x.quantity+" "}${[x.productId,...(x.alternatives||[])].map(id=>order.products.find(p=>p.id===id)?.name||"item").join("/")}`).join(" + ")+(variablePerson?"; Per Person":"")+")":""),quantity,rate,amount:cents(quantity*rate),taxRate:rule.taxRate||0,hsnSac:rule.hsnSac||""});
@@ -229,6 +242,7 @@ export function validateCommerce(order:SeikoOrder, previous?:SeikoOrder):string 
   if(c.rules.length>100||c.deliveries.length>10000||c.issues.length>3000)return "Commercial record limit reached.";
   if(new Set(c.rules.map(r=>r.id)).size!==c.rules.length||c.rules.some(r=>!r.id||!r.name?.trim()||!["package","product","fixed"].includes(r.mode)||!Number.isFinite(r.rate)||r.rate<0||r.rate>1e9||cents(r.rate)!==r.rate||!Number.isFinite(r.taxRate)||r.taxRate<0||r.taxRate>100||!Array.isArray(r.contents)||(r.mode!=="fixed"&&!r.contents.length)||new Set(r.contents.flatMap(x=>[x.productId,...(x.alternatives||[])])).size!==r.contents.flatMap(x=>[x.productId,...(x.alternatives||[])]).length||(r.packageCharge!==undefined&&(!["person","set"].includes(r.packageCharge)||r.mode!=="package"))||r.mode==="product"&&r.contents.length!==1||r.contents.some(x=>![x.productId,...(x.alternatives||[])].every(id=>order.products.some(p=>p.id===id))||!Number.isInteger(x.quantity)||x.quantity<=0)||(!r.conditions?.length&&r.fieldId&&(!order.fields.some(f=>f.id===r.fieldId)||!r.match?.trim()))))return "Complete every price rule, product, group and rate.";
   if(c.rules.some(r=>r.zeroPriceReason!==undefined&&(typeof r.zeroPriceReason!=="string"||r.zeroPriceReason.length>2000)))return "Use a zero-price approval reason up to 2,000 characters.";
+  for(const rule of c.rules){const error=rateTableError(order,rule);if(error)return error;}
   for(const r of c.rules)if(r.fixedCoverage!==undefined){
     if(r.mode!=="fixed"||!Array.isArray(r.fixedCoverage)||r.fixedCoverage.length>order.products.length||new Set(r.fixedCoverage.map(p=>p.productId)).size!==r.fixedCoverage.length||r.fixedCoverage.some(p=>!order.products.some(product=>product.id===p.productId)||!Number.isFinite(p.quantity)||p.quantity<=0||p.quantity>1e9))return "Use valid fixed-price garment quantities.";
     if(JSON.stringify(r.fixedCoverage)!==JSON.stringify(previous?.commerce?.rules.find(old=>old.id===r.id)?.fixedCoverage)){const current=new Map(fixedPriceCoverage(order).map(p=>[p.productId,p.quantity]));if(r.fixedCoverage.some(p=>current.get(p.productId)!==p.quantity))return "Approve fixed-price coverage from the current assigned garment quantities.";}
@@ -369,4 +383,22 @@ export { recordInOrderGroup, validOrderGroup, orderGroupOptions } from './order-
 export function selectedPeopleQuote(quote:ReturnType<typeof pricingQuote>,recordIds?:readonly string[]){
  if(!recordIds?.length)return quote;const ids=new Set(recordIds),units=quote.units.filter(u=>ids.has(u.recordId));
  return {...quote,units,excluded:quote.excluded.filter(u=>ids.has(u.recordId)),notOrdered:quote.notOrdered.filter(u=>ids.has(u.recordId)),unpriced:quote.unpriced.filter(u=>ids.has(u.recordId)),total:cents(units.reduce((n,u)=>n+u.amount,0)),billablePeople:new Set(units.map(u=>u.recordId)).size};
+}
+function rateTableError(order:SeikoOrder,rule:PriceRule){
+ const t=rule.rateTable;
+ if(t===undefined)return;
+ if(!t||!Array.isArray(t.fields)||!Array.isArray(t.rows)||typeof t.useDefault!=="boolean"||!t.fields.length||!t.rows.length||t.rows.length>100)return "Choose pricing fields and add 1–100 rates.";
+ if(rule.mode==="fixed"||rule.contents.some(c=>order.products.some(p=>p.id===c.productId&&p.quantityMode==="order_total")))return "Variable rates require individual garment entries.";
+ const fields=new Set(pricingFields(order).map(f=>f.id));
+ if(new Set(t.fields).size!==t.fields.length||t.fields.some(id=>!fields.has(id)))return "Choose distinct pricing fields available on this order.";
+ const domains:(Set<string>|null)[][]=[];
+ for(const [i,row] of t.rows.entries()){
+  if(!row||typeof row.rate!=="number"||!Number.isFinite(row.rate)||row.rate<0||row.rate>1e9||cents(row.rate)!==row.rate)return "Enter a valid rate for row "+(i+1)+".";
+  if(!Array.isArray(row.matches)||row.matches.length!==t.fields.length||row.matches.every(m=>m===null)||row.matches.some(m=>m!==null&&(typeof m!=="string"||m.length>2000||!groupRuleValues(m).length)))return "Select values for row "+(i+1)+". Use Any for fields that do not affect it.";
+  const values=row.matches.map(m=>m===null?null:new Set(groupRuleValues(m).map(v=>v.toLocaleLowerCase())));
+  const conflict=domains.findIndex(other=>values.every((v,j)=>!v||!other[j]||Array.from(v).some(x=>other[j]?.has(x))));
+  if(conflict>=0)return "Rate rows "+(conflict+1)+" and "+(i+1)+" overlap. Choose distinct values.";
+  domains.push(values);
+ }
+ if(order.commerce?.quantityBasis==="ordered"&&t.rows.some(r=>r.rate===0)&&!rule.zeroPriceReason?.trim())return "Record why a zero rate is approved.";
 }

@@ -1,0 +1,17 @@
+.variablePrices{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-block:16px;padding-block:14px;border-block:1px solid #d9ddd7}
+.priceDimensions,.priceDimensions>div,.rateLine,.rateTableActions,.rateMatch>div{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.priceDimensions>div,.priceDimensions>select{max-width:100%;min-width:0}
+.priceDimensions>div>select{min-width:0;flex:1;width:auto}
+.rateLine{align-items:flex-start;background:#f7f8f5;padding:12px;border-radius:10px}
+.rateLine>.rateMatch{min-width:0;flex:1 1 150px}
+.rateMatch>div{justify-content:space-between;min-height:24px;margin-bottom:5px;font-size:13px}
+.variablePrices .rateMatch label,.variablePrices .rateTableActions label{display:flex;align-items:center;gap:6px;flex-direction:row;font-size:14px}
+.variablePrices input[type=checkbox]{width:17px!important;min-height:17px!important;height:17px!important;margin:0;flex:none}
+.rateLine>label{flex:0 1 124px;display:grid;gap:8px}
+.rateLine>button{margin-top:24px}
+.variablePrices input:not([type=checkbox]),.variablePrices select{max-width:100%;min-width:0;box-sizing:border-box}
+.variablePrices .ruleValuePicker{background:white;border:1px solid #c9cfc6;border-radius:8px;min-width:0}
+.variablePrices .ruleValuePicker>summary{cursor:pointer;padding:10px;overflow-wrap:anywhere}
+.variablePrices .ruleValuePicker>div{padding:8px}
+.variablePrices .ruleValueChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(108px,100%),1fr));gap:6px;max-height:185px;overflow:auto}
+@media(max-width:650px){.rateLine>.rateMatch{flex-basis:100%}.rateLine>label{flex:1}.rateTableActions{align-items:flex-start}.variablePrices .rateTableActions label{flex-wrap:wrap}}

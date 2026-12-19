@@ -19,12 +19,12 @@ await require('./setup-dialog.cjs')(page,'Client Details');  await page.locator(
  await page.locator('.clientDetails input[type=tel]').fill('   ');await require('./setup-dialog.cjs')(page);await create.click();assert.match(await page.getByRole('alert').innerText(),/Phone Number is required/i);
 await require('./setup-dialog.cjs')(page,'Client Details'); await page.locator('.clientDetails input[type=tel]').fill('+91 90000 00000');
 await require('./setup-dialog.cjs')(page,'Product Details');  const cards=page.locator('.productPolicy');await cards.first().getByRole('combobox',{name:uiLabel('Product', true),exact:true}).fill('Pant');
- await cards.first().getByRole('button',{name:uiLabel('+ Measurement', true),exact:true}).click();
+ await cards.first().getByRole('button',{name:uiLabel('+ Sizing Specification', true),exact:true}).click();
   const name=cards.first().getByRole('combobox',{name:uiLabel('Measurement', true),exact:true});await name.pressSequentially('Waist',{delay:35});await page.waitForTimeout(150);assert.equal(await name.inputValue(),'Waist','typing survives setup enhancement rerenders');
  await cards.first().getByRole('combobox',{name:uiLabel('Measurement requirement', false)}).selectOption('Always');
  await page.getByRole('button',{name:uiLabel('+ Product', true),exact:true}).click();await cards.nth(1).getByRole('combobox',{name:uiLabel('Product', true),exact:true}).fill('Shirt');
- await cards.nth(1).getByRole('button',{name:uiLabel('+ Measurement', true),exact:true}).click();await cards.nth(1).getByRole('combobox',{name:uiLabel('Measurement', true),exact:true}).fill('Sleeve');
- await cards.nth(1).getByRole('button',{name:uiLabel('+ Measurement', true),exact:true}).click();await cards.nth(1).getByRole('combobox',{name:uiLabel('Measurement', true),exact:true}).nth(1).fill('Temporary');
+ await cards.nth(1).getByRole('button',{name:uiLabel('+ Sizing Specification', true),exact:true}).click();await cards.nth(1).getByRole('combobox',{name:uiLabel('Measurement', true),exact:true}).fill('Sleeve');
+ await cards.nth(1).getByRole('button',{name:uiLabel('+ Sizing Specification', true),exact:true}).click();await cards.nth(1).getByRole('combobox',{name:uiLabel('Measurement', true),exact:true}).nth(1).fill('Temporary');
 await require('./setup-dialog.cjs')(page); await cards.nth(1).getByRole('button',{name:uiLabel('Remove Temporary from Shirt', true),exact:true}).click();assert.equal(await cards.nth(1).locator('.productMeasurementRow').count(),1);assert.equal(await name.inputValue(),'Waist');
   await create.click();await page.getByRole('region',{name:uiLabel('Order Workspace', true),exact:true}).waitFor();
  let saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('jinam:seiko:orders-v1'))[0]);assert.equal(saved.details.contactNumber,'+91 90000 00000');assert.equal(saved.measurements.length,2);
