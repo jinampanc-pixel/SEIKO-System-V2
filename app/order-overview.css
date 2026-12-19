@@ -127,3 +127,27 @@
  .app .orderDetailPage .orderPeopleHeadActions{justify-content:flex-start;gap:6px}
  .app .orderDetailPage .orderPeopleBrowseIcon{width:34px;height:34px;min-height:34px}
 }
+/* Order detail layout. Keep the controls together and wrap at the available width. */
+.app .orderDetailPage .orderOverviewTitle small{padding:0;min-height:0}
+.app .orderDetailPage .orderOverviewClient{display:flex;flex-wrap:wrap;gap:8px 24px;margin:0 0 12px}
+.orderOverviewClient>div{min-width:0;overflow-wrap:anywhere}
+.orderOverviewToolbar{display:flex;align-items:flex-end;gap:8px;margin-top:10px}
+.app .orderDetailPage .orderOverviewToolbar .orderOverviewActions{position:static;margin:0;flex:none}
+.orderOverviewToolbar .orderOperationalFields{flex:0 1 440px;min-width:0;margin:0}
+.app .orderDetailPage .orderOverviewToolbar :is(.orderOperationalFields select,.orderOperationalFields input,.orderTrackingValue,.orderCenterActionMenu>summary){height:44px!important;min-height:44px!important;box-sizing:border-box!important;border-radius:8px!important}
+.app .orderOverviewToolbar .orderCenterActionMenu>summary{width:44px!important}
+.app .orderDetailPage .orderOverviewActions .seikoRowActionPanel .orderSheetOpenLink{display:flex;width:100%;justify-content:flex-start;text-align:left;padding:10px 12px;text-decoration:none}
+.app .orderDetailPage .orderOverviewProducts>div{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px}
+.orderOverviewProducts .orderOverviewProduct{width:fit-content;max-width:min(100%,32rem);box-sizing:border-box;overflow-wrap:anywhere}
+.orderOverviewProducts .orderOverviewProduct>summary{display:flex;gap:12px}
+.app .orderDetailPage .orderPeopleList{grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),max-content));justify-content:start;align-items:stretch}
+.app .orderDetailPage .orderPeopleCard{box-sizing:border-box;max-width:24rem;overflow-wrap:anywhere}
+.app .orderDetailPage .entryGroupContext{position:sticky;top:0;z-index:3;background:var(--brand-white,#fff);display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;padding:6px 0;font-size:14px;overflow-wrap:anywhere}
+.entryGroupContext span{color:var(--muted,#565B58);font-size:13px}
+@media(max-width:600px){
+ .app .orderDetailPage .orderOverviewToolbar{gap:5px}
+ .app .orderDetailPage .orderOverviewToolbar .orderOperationalFields{gap:4px;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .app .orderDetailPage .orderOverviewToolbar .orderOperationalFields :is(select,input,.orderTrackingValue){padding-left:5px!important;font-size:12px!important}
+ .app .orderDetailPage .orderPeopleList{grid-template-columns:minmax(0,1fr)}
+}
+.app .orderPeopleEntry .entryPersonGroup{display:block;font-size:13px;font-weight:500;line-height:1.4;overflow-wrap:anywhere;margin-top:4px;color:var(--muted,#565B58)}
