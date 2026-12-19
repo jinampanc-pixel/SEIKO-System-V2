@@ -94,6 +94,8 @@ export function Orders({ onAssistantContext, businessId, canManageSuggestions = 
   const [archivedOnly, setArchivedOnly] = useState(false);
   const [centerPage, setCenterPage] = useState(1);
   const [orderTool,setOrderTool]=useState<"search"|"filters"|"sort"|null>(null);
+  const orderSearchInput=useRef<HTMLInputElement>(null);
+  useEffect(()=>{if(orderTool==="search")orderSearchInput.current?.focus();},[orderTool]);
   const [centerSort,setCenterSort]=useState("updated"),[previewOrderId,setPreviewOrderId]=useState("");
   const [centerFilters, setCenterFilters] = useState({ status: "", clientType: "", product: "", delivery: "all" });
   useEffect(() => {
@@ -200,7 +202,7 @@ export function Orders({ onAssistantContext, businessId, canManageSuggestions = 
       </button>
     </div>
     {orderTool==="search"&&<div className="orderTools orderCenterSearch">
-      <input autoFocus aria-label="Search Orders" value={query} onChange={event=>{setQuery(event.target.value);setCenterPage(1);}} placeholder="Search order, client, type or status" onKeyDown={event=>{if(event.key==="Escape"){setQuery("");setCenterPage(1);setOrderTool(null);}}}/>
+      <input ref={orderSearchInput} aria-label="Search Orders" value={query} onChange={event=>{setQuery(event.target.value);setCenterPage(1);}} placeholder="Search order, client, type or status" onKeyDown={event=>{if(event.key==="Escape"){setQuery("");setCenterPage(1);setOrderTool(null);}}}/>
       {query&&<button type="button" className="uiIconButton" aria-label="Clear Search" onClick={()=>{setQuery("");setCenterPage(1);}}><CloseIcon/></button>}
     </div>}
     {orderTool==="sort"&&<div className="orderTools"><label className="uniformsSortControl">Sort by<select aria-label="Sort Orders" value={centerSort} onChange={event=>{setCenterSort(event.target.value);setCenterPage(1);}}><option value="updated">Recently updated</option><option value="order">Order number</option><option value="client">Client name</option><option value="delivery">Delivery date</option></select></label></div>}
