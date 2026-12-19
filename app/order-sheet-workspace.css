@@ -34,3 +34,5 @@
 
 .orderPeopleEntry button[data-save-next]:focus-visible{outline:4px solid var(--gold,var(--uniforms-line,#c3a06c))!important;outline-offset:3px!important;box-shadow:inset 0 0 0 2px var(--gold,var(--uniforms-line,#c3a06c))!important}
 .orderWorkspaceManagement{margin:18px 0;border:1px solid var(--line,var(--uniforms-line,#c29d65));border-radius:10px;padding:14px}.orderWorkspaceManagement>.servicePage{width:100%!important;max-width:none!important;margin:0!important;padding:0!important}.orderWorkspaceManagement .serviceHead{align-items:center;gap:12px}.orderWorkspaceManagement .serviceHead h2{font-size:20px!important}.orderWorkspaceManagement .serviceSummary{flex-wrap:wrap}
+
+.legacySheetReview{max-height:12rem;overflow:auto;padding:.5rem 0;font-size:.875rem}.legacySheetReview summary{cursor:pointer}

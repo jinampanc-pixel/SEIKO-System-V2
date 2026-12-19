@@ -63,12 +63,8 @@ export async function readAssistantTool(ctx: ToolContext, tool: string, args: Ar
       orderId = found.matchedOrderId;
     }
     const row = await currentOrder(ctx,orderId);
-    let order = row.order, checkedAt = new Date().toISOString(), source = "Complete saved app order snapshot";
-    if (ctx.business === "seiko" && order.googleSheet) {
-      const sheets = await import("./server-order-sheets");
-      const snapshot = await sheets.readOrderSheetSnapshot(env.DB!,order.orderId);
-      order = snapshot.order; checkedAt = snapshot.checkedAt; source = snapshot.source;
-    }
+    const order = row.order, checkedAt = new Date().toISOString(), source = "Complete saved app order snapshot";
+
     const counts = countOrderPeople(order,args.products as string[],(args.filters || []) as CountFilter[]);
     return {ok:true,...counts,checkedAt,source,answer:countAnswer(counts,checkedAt)};
   }
@@ -90,7 +86,7 @@ export async function readAssistantTool(ctx: ToolContext, tool: string, args: Ar
     // Return the actual conditions, plus a deterministic readable interpretation.
     const predicate = <T extends { conditions?: unknown[]; match?: string }>(rule: T) => rule.conditions?.length ? { ...rule, match: undefined } : rule;
     const products = order.products.map(p => ({ ...p, quantityGroupRules: p.quantityGroupRules.map(predicate), specifications: p.specifications.map(s => ({ ...s, groupRules: s.groupRules.map(predicate) })) }));
-    return { orderId: order.orderId, version: row.version, details: order.details, status: order.status, fields: order.fields, products, measurements: order.measurements, pricing: (order.commerce?.rules || []).map(predicate), interpretation: assistantOrderReview(order), personCount: order.records.length, note: "Authoritative saved order setup only. No fresh Google Sheets person measurements, deliveries, production or balances are asserted. Student records are not returned. Only specifications actually present in products exist; user statements and old conversation proposals are not saved data. Conditions define recipient groups; interpretation resolves their field names." };
+    return { orderId: order.orderId, version: row.version, details: order.details, status: order.status, fields: order.fields, products, measurements: order.measurements, pricing: (order.commerce?.rules || []).map(predicate), interpretation: assistantOrderReview(order), personCount: order.records.length, note: "Authoritative saved order setup only. No person measurements, deliveries, production or balances are asserted. Student records are not returned. Only specifications actually present in products exist; user statements and old conversation proposals are not saved data. Conditions define recipient groups; interpretation resolves their field names." };
   }
   if (tool === "orders") {
     if (args.orderIds) return call(ctx, orders, { operation: "list", orderIds: args.orderIds });

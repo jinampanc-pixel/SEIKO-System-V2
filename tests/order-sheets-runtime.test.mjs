@@ -6,23 +6,6 @@ import vm from 'node:vm';
 import ts from 'typescript';
 import {DatabaseSync} from 'node:sqlite';
 
-test('refresh physically moves legacy product columns with their data while retaining setup order and exact measurements',async()=>{
- const r=runtime();try{
-  const o=structuredClone(r.order);o.products.push({id:'pant',name:'Track Pant',quantityMode:'same_for_all',defaultQuantity:2,specifications:[]});
-  o.measurements=[{id:'shirtLength',name:'Length',type:'number',requiredMode:'Optional',appliesTo:['shirt']},{id:'pantLength',name:'Length',type:'number',requiredMode:'Optional',appliesTo:['pant']},{id:'waist',name:'Waist',type:'number',shared:true,requiredMode:'Optional',appliesTo:['pant']}];
-  Object.assign(o.records[0].values,{'measurement:shirtLength:product:shirt':19,'measurement:pantLength:product:pant':26,'measurement:waist:shared':28});
-  r.sqlite.prepare('UPDATE erp_orders SET document_json=? WHERE id=?').run(JSON.stringify(o),o.orderId);
-  await r.connect();await r.post({operation:'create'});const p=r.people();
-  const identity=p.values[0].map((key,i)=>({key,i})).filter(c=>c.key.startsWith('_')||c.key.startsWith('field:')).map(c=>c.i);
-  const pant=p.values[0].map((key,i)=>({key,i})).filter(c=>c.key.includes(':pant')||c.key==='measurement:waist:shared').map(c=>c.i);
-  const indexes=[...identity,...pant,...p.values[0].map((_,i)=>i).filter(i=>!identity.includes(i)&&!pant.includes(i))];
-  p.values=p.values.map(row=>indexes.map(i=>row[i]??''));
-  assert.ok(p.values[0].indexOf('measurement:pantLength:product:pant')<p.values[0].indexOf('measurement:shirtLength:product:shirt'));
-  const refreshed=await r.post({operation:'refresh'});assert.equal(refreshed.status,200,JSON.stringify(refreshed));
-  assert.ok(p.values[0].indexOf('measurement:shirtLength:product:shirt')<p.values[0].indexOf('measurement:pantLength:product:pant'));
-  for(const [key,value] of Object.entries(o.records[0].values)){assert.equal(r.saved().records[0].values[key],value);assert.equal(p.values[3][p.values[0].indexOf(key)],value);}
- }finally{r.sqlite.close();}
-});
 function runtime(){
  const sqlite=new DatabaseSync(':memory:');for(const f of fs.readdirSync('migrations').sort())sqlite.exec(fs.readFileSync('migrations/'+f,'utf8'));
  const order={orderId:'google-order',status:'Active',archived:false,updatedAt:'original',revisions:[],details:{orderNo:'GS-001',clientName:'Sample school'},fields:[{id:'name',name:'Name',type:'text',required:true,options:[]}],products:[{id:'shirt',name:'Shirt',quantityMode:'same_for_all',defaultQuantity:2,specifications:[]}],measurements:[],records:[{recordId:'original-person',personId:'P-0001',values:{'field:name':'Original student'}}]};
@@ -45,92 +28,78 @@ function runtime(){
  return {sqlite,db,actor,order,service,calls,connect,post,sheets,people:()=>[...sheets.values()].find(s=>s.title==='People'),saved:()=>JSON.parse(sqlite.prepare('SELECT document_json FROM erp_orders').get().document_json),created:()=>created,fail:v=>failRead=v,failToken:v=>tokenFailure=v,setRace:fn=>race=fn};
 }
 test('OAuth binds one-use state to its owner and stores only encrypted refresh credentials',async()=>{const r=runtime();try{const url=await r.connect();assert.ok(url.searchParams.get('scope').includes('drive.file'));assert.equal(url.searchParams.get('code_challenge_method'),'S256');const stored=r.sqlite.prepare('SELECT * FROM seiko_google_connections').get();assert.ok(!JSON.stringify(stored).includes('test-refresh-private'));assert.equal(stored.account_email,'owner@example.invalid');await assert.rejects(()=>r.service.finishSheetConnection(r.db,r.actor,new Request('https://example.invalid/api/erp/order-sheets/callback?state='+url.searchParams.get('state')+'&code=again')),/expired/);}finally{r.sqlite.close();}});
-test('one sheet per order migrates records, reads subsequent edits/additions and writes stable IDs once',async()=>{const r=runtime();try{await r.connect();let result=await r.post({operation:'create'});assert.equal(result.status,200,JSON.stringify(result));assert.equal(r.created(),1);assert.equal(r.saved().googleSheet.id,'test-sheet');assert.equal(r.people().sheetId,17);const p=r.people(),keys=p.values[0],row=p.values[3].slice();row[0]='';row[1]='';row[keys.indexOf('field:name')]='New student';row[keys.indexOf('product:shirt:assigned_qty')]=3;p.values.push(row);p.values[3][keys.indexOf('field:name')]='Corrected original';result=await r.post({operation:'sync'});assert.equal(result.status,200,JSON.stringify(result));assert.equal(r.saved().records.length,2);assert.equal(r.saved().records[0].values['field:name'],'Corrected original');const id=r.saved().records[1].recordId;assert.equal(p.values[4][0],id);assert.equal((await r.post({operation:'sync'})).status,200);assert.equal(r.saved().records.length,2);assert.equal(r.saved().records[1].recordId,id);assert.equal((await r.post({operation:'create'})).status,200);assert.equal(r.created(),1);assert.ok(r.sqlite.prepare("SELECT COUNT(*) n FROM erp_audit_events WHERE entity_type='order'").get().n>=3);}finally{r.sqlite.close();}});
-test('failed reads and missing historical rows retain the entire last confirmed order and expose a sync error',async()=>{const r=runtime();try{await r.connect();await r.post({operation:'create'});const original=JSON.stringify(r.saved());r.fail(true);assert.equal((await r.post({operation:'sync'})).status,503);assert.equal(JSON.stringify(r.saved()),original);assert.ok(r.sqlite.prepare('SELECT error FROM seiko_order_sheets').get().error);r.fail(false);r.people().values.pop();assert.equal((await r.post({operation:'sync'})).status,409);assert.equal(JSON.stringify(r.saved()),original);}finally{r.sqlite.close();}});
-test('schema refresh appends new measurement columns without replacing edited person cells',async()=>{const r=runtime();try{await r.connect();await r.post({operation:'create'});const o=r.saved();o.measurements.push({id:'length',name:'Length',type:'number',requiredMode:'Optional',appliesTo:['shirt']});r.sqlite.prepare('UPDATE erp_orders SET document_json=? WHERE id=?').run(JSON.stringify(o),o.orderId);const p=r.people();p.values[3][p.values[0].indexOf('field:name')]='Sheet-side name';const result=await r.post({operation:'refresh'});assert.equal(result.status,200,JSON.stringify(result));assert.ok(p.values[0].includes('measurement:length:product:shirt'));assert.equal(r.saved().records[0].values['field:name'],'Sheet-side name');}finally{r.sqlite.close();}});
-test('concurrent order edits block a stale import while sheet-assigned identities remain reusable',async()=>{const r=runtime();try{await r.connect();await r.post({operation:'create'});const p=r.people(),row=p.values[3].slice();row[0]='';row[1]='';row[p.values[0].indexOf('field:name')]='Added during race';p.values.push(row);r.setRace(()=>r.sqlite.prepare('UPDATE erp_orders SET version=version+1').run());assert.equal((await r.post({operation:'sync'})).status,409);assert.equal(r.saved().records.length,1);const generated=p.values[4][0];assert.ok(generated);assert.equal((await r.post({operation:'sync'})).status,200);assert.equal(r.saved().records.length,2);assert.equal(r.saved().records[1].recordId,generated);}finally{r.sqlite.close();}});
-
-test('guided site entry saves into the linked sheet, synchronizes app records, and retries additions without duplicates',async()=>{const r=runtime();try{await r.connect();await r.post({operation:'create'});const edit={recordId:'site-entry-person',isNew:true,changes:{'field:name':'New site person'},expected:{}};let result=await r.post({operation:'save-person',edit});assert.equal(result.status,200,JSON.stringify(result));assert.equal(r.saved().records.length,2);assert.equal(r.people().values[4][0],edit.recordId);assert.equal((await r.post({operation:'save-person',edit})).status,200);assert.equal(r.saved().records.length,2);result=await r.post({operation:'save-person',edit:{recordId:edit.recordId,isNew:false,changes:{'field:name':'Corrected'},expected:{'field:name':'New site person'}}});assert.equal(result.status,200,JSON.stringify(result));assert.equal(r.saved().records[1].values['field:name'],'Corrected');result=await r.post({operation:'save-person',edit:{recordId:edit.recordId,isNew:false,changes:{'field:name':'Stale edit'},expected:{'field:name':'New site person'}}});assert.equal(result.status,409);assert.equal(r.saved().records[1].values['field:name'],'Corrected');}finally{r.sqlite.close();}});
-
-test('preparing a sheet repairs column ownership/order while preserving measurements and sheet-only names',async()=>{const r=runtime();try{await r.connect();await r.post({operation:'create'});const o=r.saved();o.measurements=[{id:'length',name:'Length',shared:true,type:'number',requiredMode:'Always',appliesTo:['shirt']}];r.sqlite.prepare('UPDATE erp_orders SET document_json=? WHERE id=?').run(JSON.stringify(o),o.orderId);assert.equal((await r.post({operation:'refresh'})).status,200);const p=r.people(),k=p.values[0];p.values[3][k.indexOf('measurement:length:shared')]=29;p.values[3][k.indexOf('field:name')]='Sheet edited name';for(const row of p.values){const v=row.splice(k.length-1,1)[0];row.splice(5,0,v??'');}const result=await r.post({operation:'prepare'});assert.equal(result.status,200,JSON.stringify(result));assert.equal(r.saved().records[0].values['field:name'],'Sheet edited name');assert.equal(r.saved().records[0].values['measurement:length:product:shirt'],29);assert.equal(p.values[1][p.values[0].indexOf('measurement:length:shared')],'Shirt');}finally{r.sqlite.close();}});
-test('person save returns its confirmed order version and reuses its Google access token',async()=>{const r=runtime();try{await r.connect();await r.post({operation:'create'});const before=r.calls.filter(c=>c.url==='https://oauth2.googleapis.com/token').length,result=await r.post({operation:'save-person',edit:{recordId:'quick-add',isNew:true,changes:{'field:name':'Quick person'},expected:{}}});assert.equal(result.status,200);assert.equal(result.envelope.order.records.length,2);assert.equal(result.envelope.version,r.sqlite.prepare('SELECT version FROM erp_orders').get().version);assert.equal(r.calls.filter(c=>c.url==='https://oauth2.googleapis.com/token').length-before,1);}finally{r.sqlite.close();}});
-
-
-test('a person save keeps one lease through sheet write and order confirmation',async()=>{
- const r=runtime();try{await r.connect();await r.post({operation:'create'});const original=r.db.prepare.bind(r.db),events=[];r.db.prepare=sql=>{events.push(sql);return original(sql);};
- const result=await r.post({operation:'save-person',edit:{recordId:'lease-person',isNew:true,changes:{'field:name':'Continuous save'},expected:{}}});assert.equal(result.status,200,JSON.stringify(result));
- assert.equal(events.filter(sql=>sql.startsWith('INSERT INTO seiko_order_sheets(order_id,status,lease_token')).length,1,'confirmation must reuse the person-save lease');
- const release=events.findIndex(sql=>sql.startsWith('UPDATE seiko_order_sheets SET lease_token=NULL'));const confirm=events.findIndex(sql=>sql.startsWith('UPDATE erp_orders SET document_json='));assert.ok(confirm>=0&&release>confirm,'the lease is released only after the order confirms its sheet records');assert.equal(r.sqlite.prepare('SELECT lease_token FROM seiko_order_sheets').get().lease_token,null);
+const add={operation:'save-person',edit:{recordId:'new',isNew:true,changes:{'field:name':'New',_state:'Active','product:shirt:assigned_qty':2},expected:{}}};
+test('entries save without Google and safely replay a lost acknowledgement',async()=>{
+ const r=runtime();try{
+ const a=await r.post(add);assert.equal(a.status,200,JSON.stringify(a));assert.equal(a.envelope.order.records[1].personId,'P-002');
+ assert.equal((await r.post(add)).envelope.version,a.envelope.version);
+ assert.equal(r.saved().records.length,2);assert.deepEqual(r.saved().records[0],r.order.records[0]);
+ const change={operation:'save-person',edit:{recordId:'new',isNew:false,changes:{'field:name':'Changed'},expected:{'field:name':'New'}}};
+ assert.equal((await r.post(change)).status,200);
+ assert.equal((await r.post(add)).status,409);
+ assert.equal((await r.post({...change,edit:{...change.edit,changes:{'field:name':'Stale'}}})).status,409);
+ assert.equal(r.saved().records[1].values['field:name'],'Changed');assert.equal(r.calls.length,0);
+ }finally{r.sqlite.close();}
+});
+test('concurrent changes reject stale writes and retry against latest order',async()=>{
+ const r=runtime();try{
+ r.setRace(()=>r.sqlite.exec('UPDATE erp_orders SET version=version+1'));
+ assert.equal((await r.post(add)).code,'ENTRY_CONFLICT');assert.deepEqual(r.saved(),r.order);
+ assert.equal((await r.post(add)).status,200);
+ }finally{r.sqlite.close();}
+});
+test('delete and restore retain original identity without recycling numbers',async()=>{
+ const r=runtime();try{
+ await r.post(add);
+ const remove={operation:'delete-person',edit:{...add.edit,isNew:false,expected:add.edit.changes}};
+ const d=await r.post(remove);assert.equal(d.status,200,JSON.stringify(d));assert.equal(d.deletedPeople.length,1);
+ assert.equal((await r.post(add)).status,409);
+ await r.post({...add,edit:{...add.edit,recordId:'other'}});
+ assert.equal(r.saved().records[1].personId,'P-003');
+ assert.equal((await r.post({...remove,operation:'restore-person'})).status,200);
+ assert.equal(r.saved().records[2].personId,'P-002');assert.equal(r.calls.length,0);
+ }finally{r.sqlite.close();}
+});
+test('export is explicit and comparison never imports external edits',async()=>{
+ const r=runtime();try{
+ await r.connect();const before=r.calls.length;
+ await r.post({operation:'status'});await r.post(add);assert.equal(r.calls.length,before);
+ const original=r.saved(),result=await r.post({operation:'export'});assert.equal(result.status,200,JSON.stringify(result));
+ const rows=r.people().values;assert.equal(rows[4][rows[0].indexOf('field:name')],'New');
+ rows[4][rows[0].indexOf('field:name')]='External';
+ const diff=await r.post({operation:'compare'});assert.ok(diff.comparison.differences.length);
+ r.fail(true);assert.notEqual((await r.post({operation:'compare'})).status,200);
+ assert.deepEqual(r.saved(),original);
+ assert.equal((await r.post({...add,edit:{...add.edit,recordId:'offline'}})).status,200);
  }finally{r.sqlite.close();}
 });
 
-test('an active sheet lease reports a retryable busy result and an expired lease is recoverable',async()=>{
- const r=runtime();try{await r.connect();await r.post({operation:'create'});r.sqlite.prepare('UPDATE seiko_order_sheets SET lease_token=?,lease_until=?').run('other-sync',new Date(Date.now()+60000).toISOString());const edit={recordId:'busy-person',isNew:true,changes:{'field:name':'Retained entry'},expected:{}};let result=await r.post({operation:'save-person',edit});assert.equal(result.status,409);assert.equal(result.code,'SHEET_BUSY');assert.equal(r.saved().records.length,1);assert.equal(r.sqlite.prepare('SELECT lease_token FROM seiko_order_sheets').get().lease_token,'other-sync','never steal an active operation');r.sqlite.prepare('UPDATE seiko_order_sheets SET lease_until=?').run(new Date(Date.now()-1000).toISOString());result=await r.post({operation:'save-person',edit});assert.equal(result.status,200,JSON.stringify(result));assert.equal(r.saved().records.length,2);assert.equal((await r.post({operation:'save-person',edit})).status,200);assert.equal(r.saved().records.length,2,'retries retain the same record identity');
+test('group, hold and restore preserve entry metadata and protect downstream history',async()=>{
+ const r=runtime();try{
+ await r.post(add);
+ const group={operation:'group-people',groupEdit:{recordIds:['new'],expected:{new:''},batch:'Second'}};
+ assert.equal((await r.post(group)).status,200);
+ const hold={operation:'save-person',edit:{recordId:'new',isNew:false,changes:{_state:'Hold'},expected:{_state:'Active'}}};
+ assert.equal((await r.post(hold)).status,200);
+ const saved=r.saved(),person=saved.commerce.people.new;
+ assert.equal(person.batch,'Second');assert.ok(person.reason);assert.ok(saved.records[1].held);
+ const remove={operation:'delete-person',edit:{...hold.edit,expected:{...add.edit.changes,_state:'Hold',_batch:'Second'}}};
+ const history={...saved,commerce:{...saved.commerce,deliveries:[{recordId:'new'}]}};
+ const set=o=>r.sqlite.prepare('UPDATE erp_orders SET document_json=?').run(JSON.stringify(o));
+ set(history);assert.match((await r.post(remove)).message,/history/);assert.deepEqual(r.saved(),history);
+ set(saved);assert.equal((await r.post(remove)).status,200);assert.equal(r.saved().commerce.people.new,undefined);
+ assert.equal((await r.post({...remove,operation:'restore-person'})).status,200);assert.deepEqual(r.saved().commerce.people.new,person);
  }finally{r.sqlite.close();}
 });
 
-
-test('person deletion removes only the selected row and restores the original identity and measurements',async()=>{const r=runtime();try{await r.connect();await r.post({operation:'create'});const edit={recordId:'original-person',expected:{'field:name':'Original student'},changes:{}};let result=await r.post({operation:'delete-person',edit});assert.equal(result.status,200,JSON.stringify(result));assert.equal(r.saved().records.length,0);assert.equal(r.people().values.length,3);assert.equal(result.deletedPeople[0].recordId,edit.recordId);assert.equal((await r.post({operation:'delete-person',edit})).status,200,'retrying deletion is idempotent');assert.equal((await r.post({operation:'save-person',edit:{...edit,isNew:true,changes:{'field:name':'Stale open form'}}})).status,409,'a stale editor cannot recreate a deleted person');result=await r.post({operation:'restore-person',edit:{recordId:edit.recordId}});assert.equal(result.status,200,JSON.stringify(result));assert.equal(r.saved().records[0].recordId,edit.recordId);assert.equal(r.saved().records[0].values['field:name'],'Original student');assert.equal(result.deletedPeople.length,0);}finally{r.sqlite.close();}});
-
-test('deletion refuses a changed entry or an entry with delivery history',async()=>{const r=runtime();try{await r.connect();await r.post({operation:'create'});assert.equal((await r.post({operation:'delete-person',edit:{recordId:'original-person',expected:{'field:name':'Old name'}}})).status,409);assert.equal(r.saved().records.length,1);const source=r.saved();source.commerce.deliveries=[{recordId:'original-person',productId:'shirt',quantity:1}];r.sqlite.prepare('UPDATE erp_orders SET document_json=?').run(JSON.stringify(source));const result=await r.post({operation:'delete-person',edit:{recordId:'original-person',expected:{'field:name':'Original student'}}});assert.equal(result.status,409);assert.match(result.message,/history/);assert.equal(r.saved().records.length,1);}finally{r.sqlite.close();}});
-
-
-test('a production claim racing deletion preserves the person and can restore its sheet row',async()=>{const r=runtime();try{await r.connect();await r.post({operation:'create'});r.setRace(()=>{const handoff={status:'Released',allocations:[{orderId:r.order.orderId,members:[{recordId:'original-person',quantity:1}]}]};const insert=r.sqlite.prepare("INSERT INTO jinam_shared_records(scope,collection,id,document_json,version,created_at,updated_at,updated_by_user_id,updated_by_email) VALUES('seiko','production-handoffs-v1',?,?,1,'now','now','owner','owner@example.invalid')");insert.run('ledger','{}');insert.run('issued',JSON.stringify(handoff));});const result=await r.post({operation:'delete-person',edit:{recordId:'original-person',expected:{'field:name':'Original student'}}});assert.equal(result.status,409);assert.equal(r.saved().records.length,1,'a racing issued handoff cannot be left without its source person');const restored=await r.post({operation:'restore-person',edit:{recordId:'original-person'}});assert.equal(restored.status,200,JSON.stringify(restored));assert.equal(r.people().values[3][0],'original-person');}finally{r.sqlite.close();}});
-
-test('an explicitly deleted row cleared in Sheets can be removed despite stale app field values',async()=>{const r=runtime();try{await r.connect();await r.post({operation:'create'});const p=r.people();p.values[3]=p.values[3].map((v,i)=>i<2?v:'');assert.equal((await r.post({operation:'sync'})).status,409);const result=await r.post({operation:'delete-person',edit:{recordId:'original-person',expected:{'field:name':'Original student'},changes:{}}});assert.equal(result.status,200,JSON.stringify(result));assert.equal(r.saved().records.length,0);assert.equal(p.values.length,3);assert.equal(result.deletedPeople.length,1);const restored=await r.post({operation:'restore-person',edit:{recordId:'original-person'}});assert.equal(restored.status,200,JSON.stringify(restored));assert.equal(r.saved().records[0].values['field:name'],'Original student','undo restores the last confirmed person even when their Sheet row was cleared');}finally{r.sqlite.close();}});
-
-test('explicit deletion recovers a missing Sheet row through restorable trash',async()=>{
- const r=runtime();try{await r.connect();await r.post({operation:'create'});r.people().values.pop();
- assert.equal((await r.post({operation:'sync'})).status,409);
- assert.equal((await r.post({operation:'delete-person',edit:{recordId:'original-person',expected:{'field:name':'Stale name'}}})).status,409);
- const edit={recordId:'original-person',expected:{'field:name':'Original student'},changes:{}};
- const result=await r.post({operation:'delete-person',edit});assert.equal(result.status,200,JSON.stringify(result));assert.equal(r.saved().records.length,0);assert.equal(result.deletedPeople.length,1);
- assert.equal((await r.post({operation:'delete-person',edit})).status,200);
- const restored=await r.post({operation:'restore-person',edit:{recordId:edit.recordId}});assert.equal(restored.status,200,JSON.stringify(restored));assert.equal(r.saved().records[0].values['field:name'],'Original student');assert.equal(r.people().values[3][0],edit.recordId);
+test('unnamed shared measurements are saved and cleared on all compatibility keys',async()=>{
+ const r=runtime();try{
+ r.order.measurements=[{id:'length',name:'Length',shared:true,type:'number',requiredMode:'Always',appliesTo:['shirt']}];
+ r.sqlite.prepare('UPDATE erp_orders SET document_json=?').run(JSON.stringify(r.order));
+ const key='measurement:length:shared',alias='measurement:length:product:shirt';
+ const saved=await r.post({...add,edit:{...add.edit,changes:{[key]:'24'}}});
+ assert.equal(saved.status,200,JSON.stringify(saved));assert.equal(r.saved().records[1].values[alias],24);
+ const cleared=await r.post({...add,edit:{...add.edit,isNew:false,changes:{[key]:''},expected:{[key]:24}}});
+ assert.equal(cleared.status,200);assert.equal(r.saved().records[1].values[alias],'');
  }finally{r.sqlite.close();}
-});
-
-test('missing Sheet rows with production history cannot be deleted',async()=>{
- const r=runtime();try{await r.connect();await r.post({operation:'create'});r.people().values.pop();
- const handoff={status:'Released',allocations:[{orderId:r.order.orderId,members:[{recordId:'original-person',quantity:1}]}]};
- r.sqlite.prepare("INSERT INTO jinam_shared_records(scope,collection,id,document_json,version,created_at,updated_at,updated_by_user_id,updated_by_email) VALUES('seiko','production-handoffs-v1','issued',?,1,'now','now','owner','owner@example.invalid')").run(JSON.stringify(handoff));
- const result=await r.post({operation:'delete-person',edit:{recordId:'original-person',expected:{'field:name':'Original student'}}});assert.equal(result.status,409);assert.match(result.message,/history/);assert.equal(r.saved().records.length,1);assert.equal((await r.service.deletedSheetPeople(r.db,r.order.orderId)).length,0);
- }finally{r.sqlite.close();}
-});
-
-test('one group save updates selected Sheet batch cells and the canonical order together',async()=>{const r=runtime();try{await r.connect();await r.service.createOrderSheet(r.db,r.actor,r.order.orderId);const table=r.people().values,keys=table[0],ids=r.saved().records.map(p=>p.recordId),before=JSON.stringify(table.map(row=>row.filter((_,i)=>i!==keys.indexOf('_batch'))));await r.service.saveSheetGroup(r.db,r.actor,r.order.orderId,{recordIds:ids,batch:'Second visit',expected:Object.fromEntries(ids.map(id=>[id,'']))});assert.ok(ids.every(id=>r.saved().commerce.people[id].batch==='Second visit'));assert.equal(JSON.stringify(r.people().values.map(row=>row.filter((_,i)=>i!==keys.indexOf('_batch')))),before);const current=r.people().values;current[3][keys.indexOf('_batch')]='Edited in Sheets';await assert.rejects(()=>r.service.saveSheetGroup(r.db,r.actor,r.order.orderId,{recordIds:ids,batch:'Third visit',expected:Object.fromEntries(ids.map(id=>[id,'Second visit']))}),/another device/);assert.equal(r.people().values[3][keys.indexOf('_batch')],'Edited in Sheets');}finally{r.sqlite.close();}});
-
-test('aggregate snapshot reads all live Sheet edits and additions without writing cells or canonical records',async()=>{
- const r=runtime();try{await r.connect();await r.post({operation:'create'});const people=r.people(),keys=people.values[0],row=people.values[3].slice();
- row[0]='';row[1]='';row[keys.indexOf('field:name')]='New unsynchronized person';people.values.push(row);
- people.values[3][keys.indexOf('field:name')]='Live edited name';const canonical=JSON.stringify(r.saved()),table=JSON.stringify(people.values),start=r.calls.length;
- const snapshot=await r.service.readOrderSheetSnapshot(r.db,r.order.orderId);
- assert.equal(snapshot.order.records.length,2);assert.equal(snapshot.order.records[0].values['field:name'],'Live edited name');
- assert.equal(snapshot.order.records[1].values['field:name'],'New unsynchronized person');
- assert.equal(JSON.stringify(r.saved()),canonical);assert.equal(JSON.stringify(people.values),table);
- assert.ok(r.calls.slice(start).every(c=>!c.url.includes(':batchUpdate')));
- r.fail(true);await assert.rejects(()=>r.service.readOrderSheetSnapshot(r.db,r.order.orderId));assert.equal(JSON.stringify(r.saved()),canonical);
- }finally{r.sqlite.close();}
-});
-
-test('background sheet checks reuse a recent verified snapshot while explicit sync remains live',async()=>{const r=runtime();try{await r.connect();await r.post({operation:'create'});const calls=r.calls.length;const result=await r.post({operation:'check'});assert.equal(result.status,200);assert.equal(r.calls.length,calls,'recent background check avoids Google network calls');const live=await r.post({operation:'sync'});assert.equal(live.status,200);assert.ok(r.calls.length>calls);assert.ok(live.envelope?.order,'sync returns its accepted order without a second list request');}finally{r.sqlite.close();}});
-
-test("sheet checks distinguish revoked credentials from a temporary Google failure", async()=>{
- const r=runtime();
- try {
-  await r.connect();
-  assert.equal((await r.post({operation:"create"})).ok,true);
-  const saved=JSON.stringify(r.saved());
-  r.failToken({code:"temporarily_unavailable",status:503});
-  const temporary=await r.post({operation:"sync"});
-  assert.equal(temporary.status,503);
-  assert.equal(temporary.code,undefined);
-  r.failToken({code:"invalid_grant",status:400});
-  assert.equal((await r.post({operation:"sync"})).code,"SHEET_REAUTH_REQUIRED");
-  assert.equal((await r.post({operation:"check"})).code,"SHEET_REAUTH_REQUIRED");
-  assert.equal(JSON.stringify(r.saved()),saved);
-  r.failToken(undefined);
-  assert.equal((await r.post({operation:"sync"})).ok,true);
-  assert.equal((await r.post({operation:"check"})).ok,true);
- } finally {r.sqlite.close();}
 });

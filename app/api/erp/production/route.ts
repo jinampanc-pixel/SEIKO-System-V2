@@ -43,8 +43,7 @@ export async function POST(request:Request) {
     if(targetRecord)for(const row of (JSON.parse(targetRecord.document_json) as ProductionHandoff).allocations)if(!ids.includes(row.orderId))ids.push(row.orderId);
     if(ids.length>25)return reply('Select at most 25 source orders.');
     const placeholders=ids.map(()=>'?').join(',');
-    let result=ids.length?await db.prepare(`SELECT document_json,version FROM erp_orders WHERE business_id=? AND id IN (${placeholders}) AND archived=0 AND json_extract(document_json,'$.deletedAt') IS NULL`).bind(business,...ids).all<{document_json:string;version:number}>():{results:[]};
-    if(business==='seiko'){for(const source of result.results){const order=JSON.parse(source.document_json);if(order.googleSheet){try{await (await import('../../../lib/server-order-sheets')).syncOrderSheet(db,actor,order.orderId,body.operation!=="list"||Boolean(body.refreshSources));}catch(e){return reply((e as Error).message,409,(e as {code?:string}).code);}}}if(result.results.some(source=>JSON.parse(source.document_json).googleSheet))result=await db.prepare(`SELECT document_json,version FROM erp_orders WHERE business_id=? AND id IN (${placeholders}) AND archived=0 AND json_extract(document_json,'$.deletedAt') IS NULL`).bind(business,...ids).all<{document_json:string;version:number}>();}
+    const result=ids.length?await db.prepare(`SELECT document_json,version FROM erp_orders WHERE business_id=? AND id IN (${placeholders}) AND archived=0 AND json_extract(document_json,'$.deletedAt') IS NULL`).bind(business,...ids).all<{document_json:string;version:number}>():{results:[]};
     const orders:ProductionOrder[]=result.results.map(row=>({order:JSON.parse(row.document_json),version:row.version}));
     const imageEntries=new Map<string,import('../../../lib/garment-catalog').CatalogEntry|null>();
     for(const source of orders)for(const product of source.order.products){

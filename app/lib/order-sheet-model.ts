@@ -150,3 +150,55 @@ export function prepareSheetGroupEdit(order:SeikoOrder,table:unknown[][],edit:Sh
  const ids=new Set(order.records.map(r=>r.recordId)),rows=new Map<string,{row:unknown[];index:number}[]>();table.slice(3).forEach((row,i)=>{const id=String(row[identity]);rows.set(id,[...(rows.get(id)||[]),{row,index:i+3}]);});
  return edit.recordIds.map(id=>{if(typeof id!=="string"||!ids.has(id))throw Error("A selected entry changed. Refresh and select the group again.");const matches=rows.get(id)||[];if(matches.length!==1)throw Error("A selected entry is missing or duplicated in Sheets. Sync before grouping it.");const {row,index}=matches[0],current=String(row[column]??"");if(current!==edit.expected[id]&&current!==edit.batch)throw Error("An entry moved groups on another device. Refresh before applying this selection.");return {row:index,column,value:edit.batch};});
 }
+
+// The entry editor uses the same field IDs as exports. Apply only the submitted
+// fields to the latest saved record, without rebuilding the rest of the order.
+export function applyEntryEdit(order:SeikoOrder,edit:SheetPersonEdit){
+ const {recordId:id,changes,expected}=edit;
+ if(!/^[a-zA-Z0-9:_-]{1,150}$/.test(id)||id in Object.prototype||typeof edit.isNew!=="boolean")throw Error("Invalid entry identity.");
+ const prior=order.records.find(r=>r.recordId===id);
+ if(!prior&&!edit.isNew)throw Error("This entry no longer exists. Reopen the order.");
+ const columns=orderSheetColumns(order);
+ const row=prior?orderSheetRows({...order,records:[prior]},columns)[0]:[];
+ const highWater=order.personSequence||0;
+ const personId=prior?.personId||nextPersonReference(order.records.map(r=>r.personId),highWater);
+ const record:OrderRecord={...prior,personId,recordId:id,values:{...prior?.values}};
+ const commerce=order.commerce||{people:{},rules:[],deliveries:[],issues:[]};
+ const person={...commerce.people[id]||{state:"active" as const,reason:""}};
+ let changed=!prior;
+ for(const [key,raw] of Object.entries(changes)){
+  const index=columns.findIndex(c=>c.id===key),column=columns[index];
+  if(!column||column.derived||key===RECORD_KEY||key===PERSON_KEY)throw Error("The order fields changed. Reopen the entry before saving.");
+  if(!["number","string"].includes(typeof raw)||String(raw).length>2000)throw Error("Invalid entry value.");
+  const value=numericCellValue(column,raw),text=String(value).trim();
+  const current=String(row[index]??"");
+  if(prior&&current===String(value))continue;
+  if(prior&&(edit.isNew||current!==String(expected[key]??"")))throw Error("This entry changed on another device. Reopen it to review the latest values.");
+  changed=true;
+  if(key==="_state"){
+   const state=text.toLowerCase()||"active";
+   if(state!=="active"&&state!=="hold"&&state!=="awaiting"&&state!=="cancelled")throw Error("Choose a valid entry status.");
+   if((state==="hold"||state==="cancelled")&&!person.reason?.trim())person.reason="Updated in garment entries";
+   person.state=state;record.held=state==="hold";
+   if(state==="active")for(const f of order.fields.filter(f=>/status|cancel/i.test(f.name))){
+    const field="field:"+f.id;
+    if(/^(cancelled|canceled|removed)$/i.test(String(record.values[field])))record.values[field]="Active";
+   }
+  }else if(key==="_batch")person.batch=text;
+  else if(key==="_size")person.readySize=text;
+  else{
+   if(column.options?.length&&text&&!column.options.includes(text))throw Error("Choose a saved option for "+column.label+".");
+   if(key.endsWith(":assigned_qty")){
+    if(text&&(!Number.isInteger(value)||Number(value)<0))throw Error("Quantity must be a whole number of zero or more.");
+    delete record.values[key.replace(":assigned_qty",":qty")];
+    delete record.values[key.replace(":assigned_qty",":qty_override")];
+   }
+   if(text)record.values[key]=value;else if(key.startsWith("measurement:")&&key.endsWith(":shared"))record.values[key]="";else delete record.values[key];
+  }
+ }
+ if(!changed)return order;
+ if(!prior&&!Object.values(record.values).some(v=>String(v??"").trim())&&!person.readySize)throw Error("Enter person details first.");
+ return normalizeProductMeasurements({...order,personSequence:Math.max(highWater,Number(/^P-(\d+)$/i.exec(personId)?.[1])||0),
+  records:prior?order.records.map(r=>r.recordId===id?record:r):[...order.records,record],
+  commerce:{...commerce,people:{...commerce.people,[id]:person}}});
+}

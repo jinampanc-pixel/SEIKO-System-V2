@@ -182,12 +182,12 @@ test('historical fulfilled garments can be billed without invented measurements 
  assert.equal(commerce.recordEligibility(o,r).eligible,false);assert.equal(commerce.pricingQuote(o,'delivered').total,0);
 });
 
-test('billing keeps one fresh-sheet check and never silently reuses stale data or bypasses a failed sync',async()=>{
+test('billing uses the saved Seiko order independently of Google',async()=>{
  const r=runtime();try{
   r.o.googleSheet={id:'sheet',url:'https://docs.google.com/spreadsheets/d/sheet/edit'};r.save(r.o);
   r.setSheetSync(()=>{r.o.commerce.rules[0].rate=950;r.save(r.o);});
-  const reviewed=await r.call({operation:'review'});assert.equal(reviewed.status,200);assert.equal(reviewed.totals.agreed,2000);assert.equal(r.sheetSyncCalls(),1);
-  r.setSheetSync(()=>{throw Error('Sheet validation failed');});const failed=await r.call({operation:'review'});assert.equal(failed.status,409);assert.equal(failed.message,'Sheet validation failed');assert.equal(failed.quote,undefined);assert.equal(r.sqlite.prepare('SELECT COUNT(*) n FROM seiko_billing_documents').get().n,0);
+  const reviewed=await r.call({operation:'review'});assert.equal(reviewed.status,200);assert.equal(reviewed.totals.agreed,1950);assert.equal(r.sheetSyncCalls(),0);
+  r.setSheetSync(()=>{throw Error('Sheet validation failed');});const failed=await r.call({operation:'review'});assert.equal(failed.status,200);assert.equal(failed.totals.agreed,1950);assert.equal(r.sheetSyncCalls(),0);assert.equal(r.sqlite.prepare('SELECT COUNT(*) n FROM seiko_billing_documents').get().n,0);
  }finally{r.sqlite.close();}
 });
 

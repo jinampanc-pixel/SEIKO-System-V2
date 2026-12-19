@@ -9,7 +9,6 @@ import { DocumentViewer } from './document-viewer';
 import { recordInOrderGroup, orderGroupLabel } from './lib/order-domain';
 import type { SeikoOrder } from './lib/order-domain';
 import { acceptSharedOrder, requestOrders, type OrderEnvelope } from './lib/order-commands';
-import { requestOrderSheet } from './lib/order-sheet-client';
 import { appendDeliveryBatch, appendOrderConfirmation, appendDeliveryEvent, batchQuantity, commerceOf, confirmationIsCurrent, linkEarlierDelivery, fulfilmentOf, orderProofLines, validateCommerce, type DeliveryBatch, type DeliveryEvent, type OrderEvidence, type OrderProofLine } from './lib/order-commerce';
 import { deliveryBatchHtml, orderConfirmationHtml } from './lib/order-delivery-print';
 import './order-delivery-workflow.css';
@@ -33,7 +32,6 @@ export function OrderDeliveryWorkflow({order,busy,blocked,recordIds,initialPrepa
  const resetForm=()=>{setFormId(crypto.randomUUID());setError('');setFiles([]);setReceiver('');setNote('');setDate(today());setMethod('signed_copy');setScope('batch');setPerson('');setQuery('');setProduct('');setPage(0);};
  const leave=async (next:'list'|'batch')=>{if(draft&&!await appConfirm('Discard these unfinished delivery details? Saved order history will remain unchanged.'))return;setAction('');setView(next);setError('');};
  const fresh=async()=>{
-  if(order.googleSheet){const result=await requestOrderSheet({operation:'sync',orderId:order.orderId});if(result.envelope){acceptSharedOrder('seiko',result.envelope);if(mounted.current)onRefresh(result.envelope.order);return result.envelope.order as SeikoOrder;}}
   const result=await requestOrders<{orders:OrderEnvelope[]}>({operation:'list',businessId:'seiko',orderIds:[order.orderId]});if(!result.ok)throw Error(result.message);const envelope=result.data.orders[0];if(!envelope)throw Error('The order is unavailable.');acceptSharedOrder('seiko',envelope);if(mounted.current)onRefresh(envelope.order);return envelope.order;
  };
  const submit=async(build:(base:SeikoOrder)=>SeikoOrder,done:()=>void)=>{

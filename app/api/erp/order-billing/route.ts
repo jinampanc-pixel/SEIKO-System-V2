@@ -33,8 +33,7 @@ export async function POST(request:Request){
   const existing=await db.prepare("SELECT sequence,id,data,cancelled FROM seiko_billing_documents WHERE id=?").bind(b.document.id).first<DocRow>();
   if(existing){const saved=decode(existing);return !existing.cancelled&&!saved.deletedAt&&saved.orderId===b.orderId&&saved.creationFingerprint===creationFingerprint?Response.json({ok:true,invoiceId:saved.id}):fail("This invoice reference is already in use. Refresh billing before trying again.",409);}
  }
- let row=await db.prepare("SELECT document_json FROM erp_orders WHERE id=? AND business_id='seiko' AND json_extract(document_json,'$.deletedAt') IS NULL").bind(b.orderId).first<{document_json:string}>();if(!row)return fail("Order unavailable.",404);
- if(JSON.parse(row.document_json).googleSheet){try{await (await import("../../../lib/server-order-sheets")).syncOrderSheet(db,actor,b.orderId,true);row=await db.prepare("SELECT document_json FROM erp_orders WHERE id=? AND business_id='seiko'").bind(b.orderId).first<{document_json:string}>();if(!row)return fail("Order unavailable.",404);}catch(e){return fail((e as Error).message,409);}}
+ const row=await db.prepare("SELECT document_json FROM erp_orders WHERE id=? AND business_id='seiko' AND json_extract(document_json,'$.deletedAt') IS NULL").bind(b.orderId).first<{document_json:string}>();if(!row)return fail("Order unavailable.",404);
  const order=JSON.parse(row.document_json) as SeikoOrder;if(!commerceOf(order).rules.length)return fail("Save order pricing before reviewing billing.");// This is a stored snapshot, not a person-settings edit. Preserve unchanged historical settings.
  const problem=validateCommerce(order,order);if(problem)return fail(problem);
  const availableRecordIds=new Set(order.records.map(record=>record.recordId));
