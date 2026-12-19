@@ -223,6 +223,7 @@ function load(path, imports = {}) {
       await home.getByLabel(uiLabel('Visible rows', false)).selectOption('10');
 
       await navigate('Orders');
+      await page.locator('.ordersPage').getByRole('button',{name:'Search Orders',exact:true}).click();
       await page.getByPlaceholder('Search order, client, type or status').fill('SCALE-1000');
       await page.locator('.orderRow').filter({ hasText: 'SCALE-1000' }).waitFor({ timeout: 30000 });
       assert.equal(await page.locator('.orderRow').count(), 1);

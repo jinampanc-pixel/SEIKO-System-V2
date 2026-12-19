@@ -1,1 +1,1 @@
-module.exports=async page=>{const panel=page.locator('.ordersPage>.orderDetailFilters');if(await panel.getAttribute('open')===null)await panel.locator(':scope>summary').click();await panel.getByRole('button',{name:'Order',exact:true}).click();};
+module.exports=async page=>{const panel=page.locator('.ordersPage>.orderDetailFilters');if(!await panel.isVisible())await page.getByRole('button',{name:'Filter Orders',exact:true}).click();await panel.getByRole('button',{name:'Order',exact:true}).click();};

@@ -9,6 +9,7 @@ module.exports = async ({ page, sqlite, order, seed, navigate }) => {
   await seed(sample); await page.reload(); await navigate('Orders');
   const doc={id:'handover-invoice',kind:'invoice',orderId:sample.orderId,orderNo:sample.details.orderNo,clientName:sample.details.clientName,issueDate:'2026-10-13',taxMode:'non_gst',taxTreatment:'intra_state',lines:[{id:'line',description:'Vest',quantity:202,unitRate:70,taxRate:0}],status:'issued',createdAt:'2026-10-13',updatedAt:'2026-10-13'};
   sqlite.prepare('INSERT INTO seiko_billing_documents(id,data,total_paise,created_by) VALUES(?,?,?,?)').run(doc.id,JSON.stringify(doc),1414000,'owner');
+  await page.locator('.ordersPage').getByRole('button',{name:'Search Orders',exact:true}).click();
   await page.getByPlaceholder('Search order, client, type or status').fill('HANDOVER-001');
   const row = page.locator('.orderRow').filter({hasText:'HANDOVER-001'});
   await row.locator('.seikoRowActionMenu > summary').click();

@@ -7,8 +7,9 @@ import {CloseIcon,FilterIcon} from './ui-icons';
 import './order-detail-filters.css';
 const label=(text:string)=>text.replace(/^(Person|Measurement|Specification|Pricing) · /,'');
 const PAGE_SIZE=8;
-export function OrderDetailFilters({orders,scope=orders,value,onChange,orderControls,dialogControls,extraActive=false}:{orders:SeikoOrder[];scope?:SeikoOrder[];orderControls?:ReactNode;dialogControls?:ReactNode;extraActive?:boolean;value:DetailFilter[];onChange:(value:DetailFilter[])=>void}){
- const {can}=useAccess(),[open,setOpen]=useState(false),[group,setGroup]=useState('garment'),[chosen,setChosen]=useState<Record<string,string>>({}),[search,setSearch]=useState(''),[page,setPage]=useState(0);
+export function OrderDetailFilters({expanded,orders,scope=orders,value,onChange,orderControls,dialogControls,extraActive=false}:{expanded?:boolean;orders:SeikoOrder[];scope?:SeikoOrder[];orderControls?:ReactNode;dialogControls?:ReactNode;extraActive?:boolean;value:DetailFilter[];onChange:(value:DetailFilter[])=>void}){
+ const {can}=useAccess(),[localOpen,setOpen]=useState(false),[group,setGroup]=useState('garment'),[chosen,setChosen]=useState<Record<string,string>>({}),[search,setSearch]=useState(''),[page,setPage]=useState(0);
+ const open=expanded??localOpen;
  const modal=useRef<HTMLDialogElement>(null);
  const products=useMemo(()=>value.filter(f=>f.field==='product').map(f=>f.value),[value]);
  const scopedDefinitions=useMemo(()=>orders.map(o=>({...o,products:products.length?o.products.filter(p=>products.includes(p.name)):o.products,measurements:o.measurements.filter(m=>!products.length||m.appliesTo.some(id=>o.products.some(p=>p.id===id&&products.includes(p.name))))})),[orders,products]);
@@ -33,5 +34,6 @@ export function OrderDetailFilters({orders,scope=orders,value,onChange,orderCont
   <div className="orderFacetTotals"><div className="orderFilterResultBar"><strong>{scope.length} Orders · {results.reduce((n,r)=>n+r.recordIds.size,0)} People · {results.reduce((n,r)=>n+r.quantity,0)} Assigned Pieces</strong>{can('production.manage')&&<button type="button" className="primary" disabled={!totals.size||scope.length>25} onClick={createHandoff}>Create Handoff</button>}</div><details className="orderFilterGarmentTotals"><summary>Garment Totals</summary><table><thead><tr><th>Garment</th><th>Qty</th></tr></thead><tbody>{[...totals].map(([name,quantity])=><tr key={name}><td>{name}</td><td>{quantity}</td></tr>)}</tbody></table>{!totals.size&&<span>No Matching Garments</span>}</details></div>
  </div>;
  if(dialogControls)return <><button type="button" className="uiIconButton orderPeopleBrowseIcon" aria-label="Filter People" title="Filter People" aria-haspopup="dialog" data-active={(value.length>0||extraActive)||undefined} onClick={()=>{modal.current?.showModal();setOpen(true);}}><FilterIcon/></button><dialog ref={modal} className="orderPeopleFilterDialog" aria-label="Filter People" onClose={()=>setOpen(false)}><header><h3>Filter People</h3><button type="button" className="uiIconButton" aria-label="Close Filters" onClick={()=>modal.current?.close()}><CloseIcon/></button></header>{body}</dialog></>;
+ if(expanded!==undefined)return <section className="orderDetailFilters" data-native-order-filters hidden={!expanded} aria-label="Order Filters">{expanded&&body}</section>;
  return <details className="orderDetailFilters" data-native-order-filters onToggle={e=>setOpen(e.currentTarget.open)}><summary>Filters{value.length?' · '+value.length:''}</summary>{body}</details>;
 }

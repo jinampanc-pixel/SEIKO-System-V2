@@ -69,7 +69,7 @@ body[data-seiko-palette="true"] :is(.orderCenterHead .primary,.orderSelectionToo
 /* Keep visibility under the owning screen's control (embedded and print views hide duplicates). */
 @layer backControl {
 .appBackControl[data-scroll-back="floating"],.appBackControl:not([data-scroll-back]):not(:focus-visible){
- position:fixed!important;top:var(--back-top,12px)!important;left:clamp(16px,2vw,36px)!important;z-index:30;
+ position:fixed!important;top:var(--back-top,12px)!important;left:var(--back-left,clamp(16px,2vw,36px))!important;z-index:30;
 }
 .appBackControl:not([data-scroll-back]):not(:focus-visible){opacity:0!important;pointer-events:none!important}
 :is(.moduleBackRow,.labelWorkspaceBackRow,.jinamContextBar):not(:has(.appBackControl[data-scroll-back="shown"],.appBackControl:focus-visible)){display:contents!important}
@@ -214,3 +214,26 @@ body[data-seiko-palette="true"] .ordersPage .orderTools{display:flex!important;a
 .billingReceiptChoiceRows{max-height:280px;overflow:auto}.billingReceiptChoices>label{display:grid!important}.billingReceiptChoices input[type=search]{width:100%;height:44px}
 
 @media screen and (forced-colors:active){html:has(body[data-seiko-palette="true"]),body[data-seiko-palette="true"],body[data-seiko-palette="true"] *{scrollbar-color:auto}}
+
+@media screen {
+ body[data-seiko-palette="true"] .ordersPage .ordersIconBar{display:flex;gap:8px;align-items:center;margin:12px 0}
+ body[data-seiko-palette="true"] .ordersPage .ordersIconBar>button{
+  display:inline-flex!important;align-items:center;justify-content:center;box-sizing:border-box;
+  width:44px!important;height:44px!important;min-height:44px!important;min-width:44px!important;
+  padding:0!important;margin:0!important;border:1px solid #D4D7CF!important;border-radius:9px!important;
+  color:var(--brand-black)!important;background:var(--brand-white)!important;cursor:pointer
+ }
+ body[data-seiko-palette="true"] .ordersPage .ordersIconBar>button:is(:hover,[data-active="true"]){background:#FAFAD9!important}
+ body[data-seiko-palette="true"] .ordersPage .ordersIconBar>button:is([aria-expanded="true"],[aria-pressed="true"]){background:var(--brand-lemon)!important;border-color:var(--brand-lemon)!important}
+ body[data-seiko-palette="true"] .ordersPage .ordersIconBar>button:focus-visible{outline:2px solid var(--brand-black);outline-offset:2px}
+ body[data-seiko-palette="true"] .ordersPage :is(.orderSelectionTools:empty,.orderDetailFilters[hidden]){display:none!important}
+ body[data-seiko-palette="true"] .ordersPage .orderTools.orderCenterSearch{position:relative;max-width:560px}
+ body[data-seiko-palette="true"] .ordersPage .orderTools.orderCenterSearch input{padding-right:48px!important}
+ .ordersPage .orderCenterSearch button{position:absolute;right:6px;top:50%;transform:translateY(-50%)}
+ .ordersPage .orderDetailFilters .orderDetailFilterBody{padding-top:0}
+ /* Round the row fills without clipping floating menus. */
+ body[data-seiko-palette="true"] .app .ordersPage .orderList.panel>.orderRow{margin:0!important;box-sizing:border-box;width:100%!important;border:0!important;border-radius:0!important}
+ body[data-seiko-palette="true"] .app .ordersPage .orderList.panel>.orderRow+.orderRow{border-top:1px solid #D4D7CF!important}
+ body[data-seiko-palette="true"] .app .ordersPage .orderList.panel>.orderRow:first-child{border-top-left-radius:13px!important;border-top-right-radius:13px!important}
+ body[data-seiko-palette="true"] .app .ordersPage .orderList.panel>.orderRow:last-child{border-bottom-left-radius:13px!important;border-bottom-right-radius:13px!important}
+}

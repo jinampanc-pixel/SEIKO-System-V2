@@ -11,6 +11,7 @@ export function ScrollBackControls(){
    if(!active)return;
    active.removeAttribute("data-scroll-back");
    active.style.removeProperty("--back-top");
+   active.style.removeProperty("--back-left");
    active=null;
   }
   function update(target:EventTarget|null,up:boolean){
@@ -23,7 +24,17 @@ export function ScrollBackControls(){
    if(active!==button)hide();
    active=button;
    const surface=button.closest(".seikoPhase2Surface");
-   const host=surface||button.closest('dialog[open],[role="dialog"]')||document.scrollingElement;
+   // A dialog may scroll its body independently of its frame. Inserting a
+   // row during scroll changes scrollTop and can trigger a show/hide loop.
+   const dialog=button.closest('dialog[open],[role="dialog"]');
+   if(dialog){
+    const bounds=(dialog.querySelector(".orderActionDialogHead")||dialog).getBoundingClientRect();
+    button.style.setProperty("--back-top",Math.max(8,(dialog.matches(".orderActionDialog")?bounds.bottom:bounds.top)+8)+"px");
+    button.style.setProperty("--back-left",Math.max(8,bounds.left+12)+"px");
+    button.dataset.scrollBack="floating";
+    return;
+   }
+   const host=surface||document.scrollingElement;
    if(!host||host.scrollTop<=0){
     button.dataset.scrollBack="shown";
     return;
@@ -38,7 +49,9 @@ export function ScrollBackControls(){
    if(!(host instanceof Element))return;
    const y=Math.max(0,host.scrollTop),previous=positions.get(host)??0;
    positions.set(host,y);
-   if(y===previous||host!==document.scrollingElement&&!host.querySelector(".appBackControl"))return;
+   // Nested forms also scroll automatically when a field takes focus or
+   // collapses. Only explicit wheel/touch gestures reveal Back there.
+   if(y===previous||host!==document.scrollingElement&&!host.matches(".seikoPhase2Surface"))return;
    update(host,y<previous);
   }
   // A single upward gesture also works at the top or on a short page.
