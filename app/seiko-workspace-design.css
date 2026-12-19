@@ -86,7 +86,7 @@ html body :is(button,a).appBackControl,
 html body[data-seiko-palette="true"] :is(button,a).appBackControl {
  display:inline-flex;align-items:center!important;justify-content:center!important;
  box-sizing:border-box!important;flex:none!important;align-self:flex-start!important;justify-self:start!important;
- width:96px!important;min-width:96px!important;height:44px!important;min-height:44px!important;
+ width:96px!important;min-width:96px!important;height:48px!important;min-height:48px!important;
  margin:0 0 8px!important;padding:0!important;border:0!important;border-radius:999px!important;
  background:#ffda45!important;color:#191909!important;box-shadow:none!important;
  font-family:inherit!important;text-decoration:none!important;text-align:center!important;

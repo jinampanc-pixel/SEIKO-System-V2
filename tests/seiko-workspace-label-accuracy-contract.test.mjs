@@ -20,7 +20,7 @@ test("Home clear filters is always a working reset", () => {
 
 test("contextual Back navigation uses the locked shared style", () => {
   const styles=read("app/seiko-workspace-design.css");
-  assert.match(styles,/appBackControl[^}]+width:96px!important[^}]+height:44px!important[^}]+border-radius:999px!important[^}]+background:#ffda45!important/);
+  assert.match(styles,/appBackControl[^}]+width:96px!important[^}]+height:48px!important[^}]+border-radius:999px!important[^}]+background:#ffda45!important/);
   assert.match(home, /contextBackButton/);
   assert.match(orders, /workspaceBackButton contextBackButton/);
   assert.match(orderCss, /\.contextBackButton,\.workspaceBackButton/);
