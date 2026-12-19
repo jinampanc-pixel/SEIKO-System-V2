@@ -66,7 +66,38 @@ body[data-seiko-palette="true"] .app[data-brand-screen] .ordersPage .orderRowCli
 body[data-seiko-palette="true"] .ordersPage .orderCenterOperationalMeta small{font-size:13px!important;font-weight:500!important;text-transform:none!important}
 body[data-seiko-palette="true"] .ordersPage .orderCenterOperationalMeta b{font-size:17px!important}
 body[data-seiko-palette="true"] :is(.orderCenterHead .primary,.orderSelectionTools button,.workspacePager button){min-height:46px!important;font-size:16px!important;padding:10px 16px!important}
-body[data-seiko-palette="true"] :is(button.appBackControl,a.appBackControl,button.contextBackButton){min-height:48px!important;min-width:96px!important;padding:12px 18px!important;font-size:16px!important;font-weight:650!important;line-height:1.3!important}
+/* Keep visibility under the owning screen's control (embedded and print views hide duplicates). */
+@layer backControl {
+body[data-seiko-palette="true"] .app :is(.ordersPage,.orderDetailPage,.labelLauncher,.productionSimpleFlow,.orderSetup:not(.orderSetupEmbedded),.moduleBackRow) {
+ margin-top:0!important;
+ padding-top:16px!important;
+ padding-inline:clamp(16px,2vw,36px)!important;
+}
+body[data-seiko-palette="true"] .app .page.orderDetailPage {
+ padding-top:15px!important;
+ padding-inline:calc(clamp(16px,2vw,36px) - 1px)!important;
+}
+body[data-seiko-palette="true"] .seikoPhase2Surface .phase2BrandHeader {margin-bottom:16px!important}
+@media(max-width:620px){
+ body[data-seiko-palette="true"] .seikoPhase2Surface .phase2BrandHeader {margin-bottom:19px!important}
+}
+
+html body :is(button,a).appBackControl,
+html body[data-seiko-palette="true"] :is(button,a).appBackControl {
+ display:inline-flex;align-items:center!important;justify-content:center!important;
+ box-sizing:border-box!important;flex:none!important;align-self:flex-start!important;justify-self:start!important;
+ width:96px!important;min-width:96px!important;height:44px!important;min-height:44px!important;
+ margin:0 0 8px!important;padding:0!important;border:0!important;border-radius:999px!important;
+ background:#ffda45!important;color:#191909!important;box-shadow:none!important;
+ font-family:inherit!important;text-decoration:none!important;text-align:center!important;
+ font-size:16px!important;font-weight:650!important;line-height:1.25!important;
+ letter-spacing:normal!important;text-transform:none!important;white-space:nowrap!important;
+}
+html body[data-seiko-palette="true"] :is(button,a).appBackControl:hover {background:#ffcb16!important}
+}
+body:has(.app .topbar .moduleMenu) .seikoPhase2Surface {visibility:hidden}
+.phase2Actions:has(> .appBackControl){justify-content:flex-start!important}
+
 body[data-seiko-palette="true"] .app[data-brand-screen] .orderCenterActionMenu>summary{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important}
 /* Payment is a body portal, so explicitly scope the old component's literal colours. */
 body[data-seiko-palette="true"] .billingFormScrim .paymentTargetPicker{background:#fff!important;color:#171A19!important;font-family:"DM Sans",Arial,sans-serif}

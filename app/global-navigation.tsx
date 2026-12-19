@@ -195,6 +195,7 @@ export function GlobalNavigation() {
     const intent = sessionStorage.getItem(NAV_INTENT_KEY) as NavIntent | null;
     if (!intent) return;
     sessionStorage.removeItem(NAV_INTENT_KEY);
+    if(document.referrer && new URL(document.referrer).origin===location.origin && new URL(document.referrer).pathname!=="/") history.replaceState({...history.state,seikoStandalone:intent},"");
     const timer = window.setTimeout(() => {
       const toggle = document.querySelector<HTMLButtonElement>(".app .topbar .menuToggle");
       if (!toggle) return;

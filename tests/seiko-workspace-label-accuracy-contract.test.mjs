@@ -19,7 +19,8 @@ test("Home clear filters is always a working reset", () => {
 });
 
 test("contextual Back navigation uses the locked shared style", () => {
-  assert.match(home, /toLowerCase\(\)\.startsWith\("← back"\)/);
+  const styles=read("app/seiko-workspace-design.css");
+  assert.match(styles,/appBackControl[^}]+width:96px!important[^}]+height:44px!important[^}]+border-radius:999px!important[^}]+background:#ffda45!important/);
   assert.match(home, /contextBackButton/);
   assert.match(orders, /workspaceBackButton contextBackButton/);
   assert.match(orderCss, /\.contextBackButton,\.workspaceBackButton/);
@@ -158,10 +159,10 @@ test("Order Setup return path and label workspace header are source-owned", () =
   const create = read("app/labels/create/page.tsx");
   assert.match(orders, /setupReturnView/);
   assert.match(listCenter, /order-setup-origin/i);
-  assert.match(orders, /onClick=\{onCancel\}>← Back/);
+  assert.match(orders, /onClick=\{onCancel\}>Back/);
   assert.match(orders, /<Field label="Order date" type="date"/i);
   assert.doesNotMatch(orders, /className="orderDateEditor"/);
-  assert.match(create, /backLabel="← Back"/);
+  assert.match(create, /backLabel="Back"/);
   assert.match(labels, /labelWorkspaceBackRow/);
   assert.match(labels, /className="labelHeaderMenuButton"/);
   assert.match(labels, /labelHeaderMenuPrimary/);

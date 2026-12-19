@@ -406,7 +406,7 @@ function ensureSessionBack() {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "textButton finalSessionBack appBackControl";
-    button.textContent = stack.length ? "← Back" : "← Back";
+    button.textContent = "Back";
     button.disabled = !stack.length && window.history.length <= 1;
     button.addEventListener("click", navigateBack);
     head.prepend(button);

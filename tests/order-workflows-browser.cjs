@@ -75,7 +75,7 @@ module.exports = async ({ page, browser, sqlite, order, seed, navigate, base, or
   const cell = page.getByLabel(uiLabel('Contact person / Attn', true),{exact:true});
   await cell.fill('Persisted through Save and Close'); await cell.press('Tab');assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('jinam:seiko:order-setup-draft-v1')).orderId),'unrelated-recovery','editing a saved order without revisions does not overwrite another new-order draft');
   await page.getByRole('button', { name: uiLabel('Save Changes', true), exact: true }).first().click();
-  await page.locator('.orderSetup').waitFor({state:'detached'});await page.locator('.orderDetailPage').getByRole('button',{name:uiLabel('← Back',true),exact:true}).click();await row('SMOKE-001').waitFor();
+  await page.locator('.orderSetup').waitFor({state:'detached'});await page.locator('.orderDetailPage').getByRole('button',{name:uiLabel('Back',true),exact:true}).click();await row('SMOKE-001').waitFor();
   assert.equal(read(order.orderId).details.contactPerson, 'Persisted through Save and Close');assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('jinam:seiko:order-setup-draft-v1')).orderId),'unrelated-recovery','saving an existing order retains unrelated draft recovery');await page.evaluate(()=>localStorage.removeItem('jinam:seiko:order-setup-draft-v1'));
   for (const [status, body, message] of [[502, '<html>Gateway unavailable</html>', 'unreadable response (HTTP 502)'], [401, '<html>Sign in</html>', 'sign-in session has expired'], [200, '{}', 'did not confirm the save']]) {
     await page.unroute('**/api/erp/orders');
@@ -93,7 +93,7 @@ module.exports = async ({ page, browser, sqlite, order, seed, navigate, base, or
     assert.equal(await cell.inputValue(), 'Unsaved failure fixture');
     assert.equal(await page.locator('.orderSaveConfirmation').count(), 0, 'Failed saves never show success');
     assert.equal(read(order.orderId).details.contactPerson, 'Persisted through Save and Close');
-        const leave=()=>page.getByRole('dialog',{name:'Confirm Action',exact:true}).getByRole('button',{name:'Continue',exact:true}).click();await page.getByRole('button', { name: uiLabel('← Back', true), exact: true }).first().click();await leave();
+        const leave=()=>page.getByRole('dialog',{name:'Confirm Action',exact:true}).getByRole('button',{name:'Continue',exact:true}).click();await page.getByRole('button', { name: uiLabel('Back', true), exact: true }).first().click();await leave();
     await row('SMOKE-001').waitFor();
   }
   await page.unroute('**/api/erp/orders');
@@ -123,7 +123,7 @@ module.exports = async ({ page, browser, sqlite, order, seed, navigate, base, or
     await route.fulfill({ status: response.status, contentType: 'application/json', body: await response.text() });
   });
   await page.getByRole('button', { name: uiLabel('Save Changes', true), exact: true }).first().click();
-  await page.locator('.orderSetup').waitFor({state:'detached'});await page.locator('.orderDetailPage').getByRole('button',{name:uiLabel('← Back',true),exact:true}).click();await row('SMOKE-001').waitFor();
+  await page.locator('.orderSetup').waitFor({state:'detached'});await page.locator('.orderDetailPage').getByRole('button',{name:uiLabel('Back',true),exact:true}).click();await row('SMOKE-001').waitFor();
   assert.equal(read(order.orderId).details.contactPerson, 'Unsaved failure fixture');
   await page.reload();
   const homeRow = page.locator('.homeOrderOperationalRow').filter({ hasText: 'SECOND-002' });
@@ -142,27 +142,27 @@ module.exports = async ({ page, browser, sqlite, order, seed, navigate, base, or
   assert.match(await receipt.locator('body').innerText(), /SMOKE-001/);
   assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM seiko_billing_payments WHERE json_extract(data,'$.orderId') = ?").get(order.orderId).n, 2);
   await page.getByRole('button', { name: uiLabel('Close', true), exact: true }).click();
-  await page.getByLabel(uiLabel('SEIKO billing', false)).getByRole('button', { name: uiLabel('← Back', true), exact: true }).click(); await page.locator('.orderCenterHead').waitFor(); await navigate('Orders');
+  await page.getByLabel(uiLabel('SEIKO billing', false)).getByRole('button', { name: uiLabel('Back', true), exact: true }).click(); await page.locator('.orderCenterHead').waitFor(); await navigate('Orders');
   await action('SECOND-002', 'Record payment');
   const otherPayment = page.getByRole('dialog', { name: uiLabel('Record payment · SECOND-002', true), exact: true });
   await otherPayment.getByLabel(uiLabel('Amount received ₹', true), { exact: true }).fill('15');
   await otherPayment.getByRole('button', { name: uiLabel('Save and print', true), exact: true }).click();
   await receipt.getByText(uiLabel('Against order', false), { exact: false }).first().waitFor();
   await page.getByRole('button', { name: uiLabel('Close', true), exact: true }).click();
-  await page.getByLabel(uiLabel('SEIKO billing', false)).getByRole('button', { name: uiLabel('← Back', true), exact: true }).click(); await page.locator('.orderCenterHead').waitFor(); await navigate('Orders');
+  await page.getByLabel(uiLabel('SEIKO billing', false)).getByRole('button', { name: uiLabel('Back', true), exact: true }).click(); await page.locator('.orderCenterHead').waitFor(); await navigate('Orders');
   await action('SMOKE-001', 'Payments & Receipts');
   const history = page.getByRole('region', { name: uiLabel('Payment history', false) });
   await history.getByRole('button').first().waitFor();
   assert.match(await history.innerText(), /Smoke School/i); assert.doesNotMatch(await history.innerText(), /Other School|SECOND-002/i);
   assert.equal(await history.getByRole('button').count(), 2);
-  await page.getByLabel(uiLabel('SEIKO billing', false)).getByRole('button', { name: uiLabel('← Back', true), exact: true }).click(); await page.locator('.orderCenterHead').waitFor(); await navigate('Orders');
+  await page.getByLabel(uiLabel('SEIKO billing', false)).getByRole('button', { name: uiLabel('Back', true), exact: true }).click(); await page.locator('.orderCenterHead').waitFor(); await navigate('Orders');
   for (const [name, title] of [['Create invoice', 'New invoice'], ['Create delivery challan', 'New delivery challan'], ['Create quotation', 'New quotation']]) {
     await action('SMOKE-001', name);
     const editor = page.getByRole('dialog', { name: uiLabel(title, true), exact: true });
     assert.equal(await editor.getByRole('button',{name:'Search Bill Source',exact:true}).getAttribute('data-order-id'), order.orderId);
     assert.equal(await editor.getByLabel(uiLabel('Client name *', true), { exact: true }).inputValue(), 'Smoke School');
     await editor.getByRole('button', { name: uiLabel('Cancel', true), exact: true }).click();
-    await page.getByLabel(uiLabel('SEIKO billing', false)).getByRole('button', { name: uiLabel('← Back', true), exact: true }).click(); await page.locator('.orderCenterHead').waitFor(); await navigate('Orders');
+    await page.getByLabel(uiLabel('SEIKO billing', false)).getByRole('button', { name: uiLabel('Back', true), exact: true }).click(); await page.locator('.orderCenterHead').waitFor(); await navigate('Orders');
   }
   const previousUrl=page.url();await action('SMOKE-001', 'Create labels');
   const labelDialog=page.getByRole('dialog',{name:uiLabel('Label workspace', true),exact:true});await labelDialog.getByRole('heading',{name:uiLabel('Create labels', true),exact:true}).waitFor();

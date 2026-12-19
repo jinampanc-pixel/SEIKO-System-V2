@@ -89,13 +89,11 @@ export function SeikoPhase1() {
       });
 
       const setupBack = document.querySelector<HTMLButtonElement>(".orderSetup .orderPageHead .secondary");
-      if (setupBack && (setupBack.textContent?.trim() || "").toLowerCase() === "cancel") setupBack.textContent = "← Back";
+      if (setupBack && (setupBack.textContent?.trim() || "").toLowerCase() === "cancel") setupBack.textContent = "Back";
       document.querySelectorAll<HTMLButtonElement>("button").forEach(button => {
         const text = button.textContent?.trim();
-        if ((text || "").toLowerCase() === "order center") button.textContent = "← Back";
-        if ((text || "").toLowerCase() === "back" && button.closest(".ordersPage,.orderSetup,.workspacePage")) button.textContent = "← Back";
-        if ((text || "").toLowerCase() === "back" && button.closest(".labelCreateApp,.labelDesigner")) button.textContent = "← Back";
-        if ((button.textContent?.trim() || "").toLowerCase().startsWith("← back")) button.classList.add("contextBackButton","appBackControl");
+        if ((text || "").toLowerCase() === "order center") button.textContent = "Back";
+        if ((button.textContent?.trim() || "").toLowerCase() === "back" && !button.classList.contains("appBackControl")) button.classList.add("contextBackButton","appBackControl");
       });
 
     });

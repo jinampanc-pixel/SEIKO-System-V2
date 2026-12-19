@@ -151,6 +151,44 @@ function load(path, imports = {}) {
       await navigation.getByRole('button',{name:uiLabel(new RegExp(name+'$'),false)}).click();
       }catch(error){fs.mkdirSync('work/browser-failures',{recursive:true});await page.screenshot({path:'work/browser-failures/navigation-failure.png',fullPage:true});fs.writeFileSync('work/browser-failures/navigation-failure.html',await page.content());console.log('Navigation failure',name,await page.evaluate(()=>({active:document.activeElement?.outerHTML.slice(0,300),menus:[...document.querySelectorAll('.moduleMenu')].map(e=>({text:e.textContent,box:JSON.stringify(e.getBoundingClientRect()),style:getComputedStyle(e).cssText})),toggle:document.querySelector('.menuToggle')?.outerHTML})));throw error;}
     };
+    if(process.argv.includes('--back-navigation')){
+      for(const [name,selector] of [['Labels','.labelLauncher'],['Orders','.ordersPage'],['Production','.productionSimpleFlow']]){
+        await navigate(name);
+        const origin=page.locator(selector+':visible').first();
+        await origin.waitFor({timeout:8000});
+        const check=async root=>{
+          const control=root.getByRole('button',{name:'Back',exact:true}).first();
+          await control.waitFor({timeout:5000});
+          await page.mouse.move(0,0);
+          const style=await control.evaluate(el=>{
+            const css=getComputedStyle(el);
+            return [css.width,css.height,css.backgroundColor,css.borderRadius,el.getBoundingClientRect().x,el.getBoundingClientRect().y,document.querySelector(".app .topbar").getBoundingClientRect().bottom];
+          });
+          console.log(name,style);
+          if(Math.abs(style[5]-style[6]-16)>1||Math.abs(style[4]-Math.max(16,Math.min(36,page.viewportSize().width*.02)))>1)throw Error('Unexpected Back position');
+          if(!['rgb(255, 218, 69)','rgb(255, 203, 22)'].includes(style[2])||[style[0],style[1],style[3]].join('|')!=='96px|44px|999px')throw Error('Unexpected Back style');
+          return control;
+        };
+        await check(origin);
+        if(name==='Orders'){
+          await require('./open-order-setup.cjs')(origin.locator('.orderRow').first());
+          await page.locator('.orderSetup:visible').first().waitFor({timeout:6000});
+        }
+        await navigate('Billing');
+        const billing=page.locator('.seikoPhase2Surface');
+        await (await check(billing)).click();
+        await billing.waitFor({state:'detached',timeout:5000});
+        if(name==='Orders'){
+          const setup=page.locator('.orderSetup:visible').first();
+          await setup.waitFor({timeout:5000});
+          const overview=page.locator('.orderOverviewHeader:visible').first();
+          await (await check(overview)).click();
+          await setup.waitFor({state:'hidden',timeout:5000});
+        }
+        await origin.waitFor({timeout:5000});
+      }
+      return;
+    }
     if (process.argv.includes('--large-orders')) {
       const started = Date.now();
       const home = page.locator('.seikoOperationalDashboard');
@@ -254,7 +292,7 @@ function load(path, imports = {}) {
     const correctedReceipt=JSON.parse(sqlite.prepare('SELECT data FROM seiko_billing_payments').get().data);
     assert.equal(correctedReceipt.amount,55);assert.equal(correctedReceipt.reference,'Corrected reference');assert.equal(correctedReceipt.revision,1);assert.ok(correctedReceipt.receiptNumber.startsWith('RCP-'));
     await page.getByRole('button', { name: uiLabel('Close', true), exact: true }).click();
-    await surface.getByRole('button', { name: uiLabel('← Back', true), exact: true }).click();
+    await surface.getByRole('button', { name: uiLabel('Back', true), exact: true }).click();
     assert.equal(await surface.count(), 0);
     await navigate('(Home|Overview)');
     await page.locator('.seikoDashboardActivityHead b').filter({hasText:/^Orders$/}).waitFor();

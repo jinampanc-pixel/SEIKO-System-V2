@@ -70,3 +70,25 @@ test("module Back follows the actual path and temporary order review preserves t
  const {default:ts}=await import('typescript'),{default:vm}=await import('node:vm');const exports={};vm.runInNewContext(ts.transpileModule(readFileSync('app/app-navigation.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,require:()=>({})});const move=exports.moduleNavigation;
  let state={current:'home',history:[]};state=move(state,{type:'open',module:'orders'});state=move(state,{type:'open',module:'production'});assert.equal(state.history.at(-1),'orders');state=move(state,{type:'back'});assert.equal(state.current,'orders');state=move(state,{type:'replace',module:'scan'});assert.equal(state.history.at(-1),'home');state=move(state,{type:'back'});assert.equal(state.current,'home');state=move(state,{type:'back'});assert.equal(state.current,'home');assert.equal(state.history.length,0);state=move(state,{type:'open',module:'labels'});assert.equal(move(state,{type:'open',module:'labels'}).history.length,1);assert.equal(move(state,{type:'reset'}).history.length,0);
 });
+
+test("Billing returns through the actual module, including repeat visits", async () => {
+ const {default:ts}=await import("typescript");
+ const {default:vm}=await import("node:vm");
+ const exports={};
+ vm.runInNewContext(ts.transpileModule(readFileSync("app/app-navigation.ts","utf8"),{
+   compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}
+ }).outputText,{exports,require:()=>({})});
+ const move=exports.moduleNavigation;
+ for(const origin of ["orders","labels","production"]){
+   const start=move({current:"home",history:[]},{type:"open",module:origin});
+   const resume=()=>{};
+   for(const destination of ["scan",origin]){
+     const next=move(start,{type:"open",module:destination,resume});
+     assert.equal(next.returns.at(-1),resume);
+     const returned=move(next,{type:"back"});
+     assert.equal(returned.current,origin);
+     assert.equal(returned.returns.at(-1),undefined);
+     assert.equal(move(returned,{type:"back"}).current,"home");
+   }
+ }
+});

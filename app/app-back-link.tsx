@@ -7,5 +7,5 @@ export function AppBackLink({href='/',className='appBackControl'}:{href?:string;
   try{const saved=JSON.parse(sessionStorage.getItem('jinam:standalone-return')||'null');if(saved?.intent==='settings'&&typeof saved.url==='string'&&saved.url.startsWith('/')&&!saved.url.startsWith('//')){event.preventDefault();sessionStorage.removeItem('jinam:standalone-return');sessionStorage.setItem('jinam:navigation-intent','settings');location.assign(saved.url);return;}}catch{/* The native link remains available. */}
   try{if(document.referrer&&new URL(document.referrer).origin===location.origin&&history.length>1){event.preventDefault();history.back();}}catch{/* Use the safe app fallback. */}
  };
- return <a href={href} className={className} onClick={back}>← Back</a>;
+ return <a href={href} className={className} onClick={back}>Back</a>;
 }

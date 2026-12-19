@@ -150,7 +150,7 @@ export function SeikoMethSync() {
     <section className="seikoPhase2Surface" aria-label="SEIKO MeTh Manufacturing">
       <header className="seikoPhase2Head">
         <div>
-          <button className="secondary appBackControl" onClick={() => {setOpen(false);window.dispatchEvent(new Event("seiko:home"));}}>← Back</button>
+          <button className="secondary appBackControl" onClick={() => setOpen(false)}>Back</button>
           <small>SEIKO ↔ METH</small>
           <h1>MeTh Manufacturing</h1>
 

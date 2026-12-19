@@ -167,7 +167,7 @@ test("Save label set stays in header actions and Ctrl or Cmd S asks what to save
 
 test("editing an existing order returns to its actual setup origin", () => {
   assert.match(orders, /setView\(existingOrder \? setupReturnView : "workspace"\)/i);
-  assert.match(orders, /onClick=\{onCancel\}>← Back/);
+  assert.match(orders, /onClick=\{onCancel\}>Back/);
   assert.match(orders, /screenBack\(\)/);
 });
 

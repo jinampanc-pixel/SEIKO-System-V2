@@ -97,7 +97,7 @@ export default function SavedLabelPrintPage() {
   };
 
   if (!ready) return <main style={{ padding: 32 }}><b>Preparing Labels for Print…</b></main>;
-  if (!task || !order || missingSources) return <main style={{ padding: 32 }}><h1>Label Set or Source Order Unavailable</h1><button type="button" onClick={() => history.back()} className="appBackControl">Back to Labels</button></main>;
+  if (!task || !order || missingSources) return <main style={{ padding: 32 }}><button type="button" onClick={() => history.length>1 ? history.back() : location.assign("/")} className="appBackControl">Back</button><h1>Label Set or Source Order Unavailable</h1></main>;
 
   const isPackingPerson = task.purpose === "packing" && task.sourceMode === "person";
   return <main className="savedLabelPrintRoute" style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 32, background: "#f5f1eb", color: "#102d49" }}>

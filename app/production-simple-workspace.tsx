@@ -106,7 +106,7 @@ export function Production({businessId,canManage,initialOrderId,initialMembers,o
  const changeSelection=(id:string,checked:boolean)=>{setBusy(true);setSelected(current=>checked?[...new Set([...current,id])]:current.filter(value=>value!==id));};
  const back=()=>{if(viewing){setOpenId('');setLocalHandoff(null);setCreating(documentFromCreation);setError('');return;}if(creating){if(initialOrderId||members){onHome();return;}setCreating(false);setSelected([]);setError('');return;}onHome();};
  return <section className={'page productionWorkspace productionSimpleFlow'+(active?' hasOpenDocument':'')}>
-  <button type="button" className="secondary appBackControl productionNoPrint" onClick={back}>← Back</button>
+  <button type="button" className="secondary appBackControl productionNoPrint" onClick={back}>Back</button>
   <header className="productionWorkspaceHead"><h1>{active?active.number==='New draft'?'Production Handoff':active.number:creating?'Create Handoff':'Production Handoffs'}</h1>{!viewing&&<button type="button" className="secondary productionNoPrint" disabled={busy} onClick={()=>setRevision(value=>value+1)}>Refresh</button>}</header>
   {error&&<DismissibleMessage role="alert" className="productionSaveError">{error}</DismissibleMessage>}
   {viewing&&!active&&<p role="status">Opening Handoff…</p>}

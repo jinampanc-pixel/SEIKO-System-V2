@@ -6,7 +6,7 @@ import { learnCatalog } from "./lib/catalog-client";
 
 
 
-import { requestAppNavigation } from "./app-navigation";
+import { requestAppNavigation, returnToStandalone } from "./app-navigation";
 import { useDialogInteractions } from "./dialog-interactions";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -43,9 +43,21 @@ export function SeikoPhase2() {
   useDialogInteractions();
   const businessId = "seiko";
   const orders = useCachedOrders(businessId);
-  const [view, setView] = useState<Phase2View>(null);
-  useEffect(()=>{if(new URLSearchParams(window.location.search).get("screen")==="billing")setView("billing");},[]);
   const [reviewingOrder,setReviewingOrder]=useState(false);
+  const [trail,setTrail]=useState<Phase2View[]>([]);
+  const view=trail.at(-1)??null;
+  const setView=(next:Phase2View)=>setTrail(path=>!next?[]:path.at(-1)===next?path:[...path,next]);
+  useEffect(()=>{
+    if(!view||reviewingOrder)return;
+    const leave=(event:Event)=>{
+      (event as CustomEvent).detail.resume=()=>setTrail(trail);
+      setTrail([]);
+    };
+    window.addEventListener("seiko:leave-surface",leave);
+    return()=>window.removeEventListener("seiko:leave-surface",leave);
+  },[trail,view,reviewingOrder]);
+  useEffect(()=>{if(new URLSearchParams(window.location.search).get("screen")==="billing")setView("billing");},[]);
+
   useEffect(()=>{const open=()=>setReviewingOrder(true),resume=()=>setReviewingOrder(false);window.addEventListener("seiko:open-order-service",open);window.addEventListener("seiko:resume-billing",resume);return()=>{window.removeEventListener("seiko:open-order-service",open);window.removeEventListener("seiko:resume-billing",resume);};},[]);
   const [billingAction, setBillingAction] = useState<"payment" | "payments" | "documents" | "invoice" | "quotation" | "challan" | null>(null);
   const [billingOrderId, setBillingOrderId] = useState("");
@@ -160,12 +172,12 @@ export function SeikoPhase2() {
   if (!view || typeof document === "undefined") return null;
 
   return createPortal(<section className="seikoPhase2Surface" style={reviewingOrder?{display:"none"}:undefined} aria-label={`SEIKO ${view}`}>
-    <header className="phase2BrandHeader"><button type="button" className="globalHomeLogo" aria-label="Go to Home" onClick={()=>window.dispatchEvent(new Event("seiko:home"))}><img src="/brands/seiko-uniforms-v1/logo-black.svg" alt="Seiko Uniforms"/></button><button type="button" className="menuToggle" aria-label="Open Billing Navigation" onClick={()=>requestAppNavigation(()=>{setView(null);document.querySelector<HTMLButtonElement>('.app .topbar .menuToggle[aria-expanded="false"]')?.click();})}><span/><span/><span/></button></header><header className="seikoPhase2Head"><div><button type="button" className="secondary appBackControl" onClick={() => requestAppNavigation(()=>setView(null))}>← Back</button><h1>{view === "clients" ? "Client Library" : view === "products" ? "Catalog" : view === "templates" ? "Document Templates" : "Billing"}</h1></div></header>
+    <header className="phase2BrandHeader"><button type="button" className="globalHomeLogo" aria-label="Go to Home" onClick={()=>window.dispatchEvent(new Event("seiko:home"))}><img src="/brands/seiko-uniforms-v1/logo-black.svg" alt="Seiko Uniforms"/></button><button type="button" className="menuToggle" aria-label="Open Billing Navigation" onClick={()=>requestAppNavigation(()=>{document.querySelector<HTMLButtonElement>('.app .topbar .menuToggle[aria-expanded="false"]')?.click();})}><span/><span/><span/></button></header><header className="seikoPhase2Head"><div><button type="button" className="secondary appBackControl" onClick={() => requestAppNavigation(()=>{if(trail.length===1&&returnToStandalone(view))return;setTrail(path=>path.slice(0,-1));})}>Back</button><h1>{view === "clients" ? "Client Library" : view === "products" ? "Catalog" : view === "templates" ? "Document Templates" : "Billing"}</h1></div></header>
     {view === "clients" && <SeikoClientDirectory legacyRecords={clients}/>} {/* shared client directory */}
     {libraryError&&view==="products"&&<DismissibleMessage role="alert">{libraryError}</DismissibleMessage>}
     {view === "products" && <GarmentCatalog/>} {/* shared garment and set Catalog */}
     {view === "billing" && <SeikoBillingWorkspace suspended={reviewingOrder} key={billingRequestId} initialOrderId={billingOrderId} orders={orders} legacyDocuments={documents} legacyPayments={payments} initialAction={billingAction} onActionHandled={() => setBillingAction(null)}/>}
-    {view === "templates" && <TemplateManager templates={templates} onChange={saveTemplates}/>} 
+    {view === "templates" && <TemplateManager templates={templates} onChange={saveTemplates}/>}
   </section>, document.body);
 }
 
