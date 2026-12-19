@@ -69,7 +69,7 @@ body[data-seiko-palette="true"] :is(.orderCenterHead .primary,.orderSelectionToo
 /* Keep visibility under the owning screen's control (embedded and print views hide duplicates). */
 @layer backControl {
 .appBackControl[data-scroll-back]{position:relative!important;z-index:30;translate:0 var(--back-offset);box-shadow:0 2px 8px #171a1926!important}
-.appBackControl[data-scroll-back="hidden"]:not(:focus-visible){opacity:0!important;pointer-events:none!important}
+.appBackControl:not([data-scroll-back]):not(:focus-visible){opacity:0!important;pointer-events:none!important}
 
 body[data-seiko-palette="true"] .app :is(.ordersPage,.orderDetailPage,.labelLauncher,.productionSimpleFlow,.orderSetup:not(.orderSetupEmbedded),.moduleBackRow) {
  margin-top:0!important;
@@ -89,9 +89,9 @@ html body :is(button,a).appBackControl,
 html body[data-seiko-palette="true"] :is(button,a).appBackControl {
  display:inline-flex;align-items:center!important;justify-content:center!important;
  box-sizing:border-box!important;flex:none!important;align-self:flex-start!important;justify-self:start!important;
- width:72px!important;min-width:72px!important;height:36px!important;min-height:36px!important;
- margin:0 0 8px!important;padding:0!important;border:0!important;border-radius:999px!important;
- background:var(--brand-lemon,#F5F238)!important;color:var(--brand-black,#171A19)!important;box-shadow:none!important;
+ width:72px!important;min-width:72px!important;height:44px!important;min-height:44px!important;
+ margin:0 0 0!important;padding:0!important;border:4px solid transparent!important;border-inline-width:0!important;border-radius:999px!important;
+ background:var(--brand-lemon,#F5F238)!important;background-clip:padding-box!important;color:var(--brand-black,#171A19)!important;box-shadow:none!important;
  font-family:inherit!important;text-decoration:none!important;text-align:center!important;
  font-size:14px!important;font-weight:650!important;line-height:1.25!important;
  letter-spacing:normal!important;text-transform:none!important;white-space:nowrap!important;

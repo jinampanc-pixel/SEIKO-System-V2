@@ -1,43 +1,50 @@
 "use client";
 import {useEffect} from "react";
 
-// Move the actual Back control so its navigation and unsaved-change guards stay intact.
+// Reveal the original control, keeping the screen's own history and draft guards.
 export function ScrollBackControls(){
  useEffect(()=>{
-  const positions=new WeakMap<Element,number>();
   const active=new Map<HTMLElement,number>();
-  function reset(button:HTMLElement){
-   button.removeAttribute("data-scroll-back");
-   button.style.removeProperty("--back-offset");
-   active.delete(button);
+  let timer=0,frame=0;
+  function hide(){
+   for(const button of active.keys()){
+    button.removeAttribute("data-scroll-back");
+    button.style.removeProperty("--back-offset");
+   }
+   active.clear();
   }
-  function scroll(event:Event){
-   const host=event.target===document?document.scrollingElement:event.target;
-   if(!(host instanceof Element))return;
-   const y=Math.max(0,host.scrollTop);
-   const previous=positions.get(host)??0;
-   if(y===previous)return;
-   positions.set(host,y);
-   const top=host===document.scrollingElement?0:host.getBoundingClientRect().top;
-   for(const button of host.querySelectorAll<HTMLElement>(".appBackControl")){
-    if(!button.getClientRects().length){reset(button);continue;}
-    let parent=button.parentElement;
-    while(parent&&parent!==host){
-     if(getComputedStyle(parent).position==="fixed"||parent.scrollHeight>parent.clientHeight&&/auto|scroll/.test(getComputedStyle(parent).overflowY))break;
-     parent=parent.parentElement;
+  function show(){
+   frame=0;
+   for(const button of document.querySelectorAll<HTMLElement>(".appBackControl")){
+    if(!button.getClientRects().length||button.closest("[inert],[hidden]"))continue;
+    let top=0;
+    for(let parent=button.parentElement;parent&&parent!==document.body;parent=parent.parentElement){
+     if(/auto|scroll/.test(getComputedStyle(parent).overflowY)){
+      top=Math.max(top,parent.getBoundingClientRect().top);
+      break;
+     }
     }
-    if(parent!==host)continue;
     const original=button.getBoundingClientRect().top-(active.get(button)??0);
-    if(y<8||original>=top+12){reset(button);continue;}
     const offset=Math.max(0,top+12-original);
     active.set(button,offset);
     button.style.setProperty("--back-offset",offset+"px");
-    button.dataset.scrollBack=y<previous?"shown":"hidden";
+    button.dataset.scrollBack="shown";
    }
-   for(const button of active.keys())if(!button.isConnected)active.delete(button);
+   window.clearTimeout(timer);
+   timer=window.setTimeout(hide,2000);
   }
-  document.addEventListener("scroll",scroll,{capture:true,passive:true});
-  return()=>{document.removeEventListener("scroll",scroll,true);active.forEach((_,button)=>reset(button));};
+  function reveal(){
+   if(!frame)frame=window.requestAnimationFrame(show);
+  }
+  // Wheel and touch also work at the page boundary and on short screens.
+  const events=["scroll","wheel","touchmove"];
+  for(const event of events)document.addEventListener(event,reveal,{capture:true,passive:true});
+  return()=>{
+   for(const event of events)document.removeEventListener(event,reveal,true);
+   window.cancelAnimationFrame(frame);
+   window.clearTimeout(timer);
+   hide();
+  };
  },[]);
  return null;
 }

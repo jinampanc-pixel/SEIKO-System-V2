@@ -90,7 +90,7 @@ const { spawn } = require('node:child_process');
       assert.equal(route.request().resourceType(), 'document'); homeDocumentRequests++;
       await route.fulfill({ contentType: 'text/html', body: '<!doctype html><html><body><h1>Home</h1></body></html>' });
     });
-    await page.getByRole('link', { name: uiLabel('Back', true), exact: true }).click();
+    await require('./click-back.cjs')(page.getByRole('link', { name: uiLabel('Back', true), exact: true }));
     await page.waitForURL('http://127.0.0.1:5183/');
     await page.getByRole('heading', { name: uiLabel('Home', true), exact: true }).waitFor();
     assert.equal(homeDocumentRequests, 1, 'Back to Home must load the Home document');

@@ -159,6 +159,7 @@ function load(path, imports = {}) {
         const check=async root=>{
           const control=root.getByRole('button',{name:'Back',exact:true}).first();
           await control.waitFor({timeout:5000});
+          await control.dispatchEvent('wheel',{deltaY:-40});
           await page.mouse.move(0,0);
           const style=await control.evaluate(el=>{
             const css=getComputedStyle(el);
@@ -166,7 +167,7 @@ function load(path, imports = {}) {
           });
           console.log(name,style);
           if(Math.abs(style[5]-style[6]-16)>1||Math.abs(style[4]-Math.max(16,Math.min(36,page.viewportSize().width*.02)))>1)throw Error('Unexpected Back position');
-          if(style[2]!=='rgb(245, 242, 56)'||[style[0],style[1],style[3]].join('|')!=='72px|36px|999px')throw Error('Unexpected Back style');
+          if(style[2]!=='rgb(245, 242, 56)'||[style[0],style[1],style[3]].join('|')!=='72px|44px|999px')throw Error('Unexpected Back style');
           return control;
         };
         await check(origin);
@@ -292,7 +293,7 @@ function load(path, imports = {}) {
     const correctedReceipt=JSON.parse(sqlite.prepare('SELECT data FROM seiko_billing_payments').get().data);
     assert.equal(correctedReceipt.amount,55);assert.equal(correctedReceipt.reference,'Corrected reference');assert.equal(correctedReceipt.revision,1);assert.ok(correctedReceipt.receiptNumber.startsWith('RCP-'));
     await page.getByRole('button', { name: uiLabel('Close', true), exact: true }).click();
-    await surface.getByRole('button', { name: uiLabel('Back', true), exact: true }).click();
+    await require('./click-back.cjs')(surface.getByRole('button', { name: uiLabel('Back', true), exact: true }));
     assert.equal(await surface.count(), 0);
     await navigate('(Home|Overview)');
     await page.locator('.seikoDashboardActivityHead b').filter({hasText:/^Orders$/}).waitFor();
