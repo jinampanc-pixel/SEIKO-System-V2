@@ -15,10 +15,14 @@ await require('./setup-dialog.cjs')(page,'Pricing'); await page.locator('.priceR
  const updated=JSON.parse(sqlite.prepare("SELECT document_json FROM erp_orders WHERE id=?").get(o.orderId).document_json);assert.equal(updated.commerce.rules[0].contents.length,1);assert.deepEqual(updated.commerce.rules[0].contents[0].alternatives,['female-variant']);
  const receive=async(id,amount,orderId="")=>{const response=await billing.POST(new Request(base+'/api/erp/billing',{method:'POST',body:JSON.stringify({operation:'payment',payment:{id,invoiceId:"",orderId,clientName:"Existing Quick Payer",clientPhone:"9999999999",amount,date:"2026-10-01",mode:"Cash",reference:id,notes:""}})}));const result=await response.json();assert.equal(response.status,200,JSON.stringify(result));return result.payments.find(payment=>payment.id===id);};
  await navigate('Billing');
- const recentButton=page.getByRole('button',{name:'Billing: Last updated first'});
- assert.equal(await recentButton.getAttribute('aria-pressed'),'true');
- await recentButton.click();assert.equal(await recentButton.getAttribute('aria-pressed'),'false');
- await recentButton.click();assert.equal(await recentButton.getAttribute('aria-pressed'),'true');
+ const recentButton=page.getByRole('button',{name:'Sort Billing'});
+ await recentButton.click();
+ const latest=page.getByRole('button',{name:/Last updated first/i});
+ assert.equal(await latest.getAttribute('aria-pressed'),'true');
+ await page.getByRole('button',{name:/Amount · highest/}).click();
+ await recentButton.click();
+ assert.equal(await latest.getAttribute('aria-pressed'),'false');
+ await latest.click();
  await page.locator('.billingCreateMenu>summary').click();
  await page.waitForFunction(()=>!document.querySelector('.billingCreateMenu button')?.disabled);
  // Record the advance after Billing has loaded to test stale ledgers.

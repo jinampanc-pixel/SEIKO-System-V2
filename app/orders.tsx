@@ -1,4 +1,5 @@
 "use client";
+import {orderSorts,sortedRows,updatedTime,useRecentSort} from "./recent-sort";
 import {OrderSetupDialogs} from "./order-setup-dialogs";
 import {OrderScreenSummary,OrderSummaryDialog} from "./seiko-workspace-design";
 import {appPrompt} from "./app-confirm";
@@ -94,10 +95,11 @@ export function Orders({ onAssistantContext, businessId, canManageSuggestions = 
   const selectedOrders=useMemo(()=>orders.filter(o=>selectedOrderIds.includes(o.orderId)),[orders,selectedOrderIds]);
   const [archivedOnly, setArchivedOnly] = useState(false);
   const [centerPage, setCenterPage] = useState(1);
-  const [orderTool,setOrderTool]=useState<"search"|"filters"|"sort"|null>(null);
+  const [orderTool,setOrderTool]=useState<"search"|"filters"|null>(null);
   const orderSearchInput=useRef<HTMLInputElement>(null);
   useEffect(()=>{if(orderTool==="search")orderSearchInput.current?.focus();},[orderTool]);
-  const [centerSort,setCenterSort]=useState("updated"),[previewOrderId,setPreviewOrderId]=useState("");
+  const {recent:centerSort,sortControl}=useRecentSort("Orders",()=>setCenterPage(1),orderSorts);
+  const [previewOrderId,setPreviewOrderId]=useState("");
   const [centerFilters, setCenterFilters] = useState({ status: "", clientType: "", product: "", delivery: "all" });
   useEffect(() => {
     const changed = (event: Event) => {
@@ -174,7 +176,7 @@ export function Orders({ onAssistantContext, businessId, canManageSuggestions = 
   const openWorkspace = (order: SeikoOrder,management:boolean|string=false,edit=false) => {editingFromWorkspace.current=false;setInlineEditing(edit);if(edit){setupBase.current=structuredClone(order);setSetupReturnView("workspace");}setManagementOnOpen(management); setServiceGroup("all");setSaveNotice(null); setCurrent(structuredClone(order)); setView("workspace"); };
   const searchEntries = useMemo(() => orders.map(order => ({ order, text: JSON.stringify([order.details, order.status, order.products, order.records]).toLowerCase() })), [orders]);
   const detailResults=useMemo(()=>detailFilters.length?new Map(orders.map(order=>[order.orderId,matchingOrderDetails(order,detailFilters)])):null,[orders,detailFilters]);
-  const filtered = useMemo(() => searchEntries.filter(({ order, text }) => {
+  const filtered = useMemo(() => sortedRows(searchEntries.filter(({ order, text }) => {
     if (order.archived !== archivedOnly || !selectingOrders&&selectedOrderIds.length>0&&!selectedOrderIds.includes(order.orderId) || !text.includes(query.trim().toLowerCase()) || detailResults&&!detailResults.get(order.orderId)?.matches) return false;
     if (centerFilters.status && (visibleOrderStatus(order.status,trackingStatuses.get(order.orderId))) !== centerFilters.status) return false;
     if (centerFilters.clientType && order.details.clientType !== centerFilters.clientType) return false;
@@ -186,7 +188,10 @@ export function Orders({ onAssistantContext, businessId, canManageSuggestions = 
       if (due !== centerFilters.delivery) return false;
     }
     return true;
-  }).map(entry => entry.order).sort((a,b)=>centerSort==="client"?a.details.clientName.localeCompare(b.details.clientName):centerSort==="order"?a.details.orderNo.localeCompare(b.details.orderNo,undefined,{numeric:true}):centerSort==="delivery"?(a.details.deliveryDate||"9999").localeCompare(b.details.deliveryDate||"9999"):(Date.parse(b.updatedAt)||0)-(Date.parse(a.updatedAt)||0)), [centerSort,archivedOnly, centerFilters, searchEntries, query, trackingStatuses,detailResults,selectedOrderIds,selectingOrders]);
+  }).map(entry => entry.order),centerSort,(order,field)=>{
+    const d=order.details;
+    return field==="client"?d.clientName:field==="order"?d.orderNo:field==="delivery"?d.deliveryDate:field==="date"?d.orderDate:updatedTime(order);
+  }), [centerSort,archivedOnly, centerFilters, searchEntries, query, trackingStatuses,detailResults,selectedOrderIds,selectingOrders]);
   const centerPageCount = Math.max(1, Math.ceil(filtered.length / 10));
   const safeCenterPage = Math.min(centerPage, centerPageCount);
   const visible = filtered.slice((safeCenterPage - 1) * 10, safeCenterPage * 10);
@@ -214,9 +219,7 @@ export function Orders({ onAssistantContext, businessId, canManageSuggestions = 
     <div className="ordersIconBar" role="group" aria-label="Order list tools">
       <button type="button" title="Search Orders" aria-label="Search Orders" aria-expanded={orderTool==="search"} data-active={Boolean(query)} onClick={()=>setOrderTool(orderTool==="search"?null:"search")}><SearchIcon/></button>
       <button type="button" title="Filter Orders" aria-label="Filter Orders" aria-expanded={orderTool==="filters"} data-active={Boolean(detailFilters.length||centerFilters.status||centerFilters.clientType||centerFilters.delivery!=="all"||archivedOnly)} onClick={()=>setOrderTool(orderTool==="filters"?null:"filters")}><FilterIcon/></button>
-      {businessId==="seiko"&&<button type="button" title="Sort Orders" aria-label="Sort Orders" aria-expanded={orderTool==="sort"} data-active={centerSort!=="updated"} onClick={()=>setOrderTool(orderTool==="sort"?null:"sort")}>
-        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><path d="M3 6h18M3 12h12M3 18h6"/></svg>
-      </button>}
+      {businessId==="seiko"&&sortControl}
       <button type="button" aria-pressed={selectingOrders} title={selectingOrders?"Done Selecting":"Select Orders"} aria-label={selectingOrders?"Done Selecting":"Select Orders"} onClick={()=>setSelectingOrders(value=>!value)}>
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 4 4 10-10"/></svg>
       </button>
@@ -225,7 +228,6 @@ export function Orders({ onAssistantContext, businessId, canManageSuggestions = 
       <input ref={orderSearchInput} aria-label="Search Orders" value={query} onChange={event=>{setQuery(event.target.value);setCenterPage(1);}} placeholder="Search order, client, type or status" onKeyDown={event=>{if(event.key==="Escape"){setQuery("");setCenterPage(1);setOrderTool(null);}}}/>
       {query&&<button type="button" className="uiIconButton" aria-label="Clear Search" onClick={()=>{setQuery("");setCenterPage(1);}}><CloseIcon/></button>}
     </div>}
-    {orderTool==="sort"&&<div className="orderTools"><label className="uniformsSortControl">Sort by<select aria-label="Sort Orders" value={centerSort} onChange={event=>{setCenterSort(event.target.value);setCenterPage(1);}}><option value="updated">Recently updated</option><option value="order">Order number</option><option value="client">Client name</option><option value="delivery">Delivery date</option></select></label></div>}
     <div className="orderSelectionTools">{selectedOrderIds.length>0&&<><strong>{selectedOrderIds.length} Orders Selected</strong><button type="button" className="secondary" onClick={()=>{setSelectedOrderIds([]);setDetailFilters([]);setCenterPage(1);}}>Clear Selection</button></>}</div>
     <OrderDetailFilters expanded={orderTool==="filters"} orders={selectedOrders.length?selectedOrders:orders.filter(o=>o.archived===archivedOnly)} scope={selectedOrders.length?selectedOrders:filtered} orderControls={<><label>Status<select aria-label="Filter Order Status" value={centerFilters.status} onChange={e=>{setCenterFilters({...centerFilters,status:e.target.value});setCenterPage(1);}}><option value="">All</option>{[...new Set(orders.map(o=>visibleOrderStatus(o.status,trackingStatuses.get(o.orderId))))].map(v=><option key={v}>{v}</option>)}</select></label><label>Client Type<select aria-label="Filter Client Type" value={centerFilters.clientType} onChange={e=>{setCenterFilters({...centerFilters,clientType:e.target.value});setCenterPage(1);}}><option value="">All</option>{[...new Set(orders.map(o=>o.details.clientType))].filter(Boolean).map(v=><option key={v}>{v}</option>)}</select></label><label>Delivery<select aria-label="Filter Delivery" value={centerFilters.delivery} onChange={e=>{setCenterFilters({...centerFilters,delivery:e.target.value});setCenterPage(1);}}><option value="all">All</option><option value="due7">Due In 7 Days</option><option value="overdue">Overdue</option><option value="none">Not Scheduled</option></select></label><label>Orders<select aria-label="Filter Order List" value={archivedOnly?'archived':'active'} onChange={e=>{setArchivedOnly(e.target.value==='archived');setCenterPage(1);}}><option value="active">Active</option><option value="archived">Archived</option></select></label></>} value={detailFilters} onChange={next=>{setDetailFilters(next);setCenterPage(1);}}/><section className="orderList panel">{visible.length ? visible.map(order => <article className="orderRow" data-order-source="react" key={order.orderId}>
       <div className="orderCenterInfo">{selectingOrders&&<input className="orderSelectCheckbox" type="checkbox" aria-label={"Select Order "+order.details.orderNo} checked={selectedOrderIds.includes(order.orderId)} onClick={e=>e.stopPropagation()} onChange={e=>{setSelectedOrderIds(ids=>e.target.checked?[...ids,order.orderId]:ids.filter(id=>id!==order.orderId));setDetailFilters([]);setCenterPage(1);}}/>}<b>{order.details.orderNo}</b><span>{order.details.clientName}</span><small>{order.details.clientType} · {order.records.length} Person/Record Entries · {order.revisions.length} Revisions</small>{businessId === "seiko" && <span className="uniformsOrderDelivery">Delivery: {order.details.deliveryDate ? new Date(order.details.deliveryDate+"T00:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}) : "Not scheduled"}</span>}<button type="button" className="uniformsPreviewOrder" onClick={event=>{event.stopPropagation();setPreviewOrderId(order.orderId);}}>View Summary</button></div>

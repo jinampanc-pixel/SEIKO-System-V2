@@ -1,5 +1,5 @@
 "use client";
-import { recentFirst, useRecentSort } from "./recent-sort";
+import { labelSorts, sortedRows, updatedTime, useRecentSort } from "./recent-sort";
 import {appNotice} from "./app-confirm";
 import { DismissibleMessage } from "./dismissible-message";
 
@@ -216,7 +216,7 @@ function packingBatchType(batch: SavedLabelBatch) {
 
 export function LabelLauncher({businessId,focusedOrder,onOpen,onBack,backLabel="Back"}:{onBack?:()=>void;backLabel?:string;businessId:string;focusedOrder?:SeikoOrder|null;onOpen:(order:SeikoOrder,purpose:"production"|"packing"|"inventory")=>void;onOpenOrders:()=>void}){
   const [query,setQuery]=useState("");
-  const {recent,sortControl}=useRecentSort("Labels");
+  const {recent,sortControl}=useRecentSort("Labels",undefined,labelSorts);
   const [batchQuery,setBatchQuery]=useState("");
   const [labelSearchOpen,setLabelSearchOpen]=useState(false);
   const labelSearchInput=useRef<HTMLInputElement>(null);
@@ -235,7 +235,12 @@ export function LabelLauncher({businessId,focusedOrder,onOpen,onBack,backLabel="
   const allowedPurposes=focusedOrder?([['production','Production'],['packing','Packing']] as const):([['production','Production'],['packing','Packing'],['inventory','Inventory']] as const);
   const matchingBatches=batches.filter(batch=>(batch.recordKind||"saved")===batchList&&(!focusedOrder||batch.orderId===focusedOrder.orderId)&&(batchFilter==="all"||batch.purpose===batchFilter)&&`${batch.name} ${batch.orderNo} ${batch.client} ${packingBatchType(batch)}`.toLowerCase().includes(batchQuery.toLowerCase()));
   const savedHistory=useSavedOutputRecords(businessId,"labels",matchingBatches.map(batch=>batch.id));
-  const visibleBatches=recentFirst(matchingBatches,recent,batch=>savedHistory.records[batch.id]?.savedAt);
+  const visibleBatches=sortedRows(matchingBatches,recent,(batch,field)=>{
+    if(field==="name")return batch.name;
+    if(field==="order")return batch.orderNo;
+    if(field==="client")return batch.client;
+    return field==="date"?batch.createdAt:updatedTime(batch,savedHistory.records[batch.id]?.savedAt);
+  });
   const openBatch=(batch:SavedLabelBatch)=>{const order=orders.find(item=>item.orderId===batch.orderId);if(!order)return;sessionStorage.setItem(`jinam:${businessId}:labels:open-task`,batch.id);openLabelCreation({businessId,orderId:order.orderId,purpose:batch.purpose,taskId:batch.id})};
   return <div className="page labelLauncher">
     <section className="labelLauncherHead"><div>{onBack&&<button type="button" className="finalSessionBack appBackControl" onClick={onBack}>{backLabel}</button>}<p className="eyebrow">LABELS</p><h2>Labels</h2></div></section>

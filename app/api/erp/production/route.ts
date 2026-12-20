@@ -4,7 +4,7 @@ import { validProductionMembers, productionContentKey, referenceAllocations, val
 
 const collection = 'production-handoffs-v1';
 const reply = (message:string,status=400,code?:string) => Response.json({ok:false,message,...(code?{code}:{})},{status,headers:{'Cache-Control':'no-store'}});
-type Body = { recent?:boolean; includeSources?:boolean; product?:string; requestedBy?:string; release?:boolean; refreshSources?:boolean; orderIds?:string[]; search?:string; status?:string; deliveryFrom?:string; deliveryTo?:string; page?:number; handoffPage?:number; handoffSearch?:string; handoffStatus?:string; businessId?:string; operation?:string; expectedVersion?:number; handoff?:ProductionHandoff; id?:string; reason?:string; event?:{allocationKey:string;operation:string;quantity:number;rejects:number;extras:number;reason:string} };
+type Body = { sourceSort?:string; handoffSort?:string; recent?:boolean; includeSources?:boolean; product?:string; requestedBy?:string; release?:boolean; refreshSources?:boolean; orderIds?:string[]; search?:string; status?:string; deliveryFrom?:string; deliveryTo?:string; page?:number; handoffPage?:number; handoffSearch?:string; handoffStatus?:string; businessId?:string; operation?:string; expectedVersion?:number; handoff?:ProductionHandoff; id?:string; reason?:string; event?:{allocationKey:string;operation:string;quantity:number;rejects:number;extras:number;reason:string} };
 export async function POST(request:Request) {
   if (request.headers.get('origin') && request.headers.get('origin') !== new URL(request.url).origin) return reply('Invalid request origin.',403);
   try {
@@ -71,14 +71,27 @@ export async function POST(request:Request) {
       const productChoices=body.includeSources===false?{results:[]}:await db.prepare(`SELECT min(trim(json_extract(p.value,'$.name'))) AS name,COUNT(DISTINCT erp_orders.id) AS orders FROM erp_orders,json_each(document_json,'$.products') p WHERE ${where} AND trim(json_extract(p.value,'$.name'))!='' GROUP BY lower(trim(json_extract(p.value,'$.name'))) ORDER BY name COLLATE NOCASE`).bind(...args).all();
       if(product){where+=" AND EXISTS(SELECT 1 FROM json_each(document_json,'$.products') p WHERE trim(json_extract(p.value,'$.name'))=? COLLATE NOCASE)";args.push(product);}
       const total=body.includeSources===false?{total:0}:await db.prepare(`SELECT COUNT(*) AS total FROM erp_orders WHERE ${where}`).bind(...args).first<{total:number}>();
-      const choices=body.includeSources===false?{results:[]}:await db.prepare(`SELECT id AS orderId,order_no AS orderNo,status,json_extract(document_json,'$.details.clientName') AS client,json_extract(document_json,'$.details.deliveryDate') AS deliveryDate,(SELECT group_concat(name,', ') FROM (SELECT DISTINCT trim(json_extract(p.value,'$.name')) AS name FROM json_each(document_json,'$.products') p WHERE trim(json_extract(p.value,'$.name'))!='')) AS products FROM erp_orders WHERE ${where} ORDER BY updated_at DESC,id DESC LIMIT 10 OFFSET ?`).bind(...args,(page-1)*10).all();
+      // Only static SQL expressions may reach ORDER BY. Sort before applying the page limit.
+      const sourceOrdering=new Map([
+        ["updated","updated_at ASC"],["order","order_no ASC"],["orderDesc","order_no DESC"],
+        ["client","client COLLATE NOCASE ASC"],["clientDesc","client COLLATE NOCASE DESC"],
+        ["delivery","NULLIF(deliveryDate,'') ASC NULLS LAST"],["deliveryDesc","NULLIF(deliveryDate,'') DESC NULLS LAST"],
+        ["date","NULLIF(json_extract(document_json,'$.details.orderDate'),'') ASC NULLS LAST"],
+        ["dateDesc","NULLIF(json_extract(document_json,'$.details.orderDate'),'') DESC NULLS LAST"]
+      ]).get(body.sourceSort||"")||"updated_at DESC";
+      const handoffOrdering=new Map([
+        ["updated","updated_at ASC"],["date","created_at ASC"],["dateDesc","created_at DESC"],
+        ["name","name COLLATE NOCASE ASC"],["nameDesc","name COLLATE NOCASE DESC"],
+        ["number","number COLLATE NOCASE ASC"],["numberDesc","number COLLATE NOCASE DESC"],["status","status COLLATE NOCASE ASC"]
+      ]).get(body.handoffSort||"")||(body.recent===false?"created_at DESC":"updated_at DESC");
+      const choices=body.includeSources===false?{results:[]}:await db.prepare(`SELECT id AS orderId,order_no AS orderNo,status,json_extract(document_json,'$.details.clientName') AS client,json_extract(document_json,'$.details.deliveryDate') AS deliveryDate,(SELECT group_concat(name,', ') FROM (SELECT DISTINCT trim(json_extract(p.value,'$.name')) AS name FROM json_each(document_json,'$.products') p WHERE trim(json_extract(p.value,'$.name'))!='')) AS products FROM erp_orders WHERE ${where} ORDER BY ${sourceOrdering},id DESC LIMIT 10 OFFSET ?`).bind(...args,(page-1)*10).all();
       const hs=String(body.handoffSearch||'').trim().toLowerCase().slice(0,120);
       let hw="scope=? AND collection=? AND id!='ledger'";const ha:unknown[]=[business,collection];
       if(body.handoffStatus==='Trash')hw+=" AND json_extract(document_json,'$.deletedAt') IS NOT NULL";
       else {hw+=" AND json_extract(document_json,'$.deletedAt') IS NULL";if(body.handoffStatus==='Archived')hw+=" AND json_extract(document_json,'$.archivedAt') IS NOT NULL";else {hw+=" AND json_extract(document_json,'$.archivedAt') IS NULL";if(body.handoffStatus==='History')hw+=" AND json_extract(document_json,'$.status') IN ('Closed','Cancelled')";else if(body.handoffStatus!=='All')hw+=" AND json_extract(document_json,'$.status') NOT IN ('Closed','Cancelled')";}}
       if(hs){hw+=" AND (instr(lower(json_extract(document_json,'$.name')),?)>0 OR instr(lower(json_extract(document_json,'$.number')),?)>0)";ha.push(hs,hs);}
       const ht=await db.prepare(`SELECT COUNT(*) AS total FROM jinam_shared_records WHERE ${hw}`).bind(...ha).first<{total:number}>();
-      const handoffs=await db.prepare(`SELECT id,json_extract(document_json,'$.number') AS number,json_extract(document_json,'$.name') AS name,json_extract(document_json,'$.status') AS status,json_extract(document_json,'$.purpose') AS purpose,json_extract(document_json,'$.archivedAt') AS archivedAt,json_extract(document_json,'$.deletedAt') AS deletedAt FROM jinam_shared_records WHERE ${hw} ORDER BY ${body.recent!==false?"updated_at":"created_at"} DESC,id DESC LIMIT 25 OFFSET ?`).bind(...ha,(handoffPage-1)*25).all();
+      const handoffs=await db.prepare(`SELECT id,json_extract(document_json,'$.number') AS number,json_extract(document_json,'$.name') AS name,json_extract(document_json,'$.status') AS status,json_extract(document_json,'$.purpose') AS purpose,json_extract(document_json,'$.archivedAt') AS archivedAt,json_extract(document_json,'$.deletedAt') AS deletedAt FROM jinam_shared_records WHERE ${hw} ORDER BY ${handoffOrdering},id DESC LIMIT 25 OFFSET ?`).bind(...ha,(handoffPage-1)*25).all();
       return Response.json({ok:true,ledger,version,orders,product,productChoices:productChoices.results,choices:choices.results,total:total?.total||0,page,handoffs:handoffs.results,handoffTotal:ht?.total||0,handoffPage},{headers:{'Cache-Control':'no-store'}});
     }
     if(!await authorizePermission(actor,business,'production.manage'))return reply('You cannot change production for this business.',403);

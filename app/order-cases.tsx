@@ -10,7 +10,7 @@ export function OrderCasePeople({order,selected,onSelect,recordIds,group="all"}:
  const {recent,sortControl}=useRecentSort("Cases",()=>setLimit(40));
  const rows=useMemo(()=>{
   const latest=new Map<string,string>();
-  if(recent)for(const issue of c.issues){
+  if(recent!=="original")for(const issue of c.issues){
    const at=issue.history.at(-1)?.at;
    if(at&&at>(latest.get(issue.recordId)||""))latest.set(issue.recordId,at);
   }

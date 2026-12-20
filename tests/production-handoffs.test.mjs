@@ -116,6 +116,10 @@ test('shared production API protects business permissions, fixed releases, dupli
   assert.equal(history.handoffs[0].id,"archive-0","Latest edit first by default");
   const original=await call({operation:"list",handoffStatus:"History",recent:false});
   assert.ok(!original.handoffs.some(row=>row.id==="archive-0"),"Can switch back to creation order");
+  const alphabetic=await call({operation:"list",handoffStatus:"History",handoffSearch:"ARCH-",handoffSort:"name"});
+  assert.equal(alphabetic.handoffs[0].id,"archive-0");
+  const reverse=await call({operation:"list",handoffStatus:"History",handoffSearch:"ARCH-",handoffSort:"nameDesc"});
+  assert.notEqual(reverse.handoffs[0].id,alphabetic.handoffs[0].id);
   const nextHistory=await call({operation:'list',handoffStatus:'History',handoffPage:2});assert.equal(nextHistory.handoffs.length,25);assert.ok(nextHistory.handoffs.every(row=>!history.handoffs.some(first=>first.id===row.id)));
   const oneHistory=await call({operation:'list',handoffStatus:'History',handoffSearch:'ARCH-54'});assert.equal(oneHistory.handoffs.length,1);assert.equal(oneHistory.handoffs[0].id,'archive-54');
   const quick=makeOrder('quick');sqlite.prepare("INSERT INTO erp_orders SELECT ?,business_id,?,status,archived,?,1,created_at,created_by_user_id,created_by_email,updated_at,updated_by_user_id,updated_by_email FROM erp_orders WHERE id=?").run(quick.orderId,quick.details.orderNo,JSON.stringify(quick),order.orderId);const quickDraft=handoff(domain.productionDemand([{order:quick,version:1}]),'quick-sheet');let issued=await call({operation:'save',expectedVersion:10,handoff:quickDraft,release:true});assert.equal(issued.status,200,JSON.stringify(issued));assert.equal(issued.ledger.handoffs.find(h=>h.id==='quick-sheet').status,'Released');const qrow=quickDraft.allocations[0],qevent={allocationKey:qrow.key,operation:'Cutting',quantity:1,rejects:2,extras:0,reason:'Defects'};assert.equal((await call({operation:'event',expectedVersion:11,id:'quick-sheet',event:qevent})).status,400,'rejects and good pieces share the available allocation');issued=await call({operation:'event',expectedVersion:11,id:'quick-sheet',event:{...qevent,rejects:1}});assert.equal(issued.status,200);assert.equal((await call({operation:'event',expectedVersion:12,id:'quick-sheet',event:{...qevent,rejects:0}})).status,400,'already processed rejects reduce remaining work');
@@ -245,4 +249,12 @@ test('Recent sorting combines edited and created records and preserves the sourc
  assert.equal(recentFirst(rows,false),rows);
  assert.deepEqual(recentFirst(rows,true),[rows[2],rows[1],rows[0],rows[3]]);
  assert.deepEqual(rows[0],{});
+});
+
+test("Sort full lists naturally, keep blanks last and preserve source rows",()=>{
+ const {sortedRows}=load("app/lib/recent-sort.ts");
+ const rows=["INV-2","","INV-10","INV-1"];
+ assert.deepEqual(sortedRows(rows,"numberDesc",x=>x),["INV-10","INV-2","INV-1",""]);
+ assert.deepEqual(sortedRows([0,15,3],"amount",x=>x),[0,3,15]);
+ assert.equal(rows[0],"INV-2");
 });

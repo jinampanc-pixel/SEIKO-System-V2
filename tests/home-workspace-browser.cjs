@@ -41,6 +41,11 @@ module.exports=async({page,navigate,seed,order})=>{
  await toolbar.locator('.labelArchiveViewToggle').waitFor();
  for(const width of [320,390,1366]){
   await page.setViewportSize({width,height:900});
+  await toolbar.getByRole('button',{name:'Sort Labels'}).click();
+  const panel=toolbar.getByRole('group',{name:'Sort Labels by'});
+  assert.ok(await panel.evaluate(el=>el.getBoundingClientRect().left>=0&&el.getBoundingClientRect().right<=innerWidth&&el.scrollWidth<=el.clientWidth+1),'Sort choices fit at '+width);
+  await panel.getByRole('button',{name:width===390?'Client Z–A':'Label name A–Z'}).click();
+  await panel.waitFor({state:'hidden'});
   assert.ok(await toolbar.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Label controls fit at '+width);
   if(process.env.LABEL_TOOLBAR_PREVIEW)await toolbar.screenshot({path:process.env.LABEL_TOOLBAR_PREVIEW+'/toolbar-'+width+'.png'});
  }
