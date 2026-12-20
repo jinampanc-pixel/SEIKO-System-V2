@@ -21,7 +21,7 @@ This is the canonical production-artwork package for the approved **stacked B** 
 | Deep black | #171A19 | 23, 26, 25 |
 | White | #FFFFFF | 255, 255, 255 |
 
-Functional UI neutrals are dividers #D4D7CF, secondary text #565B58 and pale yellow #FAFAD9. These support rather than replace the three identity colours. CMYK, spot ink and thread matches require physical sample approval; no unverified Pantone match is claimed.
+Functional UI neutrals are dividers #D4D7CF, secondary text #565B58 and light grey #F2F4F3. Use only #F5F238 for yellow. These neutrals support rather than replace the three identity colours. CMYK, spot ink and thread matches require physical sample approval; no unverified Pantone match is claimed.
 
 ## Locked geometry
 

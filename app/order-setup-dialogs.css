@@ -2,7 +2,7 @@
 .app .orderSetup>.setupSummaryList{display:grid;grid-template-columns:minmax(0,1fr);border:1px solid var(--line,#d6d8d2);border-radius:14px;background:white;overflow:hidden}
 .app .setupSummaryList button.setupSummaryRow{display:grid!important;grid-template-columns:32px 155px minmax(0,1fr) auto;gap:14px;align-items:center;text-align:left;width:100%;padding:18px!important;border:none!important;border-radius:0!important;background:white!important;color:var(--brand-black,#171a19)!important;box-shadow:none!important}
 .app .setupSummaryList button.setupSummaryRow+button{border-top:1px solid #dde0da!important}
-.app .setupSummaryList button.setupSummaryRow:is(:hover,:focus-visible){background:#fafbeb!important;outline-offset:-3px}
+.app .setupSummaryList button.setupSummaryRow:is(:hover,:focus-visible){background:var(--uniforms-pale,#F2F4F3)!important;outline-offset:-3px}
 .setupProgress{display:grid;place-items:center;width:30px;height:30px;background:#f1f2ee;border-radius:50%;font-weight:650}
 .setupProgress[data-ready=true]{background:var(--brand-lemon,#f5f238)}
 .setupDescription{font-size:14px;font-weight:400;color:#505650;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}

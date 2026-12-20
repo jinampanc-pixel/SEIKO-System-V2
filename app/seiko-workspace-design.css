@@ -7,9 +7,11 @@
  html:has(body[data-seiko-palette="true"])::-webkit-scrollbar-thumb,body[data-seiko-palette="true"]::-webkit-scrollbar-thumb,body[data-seiko-palette="true"] *::-webkit-scrollbar-thumb{background-color:#565B58}
  body[data-seiko-palette="true"] .assistantLauncher.primary{border:0!important;box-shadow:none}
  body[data-seiko-palette="true"] .personLookupLaunch.secondary{display:inline-flex;align-items:center;justify-content:center;flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;padding:0!important;background:transparent!important;border:0!important;border-radius:8px}
- body[data-seiko-palette="true"] .personLookupLaunch.secondary:hover{background:#ffffff55!important}
- body[data-seiko-palette="true"] :is(.physicalPackingEditor,.labelLauncher){--pale:#FAFAD9;--muted:#565B58}
- body[data-seiko-palette="true"] :is(.physicalStage,.physicalPackageSummary,.physicalRecordChoice.selected){background:#FAFAD9!important}
+ body[data-seiko-palette="true"] .personLookupLaunch.secondary:hover{background:var(--uniforms-paper)!important}
+ body[data-seiko-palette="true"] :is(.physicalPackingEditor,.labelLauncher){--pale:var(--uniforms-pale);--muted:#565B58}
+ body[data-seiko-palette="true"] :is(.physicalStage,.physicalPackageSummary,.labelDesignerPage .labelStageV2){background:var(--uniforms-pale)!important}
+ body[data-seiko-palette="true"] :is(.physicalRecordChoice.selected,.physicalRecord button[aria-pressed=true],.labelDesignerPage .record.selected){background:#E1E5E3!important;box-shadow:inset 3px 0 var(--uniforms-ink)}
+ body[data-seiko-palette="true"] .labelDesignerPage .record.selected .check{background:var(--uniforms-action);border-color:var(--uniforms-ink)}
  body[data-seiko-palette="true"] :is(.physicalPackingEditor,.labelLauncher) small{color:#565B58}
 }
 .uniformsSummaryDialog{position:fixed;inset:0;margin:auto;width:min(900px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid #D4D7CF;border-radius:16px;padding:24px;background:#fff;color:#171A19;font-size:16px}
@@ -22,7 +24,7 @@ body[data-seiko-palette="true"] .app[data-brand-screen]{font-size:16px}
 body[data-seiko-palette="true"] .app[data-brand-screen]>.surface{max-width:none;width:100%;margin:0;border:0;border-radius:0}
 .uniformsOrderSummary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:4px 0 24px}
 .uniformsOrderSummary article{display:flex;align-items:center;gap:18px;min-width:0;min-height:112px;padding:22px;border:1px solid #D4D7CF;border-radius:14px;background:#fff}
-.uniformsMetricIcon{display:grid;place-items:center;flex:0 0 54px;height:54px;border-radius:12px;background:#FAFAD9;color:#171A19}
+.uniformsMetricIcon{display:grid;place-items:center;flex:0 0 54px;height:54px;border-radius:12px;background:var(--uniforms-pale);color:#171A19}
 .uniformsMetricIcon svg{width:29px;height:29px}
 .uniformsOrderSummary article>div{display:grid;gap:7px;min-width:0}
 .uniformsOrderSummary article>div>span{font-size:16px;line-height:1.3;color:#565B58}
@@ -33,7 +35,7 @@ body[data-seiko-palette="true"] .app[data-brand-screen] :is(.overview,.ordersPag
 body[data-seiko-palette="true"] :is(.seikoDashboardHead h1,.orderCenterHead h2){font-size:36px!important;line-height:1.2;letter-spacing:-.035em}
 body[data-seiko-palette="true"] .seikoOperationalDashboard{gap:24px!important}
 body[data-seiko-palette="true"] .seikoDashboardHead{margin:0!important;padding:0!important}
-body[data-seiko-palette="true"] .seikoDailyActions{padding:20px 24px!important;border-radius:14px!important;gap:20px;background:#FAFAD9!important}
+body[data-seiko-palette="true"] .seikoDailyActions{padding:20px 24px!important;border-radius:14px!important;gap:20px;background:var(--uniforms-pale)!important}
 body[data-seiko-palette="true"] .seikoDailyActions b{font-size:18px!important}
 body[data-seiko-palette="true"] .seikoDailyActionGrid button{min-height:48px!important;font-size:16px!important;padding:12px 18px!important}
 body[data-seiko-palette="true"] .seikoDashboardActivity{padding:24px!important;border-radius:16px!important;border-color:#D4D7CF!important}
@@ -55,7 +57,7 @@ body[data-seiko-palette="true"] .ordersPage>.orderCenterHead .eyebrow{display:no
 body[data-seiko-palette="true"] .ordersPage .orderTools input{min-height:50px!important;font-size:17px!important;border:1px solid #D4D7CF!important;padding:12px 16px!important}
 body[data-seiko-palette="true"] .ordersPage .orderList{padding:0!important;border:1px solid #D4D7CF!important;border-radius:14px!important;overflow:visible!important}
 body[data-seiko-palette="true"] .ordersPage .orderList .orderRow{min-height:130px!important;padding:20px 24px!important;gap:20px!important;border-color:#D4D7CF!important;background:#fff!important}
-body[data-seiko-palette="true"] .ordersPage .orderList .orderRow:hover{background:#FAFAD9!important}
+body[data-seiko-palette="true"] .ordersPage .orderList .orderRow:hover{background:var(--uniforms-pale)!important}
 body[data-seiko-palette="true"] .orderCenterInfo>b{font-size:16px!important;line-height:1.4!important;color:#565B58!important}
 body[data-seiko-palette="true"] .orderCenterInfo>span:not(.uniformsOrderDelivery){font-size:20px!important;font-weight:700!important;line-height:1.4!important}
 body[data-seiko-palette="true"] .orderCenterInfo>small{font-size:14px!important;line-height:1.5!important;color:#565B58!important}
@@ -112,7 +114,7 @@ body[data-seiko-palette="true"] .paymentTargetPicker>header{background:#F5F238!i
 body[data-seiko-palette="true"] :is(.paymentTargetBody input,.paymentTargetTabs button,.paymentTargetList .paymentTargetRow){background:#fff!important;color:#171A19!important;border-color:#D4D7CF!important}
 body[data-seiko-palette="true"] .paymentTargetPicker .paymentTargetTabs button[aria-pressed="true"]{background:#171A19!important;color:#F5F238!important;border-color:#171A19!important}
 body[data-seiko-palette="true"] .paymentTargetList{border-color:#D4D7CF!important}
-body[data-seiko-palette="true"] .paymentTargetList .paymentTargetRow:hover{background:#FAFAD9!important}
+body[data-seiko-palette="true"] .paymentTargetList .paymentTargetRow:hover{background:var(--uniforms-pale)!important}
 body[data-seiko-palette="true"] .paymentTargetIdentity strong{font-size:17px!important}
 body[data-seiko-palette="true"] .paymentTargetRow small{font-size:14px!important}
 .uniformsSelectedOrder{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:32px;padding:26px;margin-top:24px;border:1px solid #D4D7CF;border-radius:14px;background:#fff;color:#171A19}
@@ -124,11 +126,11 @@ body[data-seiko-palette="true"] .paymentTargetRow small{font-size:14px!important
 .uniformsSelectedOrder dd{margin:0;font-weight:650;text-align:right}
 .uniformsSelectedOrder table{width:100%;border-collapse:collapse;font-size:16px!important}
 .uniformsSelectedOrder :is(th,td){padding:14px 16px!important;border-bottom:1px solid #D4D7CF!important;text-align:left;font-size:16px!important;overflow-wrap:anywhere}
-.uniformsSelectedOrder th{background:#FAFAD9!important;color:#171A19!important}
+.uniformsSelectedOrder th{background:var(--uniforms-pale)!important;color:#171A19!important}
 .uniformsSelectedOrder :is(th,td):last-child{text-align:right;width:100px}
 .uniformsSelectedOrder :is(th,td):nth-child(2){width:120px!important;min-width:100px;white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important}
 .uniformsSelectedOrder button{min-height:44px!important;font-size:16px!important;padding:10px 14px!important}
-.uniformsPreviewOrder{justify-self:start;min-height:40px!important;padding:8px 12px!important;font-size:14px!important;background:#FAFAD9!important;color:#171A19!important;border:1px solid #D4D7CF!important;border-radius:7px}
+.uniformsPreviewOrder{justify-self:start;min-height:40px!important;padding:8px 12px!important;font-size:14px!important;background:var(--uniforms-pale)!important;color:#171A19!important;border:1px solid #D4D7CF!important;border-radius:7px}
 body[data-seiko-palette="true"] .ordersPage .orderTools{display:flex!important;align-items:center;gap:18px!important;flex-wrap:wrap!important}
 .ordersPage .orderTools>input{flex:1;min-width:180px!important;width:auto!important}
 .uniformsSortControl{display:flex;align-items:center;gap:10px;white-space:nowrap;font-size:15px}
@@ -187,7 +189,7 @@ body[data-seiko-palette="true"] .ordersPage .orderTools{display:flex!important;a
  body[data-seiko-palette="true"] :is(.labelLauncher,.scanPage,.tracePage,.productionWorkspace,.phase2Workspace,.seikoMethWorkspace,.orderSetup,.entryWorkspace) :is(button,input:not([type=checkbox]):not([type=radio]),select,textarea){font-size:16px!important;min-height:44px}
  body[data-seiko-palette="true"] :is(.labelLauncher,.scanPage,.tracePage,.productionWorkspace,.phase2Workspace,.seikoMethWorkspace) :is(label,small,.phase2TableRow,.phase2TableHead,.labelBatchRow,.seikoMethEmpty){font-size:14px!important;line-height:1.5}
  body[data-seiko-palette="true"] :is(.phase2LibraryRow,.productionSavedRow,.labelBatchRow){padding-block:18px!important}
- body[data-seiko-palette="true"] :is(.phase2TableHead,.productionSpecificationHeader th){background:#FAFAD9!important;color:#171A19!important}
+ body[data-seiko-palette="true"] :is(.phase2TableHead,.productionSpecificationHeader th){background:var(--uniforms-pale)!important;color:#171A19!important}
  body[data-seiko-palette="true"] :is(.themeHead,.settingsModuleNav,.settingsUsersModule,.settingsSectionTitle,.themePanel>.themeField,.themePanel>.settingsWorkspace){max-width:none!important}
  body[data-seiko-palette="true"] .settingsIntro{font-size:16px!important;line-height:1.5}
  body[data-seiko-palette="true"] .moduleMenu .nav,body[data-seiko-palette="true"] .globalStandaloneMenu .nav{font-size:16px!important;min-height:48px}
@@ -223,7 +225,7 @@ body[data-seiko-palette="true"] .ordersPage .orderTools{display:flex!important;a
   padding:0!important;margin:0!important;border:1px solid #D4D7CF!important;border-radius:9px!important;
   color:var(--brand-black)!important;background:var(--brand-white)!important;cursor:pointer
  }
- body[data-seiko-palette="true"] .ordersPage .ordersIconBar>button:is(:hover,[data-active="true"]){background:#FAFAD9!important}
+ body[data-seiko-palette="true"] .ordersPage .ordersIconBar>button:is(:hover,[data-active="true"]){background:var(--uniforms-pale)!important}
  body[data-seiko-palette="true"] .ordersPage .ordersIconBar>button:is([aria-expanded="true"],[aria-pressed="true"]){background:var(--brand-lemon)!important;border-color:var(--brand-lemon)!important}
  body[data-seiko-palette="true"] .ordersPage .ordersIconBar>button:focus-visible{outline:2px solid var(--brand-black);outline-offset:2px}
  body[data-seiko-palette="true"] .ordersPage :is(.orderSelectionTools:empty,.orderDetailFilters[hidden]){display:none!important}

@@ -1,7 +1,7 @@
 /* Seiko Uniforms v1: the approved brand is scoped to this business only. */
-body[data-seiko-palette="true"]{--uniforms-page-max:none;--uniforms-reading-size:16px;--uniforms-action:#F5F238;--uniforms-ink:#171A19;--uniforms-paper:#FFFFFF;--uniforms-line:#D4D7CF;--uniforms-muted:#565B58;--uniforms-pale:#FAFAD9}
+body[data-seiko-palette="true"]{--uniforms-page-max:none;--uniforms-reading-size:16px;--uniforms-action:#F5F238;--uniforms-ink:#171A19;--uniforms-paper:#FFFFFF;--uniforms-line:#D4D7CF;--uniforms-muted:#565B58;--uniforms-pale:#F2F4F3}
 @font-face{font-family:"DM Sans";src:url("/fonts/seiko-uniforms/DM-Sans.ttf") format("truetype");font-weight:100 1000;font-style:normal;font-display:swap}
-body[data-seiko-palette="true"]{--brand-lemon:#F5F238;--brand-black:#171A19;--brand-white:#FFFFFF;--navy:#171A19;--navy2:#171A19;--ink:#171A19;--brand:#171A19;--blue:#171A19;--gold:#D4D7CF;--paper:#FFFFFF;--pale:#FAFAD9;--bg:#FFFFFF;--app-background:#FFFFFF;--muted:#565B58;--line:#D4D7CF;--heading-font:"DM Sans",Arial,sans-serif;font-family:"DM Sans",Arial,sans-serif!important;background:#FFFFFF;color:#171A19}
+body[data-seiko-palette="true"]{--brand-lemon:#F5F238;--brand-black:#171A19;--brand-white:#FFFFFF;--navy:#171A19;--navy2:#171A19;--ink:#171A19;--brand:#171A19;--blue:#171A19;--gold:#D4D7CF;--paper:#FFFFFF;--pale:var(--uniforms-pale);--bg:#FFFFFF;--app-background:#FFFFFF;--muted:#565B58;--line:#D4D7CF;--heading-font:"DM Sans",Arial,sans-serif;font-family:"DM Sans",Arial,sans-serif!important;background:#FFFFFF;color:#171A19}
 body[data-seiko-palette="true"] :is(button,input,select,textarea){font-family:"DM Sans",Arial,sans-serif!important}
 body[data-seiko-palette="true"] :is(.topbar,.phase2BrandHeader,.labelCreateTopbar){background:var(--brand-lemon)!important;color:var(--brand-black)!important;border-bottom:1px solid var(--brand-black)!important}
 body[data-seiko-palette="true"] :is(.businessLogo.logo-seiko,.railBrand.logo-seiko,.globalHomeLogo){background:transparent!important}
@@ -9,7 +9,7 @@ body[data-seiko-palette="true"] :is(.businessLogo.logo-seiko,.phase2BrandHeader 
 body[data-seiko-palette="true"] :is(.businessLogo.logo-seiko img,.phase2BrandHeader .globalHomeLogo img){width:100%!important;height:100%!important;max-height:none!important;object-fit:contain!important;object-position:center!important;transform:none!important}
 body[data-seiko-palette="true"] .topbar{min-height:98px!important;height:auto!important;padding-top:10px!important;padding-bottom:10px!important}
 body[data-seiko-palette="true"] .phase2BrandHeader{min-height:98px!important}
-body[data-seiko-palette="true"] .seikoBillingWorkspace{--navy:#171A19;--paper:#FFFFFF;--line:#D4D7CF;--pale:#FAFAD9;--muted:#565B58}
+body[data-seiko-palette="true"] .seikoBillingWorkspace{--navy:#171A19;--paper:#FFFFFF;--line:#D4D7CF;--pale:var(--uniforms-pale);--muted:#565B58}
 body[data-seiko-palette="true"] :is(button.primary,a.primary,.billingCreateMenu>summary,.seikoBillingWorkspace .phase2Actions button.primary){background:var(--brand-lemon)!important;color:var(--brand-black)!important;border-color:var(--brand-black)!important}
 body[data-seiko-palette="true"] :is(button.primary,a.primary,.billingCreateMenu>summary) :is(span,b,strong,small,svg){color:inherit!important}
 body[data-seiko-palette="true"] :is(.workspaceTable thead th,.workspaceTable thead th span,.workspaceTable thead th small){background:var(--brand-lemon)!important;color:var(--brand-black)!important;border-color:var(--line)!important}

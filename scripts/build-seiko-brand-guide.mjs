@@ -68,7 +68,7 @@ function contrast(a,b){return ((Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lu
  box('Controls and information','Lemon primary actions with black labels. Neutral secondary controls. Keep search and filter together. Preserve visible focus, validation and status meaning.',155,45);
  box('Layout and type','DM Sans UI text. Full stacked mark at readable size in the header; collar-only icon in tight slots. Preserve useful density and desktop/mobile navigation behaviour.',16,101);
  box('Implementation boundary','Scope the new theme to Seiko Uniforms. Keep other business themes independent. Preserve records, roles, invoice totals, saved designs, printer calibration and offline behaviour.',155,101);
- text('Functional UI neutrals: dividers #D4D7CF; secondary text #565B58; pale yellow #FAFAD9. These support the three brand colours. The following mockup is conceptual; it does not require workflow changes or production demo records.',16,169,265,11);
+ text('Functional UI neutrals: dividers #D4D7CF; secondary text #565B58; light grey #F2F4F3. Use only #F5F238 for yellow. These neutrals support the three brand colours. The following mockup is conceptual; it does not require workflow changes or production demo records.',16,169,265,11);
 
  start('Desktop and mobile / application concept');
  await image('references/02-desktop-and-mobile-app.png',16,43,265,140);
