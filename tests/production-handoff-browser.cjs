@@ -9,7 +9,22 @@ module.exports=async({page,seed,navigate,base,production})=>{
  const mobile=fixture(90);mobile.orderId='mobile-products';mobile.details.orderNo='MOBILE-009';mobile.details.clientName='Mobile product choices';mobile.products=Array.from({length:9},(_,i)=>({...fixture(90).products[1],id:'mobile-'+i,name:['Dress / Top','Dupatta / Scarf','Long Leggings','Male Pant','Pinafore','Salwar','Shirt','T Shirt','Track Pant'][i]}));mobile.measurements=[];mobile.records=[{recordId:'mobile',personId:'mobile',values:{}}];await seed(mobile);
  await navigate('Orders');await require('./open-order-setup.cjs')(page.locator('.orderRow').filter({hasText:'PROD-1'}));const setup=page.locator('.orderSetup'),product=setup.locator('.productPolicy').first();
 await require('./setup-dialog.cjs')(page,'Product Details'); const add=product.getByRole('button',{name:'Add Specification',exact:true});assert.ok(await add.isVisible());assert.equal((await add.innerText()).trim(),'+ Specification');assert.equal(await add.evaluate(el=>getComputedStyle(el,'::before').content),'none','no CSS-generated replacement label');for(const name of ['+ Colour','+ Pattern/Design','+ Artwork/Logo','Add Other Detail'])assert.equal(await product.getByRole('button',{name,exact:true}).count(),0,'one specification button, no duplicate type actions');await add.click();const role=product.getByRole('combobox',{name:'Specification Type',exact:true}).last();for(const kind of ['colour','pattern','attribute','asset']){await role.selectOption(kind);assert.equal(await role.inputValue(),kind,'the type dropdown supports '+kind);} for(const width of [390,1365]){await page.setViewportSize({width,height:900});await product.locator('.specActions').scrollIntoViewIfNeeded();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.ok(await add.evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=13),'specification button text stays readable');if(process.env.PRODUCTION_SCREENSHOTS){const fs=require('node:fs');fs.mkdirSync(process.env.PRODUCTION_SCREENSHOTS,{recursive:true});await product.locator('.specActions').screenshot({path:require('node:path').join(process.env.PRODUCTION_SCREENSHOTS,'specification-button-'+width+'.png')});}}await require('./setup-dialog.cjs')(page);await setup.getByRole('button',{name:'Cancel Changes',exact:true}).first().click();await confirmAppDialog(page,true);
- await navigate('Home');await navigate('Production');const ui=page.locator('.productionWorkspace');await ui.getByRole('heading',{name:uiLabel('Saved Handoffs',true),exact:true}).waitFor();
+ await navigate('Home');await navigate('Production');const ui=page.locator('.productionWorkspace');await ui.getByRole('heading',{name:uiLabel('Production Handoffs',true),exact:true}).waitFor();
+ const initialViewport=page.viewportSize();
+ for(const width of [360,390,1366]){
+  await page.setViewportSize({width,height:850});
+  const bar=ui.locator('.productionWorkspaceHead .listHeaderActions');
+  assert.ok(await bar.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.offsetHeight<=46),'Inline handoff controls at '+width);
+ }
+ await page.setViewportSize(initialViewport);
+ const find=ui.getByRole('textbox',{name:'Find Handoff'});
+ assert.equal(await find.count(),0);
+ await ui.getByRole('button',{name:'Search Handoffs'}).click();
+ assert.ok(await find.evaluate(el=>el===document.activeElement));
+ assert.equal(await find.getAttribute('placeholder'),'Handoff name or number');
+ assert.equal(await find.evaluate(el=>getComputedStyle(el,'::placeholder').color),'rgb(112, 117, 114)');
+ await find.press('Escape');
+ assert.equal(await find.count(),0);
  await ui.getByRole("button",{name:"Sort Handoffs"}).click();
  await ui.getByRole("button",{name:"Handoff number ↓"}).click();
  const start=async()=>{await ui.getByRole('button',{name:uiLabel('New Handoff',true),exact:true}).click();};
