@@ -13,7 +13,7 @@ export function productionHandoffContent(handoff:ProductionHandoff,business='sei
   return `<section class="productionProductTable"><h3>${orders.size>1?`<span class="productionTableOrder">${escapeHtml(rows[0].client)}<small>Order ${escapeHtml(rows[0].orderNo)}</small></span>`:''}${escapeHtml(rows[0].product)}</h3><table><thead><tr><th>Measurements</th><th>Qty</th></tr></thead>${[...sections.values()].map(group=>{
    const first=group[0],sizes=new Map<string,number>();for(const row of group)sizes.set(row.variant,(sizes.get(row.variant)||0)+row.quantity);
    const images=(first.images||[]).filter(file=>file.storageKey.startsWith('shared:')).map(file=>`<img class="productionProductPhoto" src="/api/erp/artwork?business=${encodeURIComponent(business)}&amp;id=${encodeURIComponent(file.storageKey.slice(7))}" alt="${escapeHtml(file.name)}"/>`).join('');
-   return `<tbody>${first.specifications||images?`<tr class="productionSpecificationHeader"><th scope="rowgroup"><span class="productionSpecificationLabel">${first.specifications?'Specifications':'Reference'}</span>${first.specifications?`<span class="productionSpecificationDetails">${escapeHtml(first.specifications).replace(/ · /g,'<br>')}</span>`:''}${images}</th><th>${group.reduce((sum,row)=>sum+row.quantity,0)} Pieces</th></tr>`:''}${[...sizes].sort(([a],[b])=>a.localeCompare(b,undefined,{numeric:true})).map(([size,qty])=>`<tr><td>${escapeHtml(size)}</td><td>${qty}</td></tr>`).join('')}</tbody>`;
+   return `<tbody>${first.specifications||images?`<tr class="productionSpecificationHeader"><th scope="rowgroup" colspan="2"><span class="productionSpecificationLabel">${first.specifications?'Specifications':'Reference'}</span>${first.specifications?`<span class="productionSpecificationDetails">${escapeHtml(first.specifications).replace(/ · /g,'<br>')}</span>`:''}${images}</th></tr>`:''}${[...sizes].sort(([a],[b])=>a.localeCompare(b,undefined,{numeric:true})).map(([size,qty])=>`<tr><td>${escapeHtml(size)}</td><td>${qty}</td></tr>`).join('')}</tbody>`;
   }).join('')}<tfoot><tr><th>Total ${escapeHtml(rows[0].product)}</th><td>${rows.reduce((sum,row)=>sum+row.quantity,0)}</td></tr></tfoot></table></section>`;
  }).join('');
  return `<h2>Production Handoff${handoff.number==='New draft'?'':' · '+escapeHtml(handoff.number)}</h2>${clients}<div class="productionCuttingGrid">${tables}</div>`;
@@ -40,6 +40,7 @@ export function productionDocumentHtml(content:string,business="seiko"){
 .productionPage .productionPageColumns{font-size:12px}
 .productionPage table,.productionPage .productionSpecificationHeader th,.productionPage .productionSpecificationHeader th:last-child{font-size:1em}
 .productionPage th:last-child,.productionPage td:last-child{text-align:right;font-variant-numeric:tabular-nums;width:6.4em}
+.productionPage .productionSpecificationHeader th[colspan]{text-align:left;width:auto}
 .productionPage tr[data-production-total]{font-weight:800;border-top:2px solid #173c5e}
 .productionPage tr[data-production-total] td{background:#f2e5d0}
 .productionPage .productionPageColumns[data-single]{grid-template-columns:minmax(0,1fr)}
