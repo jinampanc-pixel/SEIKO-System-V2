@@ -237,3 +237,5 @@ body[data-seiko-palette="true"] .ordersPage .orderTools{display:flex!important;a
  body[data-seiko-palette="true"] .app .ordersPage .orderList.panel>.orderRow:first-child{border-top-left-radius:13px!important;border-top-right-radius:13px!important}
  body[data-seiko-palette="true"] .app .ordersPage .orderList.panel>.orderRow:last-child{border-bottom-left-radius:13px!important;border-bottom-right-radius:13px!important}
 }
+
+.invoiceReceiptSummary{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:10px 12px;border:1px solid var(--line,#D4D7CF);border-radius:8px}.invoiceReceiptSummary>div{display:grid;gap:4px;overflow-wrap:anywhere}.invoiceReceiptSummary small{font-size:14px}

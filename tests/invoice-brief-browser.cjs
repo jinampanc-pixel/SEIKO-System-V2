@@ -8,9 +8,12 @@ await require('./setup-dialog.cjs')(page,'Pricing'); await page.locator('.priceR
  await packageCard.getByRole('checkbox',{name:uiLabel('Kurti', true),exact:true}).uncheck();await packageCard.getByText(uiLabel('Alternative garments for Vest', true),{exact:true}).click();await packageCard.getByRole('checkbox',{name:uiLabel('Use Kurti instead of Vest', true),exact:true}).check();assert.equal(await packageCard.getByRole('checkbox',{name:uiLabel('Kurti', true),exact:true}).isChecked(),true);await require('./setup-dialog.cjs')(page);await page.locator('.orderSetup').getByRole('button',{name:uiLabel('Save Changes', true),exact:true}).first().click();await page.locator('.orderSetup').waitFor({state:'detached'});await require('./click-back.cjs')(page.locator('.orderDetailPage').getByRole('button',{name:uiLabel('Back',true),exact:true}));await page.getByRole('heading',{name:uiLabel('Orders', true),exact:true}).waitFor();
  const updated=JSON.parse(sqlite.prepare("SELECT document_json FROM erp_orders WHERE id=?").get(o.orderId).document_json);assert.equal(updated.commerce.rules[0].contents.length,1);assert.deepEqual(updated.commerce.rules[0].contents[0].alternatives,['female-variant']);
  const receive=async(id,amount,orderId="")=>{const response=await billing.POST(new Request(base+'/api/erp/billing',{method:'POST',body:JSON.stringify({operation:'payment',payment:{id,invoiceId:"",orderId,clientName:"Existing Quick Payer",clientPhone:"9999999999",amount,date:"2026-10-01",mode:"Cash",reference:id,notes:""}})}));const result=await response.json();assert.equal(response.status,200,JSON.stringify(result));return result.payments.find(payment=>payment.id===id);};
- const advance=await receive('brief-order-advance',100,o.orderId),quick=await receive('brief-quick-receipt',25);
  await navigate('Billing');
- await page.locator('.billingCreateMenu>summary').click();await page.getByRole('button',{name:uiLabel('+ Invoice', true),exact:true}).click();
+ await page.locator('.billingCreateMenu>summary').click();
+ await page.waitForFunction(()=>!document.querySelector('.billingCreateMenu button')?.disabled);
+ // Record the advance after Billing has loaded to test stale ledgers.
+ const advance=await receive('brief-order-advance',100,o.orderId),quick=await receive('brief-quick-receipt',25);
+ await page.getByRole('button',{name:uiLabel('+ Invoice', true),exact:true}).click();
  const form=page.getByRole('dialog',{name:uiLabel('New invoice', true),exact:true});await require('./select-bill-source.cjs')(page,form,o.orderId);
  const previewFrame=form.frameLocator('iframe');await previewFrame.locator('.copy').first().waitFor();
  const draftStyle=await previewFrame.locator('.copy').first().evaluate(e=>{const h=e.querySelector('header'),th=e.querySelector('thead th');return {page:e.getBoundingClientRect().width,header:h.getBoundingClientRect().width,background:getComputedStyle(th).backgroundColor,color:getComputedStyle(th).color};});
@@ -19,14 +22,17 @@ await require('./setup-dialog.cjs')(page,'Pricing'); await page.locator('.priceR
  const sourceSearch=page.getByRole('dialog',{name:'Find Bill Source',exact:true});
  assert.equal(await form.getByRole('combobox',{name:/Bill source/i}).count(),0);
  const sourceBox=await sourceSearch.boundingBox(),sourceViewport=page.viewportSize();assert.ok(Math.abs(sourceBox.x+sourceBox.width/2-sourceViewport.width/2)<2);assert.ok(Math.abs(sourceBox.y+sourceBox.height/2-sourceViewport.height/2)<2);
- for(const query of ['BRIEF-001','Example Uniform Client','Invoice Search Contact','9876543210']){
+ for(const query of [advance.receiptNumber,'BRIEF-001','Example Uniform Client','Invoice Search Contact','9876543210']){
   await sourceSearch.getByRole('searchbox',{name:'Search Orders',exact:true}).fill(query);
   assert.match(await sourceSearch.locator('.billSourceResults').innerText(),/BRIEF-001/);
  }
  await sourceSearch.getByRole('button').filter({hasText:'BRIEF-001'}).click();
  assert.equal(await form.getByRole('button',{name:'Search Bill Source',exact:true}).getAttribute('data-order-id'),o.orderId);
  assert.match(await form.locator('.billingLine').first().getByLabel(uiLabel('Item / Service', true),{exact:true}).inputValue(),/Agreed clothing package/i);assert.equal(await form.locator('.billingLine').first().getByLabel(uiLabel('Rate ₹', true),{exact:true}).inputValue(),'800');assert.equal(await form.locator('.billingLine').first().getByLabel(uiLabel('Quantity', true),{exact:true}).inputValue(),'1');
- await form.locator('summary').filter({hasText:/^Payments & Receipts$/}).click();assert.match(await form.locator('.billingOrderReceiptList').innerText(),new RegExp(advance.receiptNumber));await form.getByRole('checkbox',{name:new RegExp(quick.receiptNumber)}).check();await page.waitForFunction(()=>{const frame=document.querySelector('.billingLivePreview iframe');return frame?.contentDocument?.querySelector('.totals')?.textContent.includes('675.00');});
+ const summary=form.locator('.invoiceReceiptSummary');
+ assert.ok((await summary.innerText()).includes(advance.receiptNumber));
+ assert.match(await summary.innerText(),/100.00 applied/);
+ await summary.getByRole('button',{name:'Review Receipts'}).click();assert.match(await form.locator('.billingOrderReceiptList').innerText(),new RegExp(advance.receiptNumber));await form.getByRole('checkbox',{name:new RegExp(quick.receiptNumber)}).check();await page.waitForFunction(()=>{const frame=document.querySelector('.billingLivePreview iframe');return frame?.contentDocument?.querySelector('.totals')?.textContent.includes('675.00');});
  for(const width of [390,1366]){await page.setViewportSize({width,height:1000});const receipts=form.locator('.billingReceiptChoices');await receipts.scrollIntoViewIfNeeded();assert.ok((await receipts.boundingBox()).width<=width);assert.equal(sqlite.prepare("SELECT invoice_id FROM seiko_billing_payments WHERE id=?").get(quick.id).invoice_id,"");}await page.setViewportSize({width:1366,height:1000});
  assert.equal(await form.getByRole('region',{name:uiLabel('Order brief',true),exact:true}).count(),0);
  assert.equal(await form.getByLabel(uiLabel('Saved Client',true),{exact:true}).count(),0);
