@@ -42,6 +42,8 @@ export function Production({businessId,canManage,initialOrderId,initialMembers,o
  const [documentFromCreation,setDocumentFromCreation]=useState(false);
  const [searchOpen,setSearchOpen]=useState(false);
  const searchTrigger=useRef<HTMLButtonElement>(null);
+ const handoffSearchInput=useRef<HTMLInputElement>(null);
+ useEffect(()=>{if(searchOpen)handoffSearchInput.current?.focus();},[searchOpen]);
  const closeSearch=()=>{setSearchOpen(false);setHandoffSearch("");setHandoffPage(1);searchTrigger.current?.focus();};
  const [handoffSearch,setHandoffSearch]=useState(''),[handoffStatus,setHandoffStatus]=useState('Active'),[handoffPage,setHandoffPage]=useState(1);
  const {recent,sortControl}=useRecentSort("Handoffs",()=>setHandoffPage(1),handoffSorts);
@@ -134,7 +136,7 @@ export function Production({businessId,canManage,initialOrderId,initialMembers,o
     <button type="button" className="handoffTool" title="Refresh" aria-label="Refresh" disabled={busy} onClick={()=>setRevision(value=>value+1)}><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 4v6h-6M20 10a8.5 8.5 0 1 0 0 5"/></svg></button>
     <button type="button" className="primary" disabled={!canManage} onClick={()=>{setMembers(undefined);setSelected([]);setExcluded([]);setQuery('');setPage(1);setCreateBy('orders');setProductFilter('');setBusy(true);setShowOrders(true);setCreating(true);}}>New Handoff</button>
   </nav>:!viewing&&<button type="button" className="secondary productionNoPrint" disabled={busy} onClick={()=>setRevision(value=>value+1)}>Refresh</button>}</header>}
-  {!viewing&&!creating&&searchOpen&&<div className="handoffSearchRow productionNoPrint"><input autoFocus aria-label="Find Handoff" placeholder="Handoff name or number" value={handoffSearch} onKeyDown={e=>{if(e.key==="Escape")closeSearch();}} onChange={event=>{setHandoffSearch(event.target.value);setHandoffPage(1);}}/><button type="button" className="uiIconButton" aria-label="Close handoff search" onClick={closeSearch}><CloseIcon/></button></div>}
+  {!viewing&&!creating&&searchOpen&&<div className="handoffSearchRow productionNoPrint"><input ref={handoffSearchInput} aria-label="Find Handoff" placeholder="Handoff name or number" value={handoffSearch} onKeyDown={e=>{if(e.key==="Escape")closeSearch();}} onChange={event=>{setHandoffSearch(event.target.value);setHandoffPage(1);}}/><button type="button" className="uiIconButton" aria-label="Close handoff search" onClick={closeSearch}><CloseIcon/></button></div>}
   {error&&<DismissibleMessage role="alert" className="productionSaveError">{error}</DismissibleMessage>}
   {viewing&&!active&&<p role="status">Opening Handoff…</p>}
   {!viewing&&!creating&&<section className="panel productionNoPrint"><PendingDocuments businessId={businessId} kind="production"/>
