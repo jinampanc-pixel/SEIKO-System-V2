@@ -1,5 +1,5 @@
 import {execFileSync,spawnSync} from 'node:child_process';
-import {appendFileSync} from 'node:fs';
+import {appendFileSync,existsSync,readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {releaseState} from './release-state.mjs';
 
@@ -87,14 +87,41 @@ async function selectCI(){
   if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,message+'\n');
 }
 
-function run(args,quiet=false){
-  const proc=spawnSync(process.execPath,args,{stdio:quiet?'pipe':'inherit',encoding:'utf8',maxBuffer:16*1024*1024});
-  if(proc.error)throw proc.error;
-  if(proc.status!==0){
-    if(quiet)console.error((proc.stdout+'\n'+proc.stderr).split('\n').filter(l=>/error|fail|not ok|✖|test at/i.test(l)).slice(0,15).map(l=>l.slice(0,240)).join('\n'));
-    process.exit(proc.status||1);
+// Read only the files being committed. No install, build or test discovery.
+export function syntaxErrors(ts,file,source){
+  const tree=ts.createSourceFile(file,source,ts.ScriptTarget.Latest,false);
+  return tree.parseDiagnostics.map(d=>{
+    const {line,character}=tree.getLineAndCharacterOfPosition(d.start??0);
+    return file+':'+(line+1)+':'+(character+1)+' '+ts.flattenDiagnosticMessageText(d.messageText,' ');
+  });
+}
+
+async function preflight(files,staged){
+  const diffs=staged?[['diff','--cached','--check']]:[['diff','--check'],['diff','--cached','--check']];
+  for(const args of diffs)execFileSync('git',args,{stdio:'inherit'});
+  const code=files.filter(f=>/\.[cm]?[jt]sx?$/i.test(f)&& (staged||existsSync(f)));
+  if(!code.length)return;
+  let ts;
+  try{ts=(await import('typescript')).default;}
+  catch(error){
+    if(error.code!=='ERR_MODULE_NOT_FOUND')throw error;
+    console.warn('TypeScript unavailable locally. Syntax checks deferred to CI.');
+    return;
   }
-  if(quiet)console.log(proc.stdout.match(/(?:ℹ|#) pass \d+/)?.[0]||'Passed');
+  const errors=[];
+  for(const file of code){
+    const source=staged?execFileSync('git',['show',':'+file],{encoding:'utf8',maxBuffer:16*1024*1024}):readFileSync(file,'utf8');
+    errors.push(...syntaxErrors(ts,file,source));
+    if(errors.length>=5)break;
+  }
+  if(errors.length)throw Error(errors.slice(0,5).join('\n'));
+  console.log('Syntax passed for '+code.length+' source files.');
+}
+
+function run(args){
+  const proc=spawnSync(process.execPath,args,{stdio:'inherit'});
+  if(proc.error)throw proc.error;
+  if(proc.status!==0)process.exit(proc.status||1);
 }
 
 async function main(){
@@ -105,16 +132,15 @@ async function main(){
     return;
   }
   if(mode==='--contracts')return run(['--test',...focused(scope).tests.map(n=>'tests/'+n+'.test.mjs')]);
-  if(mode&&mode!=='--check')throw Error('Unknown option');
-  const files=changed();
-  if(!files.length){console.log('Clean working tree.');return;}
+  if(mode&&!['--check','--staged'].includes(mode))throw Error('Unknown option');
+  const staged=mode==='--staged';
+  const files=staged?paths(git('diff','--cached','--no-renames','--name-only','-z')):changed();
+  if(!files.length){console.log(staged?'Nothing staged.':'Clean working tree.');return;}
   const result=plan(files);
-  console.log(files.length+' changed files. CI scope: '+result.scope);
-  if(result.browser.length)console.log('Browser checks: '+result.browser.join(', '));
-  if(mode!=='--check')return;
-  for(const args of [['diff','--check'],['diff','--cached','--check']])execFileSync('git',args,{stdio:'inherit'});
-  if(result.scope==='docs')return;
-  if(result.scope==='full'){console.log('Full scope. Test affected modules locally. GitHub CI runs the complete suite.');return;}
-  run(['--test',...result.tests.map(n=>'tests/'+n+'.test.mjs')],true);
+  console.log(files.length+' changed files. Expected CI scope: '+result.scope);
+  if(!mode){if(result.browser.length)console.log('Browser checks: '+result.browser.join(', '));return;}
+  const present=staged?paths(git('diff','--cached','--no-renames','--diff-filter=d','--name-only','-z')):files;
+  await preflight(present,staged);
+  console.log('Whitespace passed. GitHub runs the selected validation after push.');
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)await main();

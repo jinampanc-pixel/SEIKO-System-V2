@@ -45,7 +45,7 @@ npm test
 
 Linting enforces TypeScript, React, React Hooks, accessibility and Next.js rules. The test script runs repository contract tests, performs the production build, and then validates rendered HTML routes.
 
-Run `node scripts/check-changes.mjs --check` before committing for a short local summary. CI uses focused checks for navigation and selected order, catalog and production interface files. Application changes still run lint, a production build and rendered-page checks. Documentation-only edits skip installation and browser tests. Changes to data, billing logic, workflows, dependencies, unfamiliar paths or more than two areas run the full suite. A missing or unsuccessful parent CI run also forces the full suite.
+Stage the intended changes and run `node scripts/check-changes.mjs --staged` to check whitespace and parse only staged JavaScript and TypeScript using the installed compiler. Use `--check` for the working tree. These checks do not run builds or test suites. GitHub runs validation after push and reuses the Playwright download for the same lockfile, OS and architecture. CI uses focused checks for navigation and selected order, catalog and production interface files. Application changes still run lint, a production build and rendered-page checks. Documentation-only edits skip installation and browser tests. Changes to data, billing logic, workflows, dependencies, unfamiliar paths or more than two areas run the full suite. A missing or unsuccessful parent CI run also forces the full suite.
 
 The release workflow still requires successful CI on the exact current main commit. Daily encrypted backups run independently.
 

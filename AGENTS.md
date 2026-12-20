@@ -32,21 +32,22 @@ This repository is the single source of truth for SEIKO System V2.
 
 - Start with Git status, the latest commit and a narrow search for the relevant files. Use the current checkout when it matches GitHub. Read specific functions or line ranges, especially in long JSX files. Avoid repeating unchanged context.
 - For work in a OneDrive folder, use a non-synced checkout for builds, installs, browser outputs and Git maintenance. Never approve bulk OneDrive deletions.
-- Use `node scripts/check-changes.mjs --check` before committing. It checks whitespace and runs focused contracts when available. For full scope, run the most relevant tests locally and let GitHub CI handle the complete suite. Reuse dependencies when the lockfile and runtime are unchanged.
+- Stage only the intended files and run `node scripts/check-changes.mjs --staged` once before committing. It checks whitespace and parses staged JS/TS with the installed compiler. Reuse installed dependencies. Do not install packages solely for this quick check.
+- Before pushing, run only a targeted test needed to resolve a concrete risk, reproduce a bug or verify a requested behavior. Leave the production build, broad lint, contract and browser runs to GitHub. Do not repeat a passing check on unchanged code. If asked to run a full local suite, do so.
 - Keep logs outside the repository and report summaries or the first relevant failure. Expand the investigation when needed for correctness. Avoid agents, repeated full runs and unrelated searches for routine tasks.
 - Combine related fixes into one commit. For ordinary pushes or deployments, give the commit and Actions link, then let the user check status. Avoid polling unless the user requests monitoring or a later requested step depends on success. Never call a queued run successful.
 - Do not push another commit to main during a production release. Check release status when relevant.
 
 ## Validation
 
-For code/configuration changes, use the repository scripts as the baseline checks:
+For an explicitly requested full local validation in a fresh checkout:
 
 ```bash
 npm ci
 npm test
 ```
 
-`npm test` includes the production build. If a change is too narrow to justify the full suite during iteration, run the relevant smaller check first, but the full test/build should pass before a production deployment.
+The full test command includes a production build. Production releases require successful GitHub CI on the exact main commit.
 
 ## Deployment
 

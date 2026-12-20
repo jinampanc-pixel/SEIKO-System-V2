@@ -65,6 +65,13 @@ jobs:
         if: steps.scope.outputs.scope != 'docs'
         run: npm run build && npm run test:render
 
+      - name: Reuse locked Playwright browsers
+        if: steps.scope.outputs.scope != 'docs'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+
       - name: Install smoke browser
         if: steps.scope.outputs.scope != 'docs'
         run: npx playwright install chromium
