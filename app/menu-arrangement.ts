@@ -2,13 +2,24 @@
 import { useEffect } from "react";
 import "./menu-arrangement.css";
 type Orders=Record<string,string[]>;
+export const menuOrderKey=(business:string)=>"jinam:menu-order:v1:"+business;
+export function readMenuOrder(business:string):Orders{
+ try{
+  const prefs=JSON.parse(localStorage.getItem(menuOrderKey(business))||"{}");
+  return prefs&&typeof prefs==="object"&&!Array.isArray(prefs)?prefs:{};
+ }catch{return {};}
+}
+export function hiddenMenuItems(prefs:Orders):string[]{
+ return Array.isArray(prefs.hidden)?prefs.hidden.filter(id=>typeof id==="string"&&!["settings","sign out","my access"].includes(id)):[];
+}
 export function useMenuArrangement(){useEffect(()=>{
  const menus=new Map<HTMLElement,{editing:boolean}>();
- const key=()=>`jinam:menu-order:v1:${new URLSearchParams(location.search).get("business")||localStorage.getItem("jinam:selected-business")||"seiko"}`;
- const read=():Orders=>{try{const value=JSON.parse(localStorage.getItem(key())||"{}");return value&&typeof value==="object"?value:{};}catch{return {};}};
+ const business=()=>new URLSearchParams(location.search).get("business")||localStorage.getItem("jinam:selected-business")||"seiko";
+ const key=()=>menuOrderKey(business());
+ const read=()=>readMenuOrder(business());
  const items=(host:HTMLElement)=>[...host.children].filter((e):e is HTMLElement=>e instanceof HTMLElement&&e.matches(".nav"));
  const id=(e:HTMLElement)=>(e.querySelector("small")?.textContent||"").trim().toLowerCase();
- const apply=(host:HTMLElement,group:string)=>{const raw=read()[group];const saved=Array.isArray(raw)?raw.filter(x=>typeof x==="string"):[];const rows=items(host),ids=rows.map(id);const ordered=[...saved.filter(x=>ids.includes(x)),...ids.filter(x=>!saved.includes(x))];for(const row of rows){row.dataset.menuKey=id(row);const order=String(ordered.indexOf(id(row)));if(row.style.order!==order)row.style.order=order;}};
+ const apply=(host:HTMLElement,group:string)=>{const prefs=read(),raw=prefs[group];const hidden=host.closest(".menuLayoutPreview")?[]:hiddenMenuItems(prefs);const saved=Array.isArray(raw)?raw.filter(x=>typeof x==="string").map(x=>x==="products"?"catalog":x):[];const rows=items(host),ids=rows.map(id);const ordered=[...saved.filter(x=>ids.includes(x)),...ids.filter(x=>!saved.includes(x))];for(const row of rows){row.dataset.menuKey=id(row);row.toggleAttribute("data-menu-hidden",hidden.includes(id(row)));const order=String(ordered.indexOf(id(row)));if(row.style.order!==order)row.style.order=order;}};
  const persist=(host:HTMLElement,group:string)=>{const saved=read();saved[group]=items(host).sort((a,b)=>Number(a.style.order)-Number(b.style.order)).map(id);try{localStorage.setItem(key(),JSON.stringify(saved));window.dispatchEvent(new Event("jinam:menu-order-changed"));}catch{/* Navigation remains available if device preferences cannot be stored. */}};
  let drag:{host:HTMLElement;row:HTMLElement;group:string;pointer:number;x:number;y:number;moved:boolean;ready:boolean;timer?:number;original:string[]}|null=null;
  let scrollTimer:number|undefined;
@@ -28,8 +39,8 @@ export function useMenuArrangement(){useEffect(()=>{
   for(const [menu]of menus)if(!menu.isConnected)menus.delete(menu);
  };
  const move=(e:PointerEvent)=>{if(!drag||e.pointerId!==drag.pointer)return;drag.x=e.clientX;drag.y=e.clientY;if(!drag.ready)return;drag.moved=true;e.preventDefault();const target=document.elementFromPoint(e.clientX,e.clientY)?.closest<HTMLElement>(".nav");if(!target||target===drag.row||target.parentElement!==drag.host)return;const rows=items(drag.host).sort((a,b)=>Number(a.style.order)-Number(b.style.order)),from=rows.indexOf(drag.row),to=rows.indexOf(target);rows.splice(from,1);rows.splice(to,0,drag.row);rows.forEach((r,i)=>r.style.order=String(i));const menu=drag.row.closest(".moduleMenu");if(menu){const bounds=menu.getBoundingClientRect();if(e.clientY>bounds.bottom-60)menu.scrollTop+=16;else if(e.clientY<bounds.top+60)menu.scrollTop-=16;}};
- const click=(e:MouseEvent)=>{if((e.target as Element).closest(".menuDragHandle")||((e.target as Element).closest(".nav")&&(e.target as Element).closest(".menuArrangeEditing"))){e.preventDefault();e.stopImmediatePropagation();}};
+ const click=(e:MouseEvent)=>{if((e.target as Element).closest(".menuDragHandle")){e.preventDefault();e.stopImmediatePropagation();}};
  const keyboard=(e:KeyboardEvent)=>{const target=e.target as Element;const menu=target?.closest<HTMLElement>(".moduleMenu")||document.querySelector<HTMLElement>(".moduleMenu");if(!menu||target?.closest('[role="dialog"],dialog')&&!menu.contains(target))return;if(e.key==="Escape"){stop(true);e.preventDefault();e.stopPropagation();document.querySelector<HTMLButtonElement>('.menuToggle[aria-expanded="true"]')?.click();}else if(e.key==="Tab"){const controls=[...menu.querySelectorAll<HTMLElement>("button,select")].filter(el=>!el.matches(":disabled")&&el.getClientRects().length).sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top);const at=controls.indexOf(document.activeElement as HTMLElement);if(at>=0&&controls.length){e.preventDefault();controls[(at+(e.shiftKey?-1:1)+controls.length)%controls.length].focus();}}};
- const up=()=>stop(),cancel=()=>stop(true);const observer=new MutationObserver(sync);observer.observe(document.body,{childList:true,subtree:true});sync();document.addEventListener("pointermove",move,{passive:false});document.addEventListener("pointerup",up);document.addEventListener("pointercancel",cancel);document.addEventListener("click",click,true);document.addEventListener("keydown",keyboard,true);window.addEventListener("jinam:menu-order-changed",sync);
- return()=>{stop(true);observer.disconnect();document.removeEventListener("pointermove",move);document.removeEventListener("pointerup",up);document.removeEventListener("pointercancel",cancel);document.removeEventListener("click",click,true);document.removeEventListener("keydown",keyboard,true);window.removeEventListener("jinam:menu-order-changed",sync);};
+ const up=()=>stop(),cancel=()=>stop(true);const observer=new MutationObserver(sync);observer.observe(document.body,{childList:true,subtree:true});sync();document.addEventListener("pointermove",move,{passive:false});document.addEventListener("pointerup",up);document.addEventListener("pointercancel",cancel);document.addEventListener("click",click,true);document.addEventListener("keydown",keyboard,true);window.addEventListener("jinam:menu-order-changed",sync);window.addEventListener("storage",sync);
+ return()=>{stop(true);observer.disconnect();document.removeEventListener("pointermove",move);document.removeEventListener("pointerup",up);document.removeEventListener("pointercancel",cancel);document.removeEventListener("click",click,true);document.removeEventListener("keydown",keyboard,true);window.removeEventListener("jinam:menu-order-changed",sync);window.removeEventListener("storage",sync);};
 },[]);}

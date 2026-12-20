@@ -17,8 +17,28 @@ module.exports=async({page,navigate,billing,base})=>{
  assert.equal(await labels.evaluate(e=>Number(e.style.order)),before,'pointer drag moves the item');
  await labels.focus();await page.keyboard.press('ArrowDown');const reordered=await labels.evaluate(e=>Number(e.style.order));
 
+ const catalogSwitch=menu.getByRole("switch",{name:"Catalog",exact:true});
+ assert.equal(await menu.getByRole("switch",{name:"Settings"}).count(),0);
+ assert.equal(await menu.getByRole("switch",{name:"Sign Out"}).count(),0);
+ await catalogSwitch.click();
+ assert.equal(await catalogSwitch.getAttribute("aria-checked"),"false");
+ await menu.getByRole("switch",{name:"Scan",exact:true}).click();
  const settings=menu.locator('.nav[data-menu-key="settings"]');assert.ok(await settings.evaluate(e=>parseFloat(getComputedStyle(e).borderTopWidth)>0),'separate divider above Settings');
- await settingsDialog.getByRole('button',{name:'Close Settings',exact:true}).click();await page.mouse.click(5,5);await page.reload();await page.getByRole('button',{name:'Open Menu',exact:true}).click();assert.equal(await page.locator('.moduleMenu .nav[data-menu-key="labels"]').evaluate(e=>Number(e.style.order)),reordered,'menu arrangement persists');await page.mouse.click(5,5);
+ await settingsDialog.getByRole('button',{name:'Close Settings',exact:true}).click();await page.mouse.click(5,5);await page.reload();await page.getByRole('button',{name:'Open Menu',exact:true}).click();assert.equal(await page.locator('.moduleMenu .nav[data-menu-key="labels"]').evaluate(e=>Number(e.style.order)),reordered,'menu arrangement persists');
+ const catalogNav=mainMenu.locator('.nav[data-menu-key="catalog"]');
+ await catalogNav.waitFor({state:'attached'});
+ assert.equal(await catalogNav.isVisible(),false);
+ assert.equal(await mainMenu.locator('.nav[data-menu-key="scan"]').isVisible(),false);
+ await mainMenu.getByRole('button',{name:/Settings$/}).click();
+ await settingsDialog.getByRole('button',{name:'Menu Layout',exact:true}).click();
+ await catalogSwitch.click();
+ assert.equal(await catalogSwitch.getAttribute("aria-checked"),"true");
+ assert.equal(await labels.evaluate(e=>Number(e.style.order)),reordered);
+ await settingsDialog.getByRole("button",{name:"Reset Menu"}).click();
+ assert.equal(await menu.getByRole("switch",{name:"Scan",exact:true}).getAttribute("aria-checked"),"true");
+ assert.equal(await labels.evaluate(e=>Number(e.style.order)),before);
+ await settingsDialog.getByRole('button',{name:'Close Settings',exact:true}).click();
+ await page.mouse.click(5,5);
  await navigate('Billing');
  const region=page.getByRole('region',{name:/SEIKO Billing/i});
  for(const width of [390,1280]){
