@@ -44,7 +44,7 @@ module.exports=async({page,navigate,seed,order})=>{
   assert.ok(await toolbar.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Label controls fit at '+width);
   if(process.env.LABEL_TOOLBAR_PREVIEW)await toolbar.screenshot({path:process.env.LABEL_TOOLBAR_PREVIEW+'/toolbar-'+width+'.png'});
  }
- await search.click();const query=page.locator('.labelLibrarySearch input');await query.fill('test label');await query.press('Escape');
+ await search.click();const query=page.locator('.labelLibrarySearch input');assert.ok(await query.evaluate(el=>el===document.activeElement));await query.fill('test label');await query.press('Escape');
  assert.equal(await query.count(),0);assert.equal(await search.evaluate(el=>el===document.activeElement),true);
  const originalUrl=page.url();const pages=page.context().pages().length;await page.getByRole('button',{name:uiLabel('+ Create labels', true),exact:true}).click();const dialog=page.getByRole('dialog',{name:uiLabel('Label workspace', true),exact:true});await dialog.getByRole('heading',{name:uiLabel('Create labels', true),exact:true}).waitFor();const select=dialog.locator('.labelCreateOrderChoice select').first();await select.selectOption(order.orderId);assert.equal(await dialog.getByRole('button',{name:/full screen/i}).count(),0);assert.equal(await select.inputValue(),order.orderId);assert.equal(page.url(),originalUrl);assert.equal(page.context().pages().length,pages);
  for(const width of [360,390,768,1024,1366]){await page.setViewportSize({width,height:900});const box=await dialog.boundingBox();assert.ok(box.x>=0&&box.x+box.width<=width+1);if(output&&[390,1366].includes(width))await page.screenshot({path:output+'/labels-dialog-'+width+'.png',fullPage:true});}
