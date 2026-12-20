@@ -22,7 +22,18 @@ module.exports=async({page,navigate,billing,base})=>{
  await navigate('Billing');
  const region=page.getByRole('region',{name:/SEIKO Billing/i});
  for(const width of [390,1280]){
-  await page.setViewportSize({width,height:844});await region.locator('.billingCreateMenu>button.primary').click();const panel=region.locator('.billingCreateMenu>div');await panel.waitFor();
+  await page.setViewportSize({width,height:844});
+  const search=region.getByRole('button',{name:'Search Billing',exact:true});
+  const field=region.getByRole('textbox',{name:'Find Bill',exact:true});
+  assert.equal(await field.count(),0);
+  await search.click();
+  assert.ok(await field.evaluate(el=>document.activeElement===el&&el.getBoundingClientRect().right<=innerWidth));
+  await field.fill('test search');
+  await field.press('Escape');
+  assert.equal(await field.count(),0);
+  await search.click();assert.equal(await field.inputValue(),'');
+  await region.getByRole('button',{name:'Close billing search'}).click();
+  await region.locator('.billingCreateMenu>button.primary').click();const panel=region.locator('.billingCreateMenu>div');await panel.waitFor();
   assert.equal(await panel.evaluate(e=>e.matches(':popover-open')),true);
   const box=await panel.boundingBox();assert.ok(box.x>=0&&box.x+box.width<=width+1&&box.y>=0&&box.y+box.height<=844,'menu fits viewport');
   await page.mouse.move(5,5);assert.equal(await panel.isVisible(),true,'pointer departure does not close menu');

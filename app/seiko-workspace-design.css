@@ -250,18 +250,20 @@ body[data-seiko-palette="true"] .ordersPage .orderTools{display:flex!important;a
  .listHeaderActions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-left:auto;max-width:100%}
  body[data-seiko-palette="true"] .ordersPage .listHeaderActions .ordersIconBar{margin:0;gap:8px}
  body[data-seiko-palette="true"] .ordersPage .listHeaderActions .ordersIconBar>button,
+ body[data-seiko-palette="true"] .seikoBillingWorkspace button.billingSearchToggle,
  body[data-seiko-palette="true"] .listHeaderActions .handoffTool{
   display:inline-flex!important;align-items:center;justify-content:center;flex:none;width:40px!important;min-width:40px!important;
   height:40px!important;min-height:40px!important;padding:0!important;border:1px solid var(--line);border-radius:8px;cursor:pointer
  }
- .handoffTool{background:var(--paper);color:var(--ink)}
- .handoffTool:is(:hover,[aria-expanded=true]){background:var(--uniforms-pale)}
+ .billingSearchToggle,.handoffTool{background:var(--paper);color:var(--ink)}
+ .billingSearchToggle:is(:hover,[aria-expanded=true]),.handoffTool:is(:hover,[aria-expanded=true]){background:var(--uniforms-pale)}
  .handoffTool:disabled{opacity:.5;cursor:wait}
  .listHeaderActions select[aria-label="Handoff List"]{width:auto;min-width:0;height:40px;min-height:40px;margin:0}
- .handoffSearchRow{position:relative;margin:0 0 12px auto;max-width:400px}
- .handoffSearchRow input{box-sizing:border-box;width:100%;min-width:0;padding-right:44px!important}
- .handoffSearchRow button{position:absolute;right:3px;top:50%;transform:translateY(-50%);display:grid;place-items:center;padding:0;width:36px;height:36px;background:transparent!important;border:0!important}
- .handoffSearchRow input::placeholder,.ordersPage .orderCenterSearch input::placeholder{color:#707572!important;opacity:1;font-weight:400}
+ :is(.handoffSearchRow,.billingSearchRow){position:relative;margin:0 0 12px auto;max-width:400px}
+ .billingSearchRow{width:100%;margin:0 auto 0 0}
+ :is(.handoffSearchRow,.billingSearchRow) input{box-sizing:border-box;width:100%;min-width:0;padding-right:44px!important}
+ :is(.handoffSearchRow,.billingSearchRow) button{position:absolute;right:3px;top:50%;transform:translateY(-50%);display:grid;place-items:center;padding:0;width:36px;height:36px;background:transparent!important;border:0!important}
+ :is(.handoffSearchRow,.billingSearchRow) input::placeholder,.ordersPage .orderCenterSearch input::placeholder{color:#707572!important;opacity:1;font-weight:400}
  body[data-seiko-palette="true"] .ordersPage .orderTools.orderCenterSearch{margin-left:auto;width:100%;box-sizing:border-box}
  body[data-seiko-palette="true"] .ordersPage .orderCenterHead .listHeaderActions>button.primary,
  body[data-seiko-palette="true"] .productionWorkspaceHead .listHeaderActions>button.primary,
