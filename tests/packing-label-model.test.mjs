@@ -59,13 +59,13 @@ test("handover selection excludes held rows, never assigns order-wide totals to 
   const report = handover.handoverModel(copy, options);
   assert.equal(report.rows.length, 2); assert.equal(report.totals[0], 0); assert.equal(report.unallocated[0].quantity, 300);
   const html = handover.handoverHtml(copy, options);
-  assert.doesNotMatch(html, /<script>/); assert.match(html, /&lt;script&gt;/); assert.match(html, /not allocated to students/);
+  assert.doesNotMatch(html, /<script>/); assert.match(html, /&lt;script&gt;/); assert.match(html, /not allocated to recipients/);
 });
 test("financial reference only accepts a non-cancelled document belonging to this order", () => {
   const doc = { orderId: order.orderId, status: "issued", number: "INV-TEST", kind: "invoice", issueDate: "2026-10-13", taxMode: "non_gst", taxTreatment: "intra_state", lines: [{ description: "Shirt", quantity: 2, unitRate: 50, taxRate: 0 }] };
   const options = { ...handover.defaultHandoverOptions(order), financialDocument: doc };
   assert.match(handover.handoverHtml(order, options), /Document total: ₹100.00/);
-  assert.match(handover.handoverHtml(order, options), /not allocated to individual students/);
+  assert.match(handover.handoverHtml(order, options), /not allocated to individual recipients/);
   assert.doesNotMatch(handover.handoverHtml(order, { ...options, financialDocument: { ...doc, orderId: "another" } }), /INV-TEST/);
   assert.doesNotMatch(handover.handoverHtml(order, { ...options, financialDocument: { ...doc, status: "cancelled" } }), /INV-TEST/);
 });

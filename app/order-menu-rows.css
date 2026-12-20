@@ -1,0 +1,24 @@
+/* Order and billing preview menus share typography and touch targets. */
+.billingPreview .documentViewer .documentViewerActions .documentMore.iconOnlyActionMenu>div>button,
+.app .orderCenterActionMenu .seikoRowActionPanel :is(button,a.orderSheetOpenLink,.orderMenuSection>summary) {
+  display:flex!important; align-items:center!important; justify-content:flex-start!important;
+  box-sizing:border-box!important; width:100%!important; min-height:44px!important; height:auto!important;
+  padding:10px 12px!important; margin:0!important; border:0!important; box-shadow:none!important;
+  font-family:inherit!important; font-size:14px!important; font-weight:600!important; line-height:20px!important;
+  letter-spacing:normal!important; text-align:left!important; text-decoration:none!important; white-space:normal!important;
+}
+.app .orderCenterActionMenu .seikoRowActionPanel .orderMenuSection>summary {justify-content:space-between!important}
+.app .orderCenterActionMenu .seikoRowActionPanel .orderMenuSection>:is(button,a.orderSheetOpenLink) {
+  padding-left:24px!important; color:inherit; background:transparent!important;
+}
+.app .orderCenterActionMenu .seikoRowActionPanel :is(button:not(:disabled),a.orderSheetOpenLink,summary):is(:hover,:focus-visible) {
+  background:color-mix(in srgb,var(--gold) 20%,transparent)!important;
+}
+.app .orderCenterActionMenu .seikoRowActionPanel .orderMenuSection>.dangerText {color:var(--danger,#b42318)!important}
+
+.app .orderCenterActionMenu .seikoRowActionPanel .orderMenuSection { border:0!important; margin:0!important }
+.app .orderCenterActionMenu .seikoRowActionPanel :is(button.orderPaymentAction,details.orderExports,details.orderMenuMaintenance,button.dangerText),
+.billingPreview .documentViewer .documentViewerActions .documentMore.iconOnlyActionMenu>div>button:not([data-menu-group="payment"])+button[data-menu-group="payment"],
+.billingPreview .documentViewer .documentViewerActions .documentMore.iconOnlyActionMenu>div>button[data-menu-group="edit"] {
+  border-top:1px solid var(--line,#d6d9d3)!important; border-top-left-radius:0!important; border-top-right-radius:0!important;
+}

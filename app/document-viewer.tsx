@@ -1,4 +1,5 @@
 "use client";
+import "./order-menu-rows.css";
 import { DismissibleMessage } from "./dismissible-message";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";

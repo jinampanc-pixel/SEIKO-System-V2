@@ -14,9 +14,9 @@ module.exports = async ({ page, sqlite, order, seed, navigate }) => {
   const row = page.locator('.orderRow').filter({hasText:'HANDOVER-001'});
   await row.locator('.seikoRowActionMenu > summary').click();
   await row.locator('.orderMenuSection > summary').filter({hasText:'Billing & Documents'}).click();
-  await row.getByRole('button',{name:uiLabel('Student handover list / PDF', true),exact:true}).click();
-  const dialog=page.getByRole('dialog',{name:uiLabel('Student handover list', true),exact:true});
-  const preview=page.frameLocator('iframe[title="Student handover print preview" i]');
+  await row.getByRole('button',{name:uiLabel('Distribution List', true),exact:true}).click();
+  const dialog=page.getByRole('dialog',{name:uiLabel('Distribution List', true),exact:true});
+  const preview=page.frameLocator('iframe[title="Distribution List Print Preview" i]');
   await preview.locator('tr[data-record-id]').last().waitFor();
   assert.equal(await preview.locator('tr[data-record-id]').count(),101);
   assert.match(await preview.locator('body').innerText(),/202|Student 101/);
@@ -40,7 +40,7 @@ module.exports = async ({ page, sqlite, order, seed, navigate }) => {
   await dialog.getByRole('button',{name:uiLabel('Close preview', false)}).click();
   await page.setViewportSize({width:1365,height:900});
   await page.getByPlaceholder('Search order, client, type or status').fill('Student 1');
-  await row.locator('summary').click();await row.getByRole('button',{name:uiLabel('Student handover list / PDF', true),exact:true}).click();
+  await row.locator('.seikoRowActionMenu > summary').click();await row.getByRole('button',{name:uiLabel('Distribution List', true),exact:true}).click();
   await preview.locator('tr[data-record-id]').last().waitFor();
   assert.equal(await preview.locator('tr[data-record-id]').count(),101,'Order search does not trim print rows');
   await dialog.getByRole('button',{name:uiLabel('Print', false)}).waitFor({state:'visible'});
@@ -48,6 +48,8 @@ module.exports = async ({ page, sqlite, order, seed, navigate }) => {
   const iframe=page.frames().find(frame=>frame!==page.mainFrame()&&frame.url()==='about:srcdoc');
   await iframe.evaluate(()=>{window.print=()=>{document.body.dataset.printed='yes';};});
   await dialog.getByRole('button',{name:uiLabel('Print', false)}).click();
+  await page.locator('.documentSaveChoice').getByRole('button',{name:/^Don’t (Save|Replace)$/}).click();
+  await preview.locator('body[data-printed=yes]').waitFor();
   assert.equal(await preview.locator('body').getAttribute('data-printed'),'yes','Print button prints the complete report iframe');
   const stored=JSON.parse(sqlite.prepare('SELECT document_json FROM erp_orders WHERE id=?').get(sample.orderId).document_json);
   assert.equal(stored.status,'Active'); assert.equal(stored.records.length,101,'Preview never mutates order data');

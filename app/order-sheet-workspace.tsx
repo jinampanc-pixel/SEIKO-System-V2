@@ -15,12 +15,12 @@ import { OrderPersonEntry } from "./order-person-entry";
 import { requestOrderSheet } from "./lib/order-sheet-client";
 import type { SheetPersonEdit } from "./lib/order-sheet-model";
 type Status={deletedPeople?:{recordId:string;name:string;deletedAt:string}[];connection:{configured:boolean;connected:boolean;accountEmail:string};canConnect:boolean;canCreate:boolean;link:null|{id:string;url:string;status:string;syncedAt:string|null;error:string|null}};
-export function OrderSheetWorkspace({order,onChange,onBack,onSetup,renderOrderActions,renderManagement,renderSetup,setupOpen=false,orderBusy=false,initialManagement=false,onManagementClose,initialPersonId,onEntryOpened,group="all",onGroupChange=()=>{},backLabel="Back"}:{renderOrderActions?:(openAction:(kind:string,recordIds?:string[])=>void,tools:ReactNode)=>ReactNode;orderBusy?:boolean;setupOpen?:boolean;renderSetup?:()=>ReactNode;onManagementClose?:()=>void;initialManagement?:boolean;renderManagement?:(returnToPeople:(id?:string)=>void,action?:{kind:string;recordId:string;recordIds:string[];sequence:number},onTitleChange?:(title:string)=>void,onBusyChange?:(busy:boolean)=>void)=>ReactNode;group?:string;onGroupChange?:(group:string)=>void;backLabel?:string;initialPersonId?:string|null;onEntryOpened?:()=>void;order:SeikoOrder;onChange:(order:SeikoOrder)=>void;onBack:()=>void;onSetup:()=>void;onService:(group?:string)=>void}){
+export function OrderSheetWorkspace({order,onChange,onBack,onSetup,renderOrderActions,renderManagement,renderSetup,setupOpen=false,orderBusy=false,initialManagement=false,onManagementClose,initialPersonId,onEntryOpened,group="all",onGroupChange=()=>{},backLabel="Back"}:{renderOrderActions?:(openAction:(kind:string,recordIds?:string[])=>void,tools:ReactNode)=>ReactNode;orderBusy?:boolean;setupOpen?:boolean;renderSetup?:()=>ReactNode;onManagementClose?:()=>void;initialManagement?:boolean|string;renderManagement?:(returnToPeople:(id?:string)=>void,action?:{kind:string;recordId:string;recordIds:string[];sequence:number},onTitleChange?:(title:string)=>void,onBusyChange?:(busy:boolean)=>void)=>ReactNode;group?:string;onGroupChange?:(group:string)=>void;backLabel?:string;initialPersonId?:string|null;onEntryOpened?:()=>void;order:SeikoOrder;onChange:(order:SeikoOrder)=>void;onBack:()=>void;onSetup:()=>void;onService:(group?:string)=>void}){
  const {can}=useAccess();
  const [editorWidth,setEditorWidth]=useState<number|null>(null);
  const [dialogTitle,setDialogTitle]=useState(""),[serviceBusy,setServiceBusy]=useState(false);
- const [managementAction,setManagementAction]=useState<{kind:string;recordId:string;recordIds:string[];sequence:number}|undefined>();
- const [managementOpen,setManagementOpen]=useState(initialManagement),[managementPerson,setManagementPerson]=useState<string|null>(null);
+ const [managementAction,setManagementAction]=useState<{kind:string;recordId:string;recordIds:string[];sequence:number}|undefined>(typeof initialManagement==="string"&&initialManagement!=="exports"?{kind:initialManagement,recordId:"",recordIds:[],sequence:1}:undefined);
+ const [managementOpen,setManagementOpen]=useState(Boolean(initialManagement)&&initialManagement!=="exports"),[managementPerson,setManagementPerson]=useState<string|null>(null);
  const alive=useRef(true);useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
  const editingSetup=useRef(setupOpen);useEffect(()=>{editingSetup.current=setupOpen;},[setupOpen]);
 
@@ -85,8 +85,19 @@ export function OrderSheetWorkspace({order,onChange,onBack,onSetup,renderOrderAc
  </>;
 
  const openAction=(kind:string,recordIds:string[]=[])=>requestAppNavigation(()=>{if(setupOpen)onManagementClose?.();if(kind==="labels"){openLabelCreation({businessId:"seiko",orderId:order.orderId,purpose:"packing",recordIds:recordIds.length?recordIds:undefined});return;}setDialogTitle("");setManagementAction({kind,recordId:recordIds[0]||"",recordIds,sequence:Date.now()});setManagementOpen(true);});
+ useEffect(()=>{
+   if(initialManagement!=="exports")return;
+   const frame=requestAnimationFrame(()=>{
+     const menu=document.querySelector<HTMLDetailsElement>(".orderOverviewActions .orderCenterActionMenu");
+     if(!menu)return;
+     if(!menu.open)menu.querySelector<HTMLElement>(":scope>summary")?.click();
+     const exportsMenu=menu.querySelector<HTMLDetailsElement>(".orderExports");
+     if(exportsMenu){exportsMenu.open=true;exportsMenu.querySelector("summary")?.focus();}
+   });
+   return ()=>cancelAnimationFrame(frame);
+ },[initialManagement]);
  const tools=!setupOpen&&<><button type="button" disabled={busy||!canEdit} onClick={()=>requestAppNavigation(onSetup)}>Edit Order</button>{sheetAction}</>;
- return <><section className="page panel orderDetailPage" style={{maxWidth:editorWidth?editorWidth+34:undefined}} aria-label="Order Workspace"><OrderOverview order={order} onBack={onBack} backLabel={backLabel} actions={<>{renderOrderActions?renderOrderActions(openAction,tools):<ActionMenu label="Order Actions">{tools}<button type="button" onClick={()=>openAction('deliveries')}>Deliveries & Returns</button><button type="button" onClick={()=>openAction('queries')}>Cases</button><button type="button" onClick={()=>openAction('billing')}>Pricing & Billing</button></ActionMenu>}</>}/>{setupOpen&&renderSetup&&<section className="orderInlineDetails" aria-label="Edit Order">{renderSetup()}</section>}
+ return <><section className="page panel orderDetailPage" style={{maxWidth:editorWidth?editorWidth+34:undefined}} aria-label="Order Workspace"><OrderOverview order={order} onBack={onBack} backLabel={backLabel} actions={<>{renderOrderActions?renderOrderActions(openAction,!setupOpen&&sheetAction):<ActionMenu label="Order Actions">{tools}<button type="button" onClick={()=>openAction('deliveries')}>Deliveries & Returns</button><button type="button" onClick={()=>openAction('queries')}>Cases</button><button type="button" onClick={()=>openAction('billing')}>Pricing & Billing</button></ActionMenu>}</>}/>{setupOpen&&renderSetup&&<section className="orderInlineDetails" aria-label="Edit Order">{renderSetup()}</section>}
  {!setupOpen&&<div className="orderWorkspaceRecords">
 
  {error&&<DismissibleMessage role="alert" className="billingError">{error}</DismissibleMessage>}

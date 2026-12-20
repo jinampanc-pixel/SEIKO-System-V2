@@ -12,9 +12,11 @@ export function FloatingMenus(){useEffect(()=>{
   const width=viewport?.width||innerWidth,height=viewport?.height||innerHeight;
   panel.style.setProperty("max-width",`${Math.max(120,width-24)}px`,"important");
   panel.style.setProperty("max-height",`${Math.max(100,height-24)}px`,"important");
-  const rect=panel.getBoundingClientRect();
   const below=top+height-anchor.bottom-12,above=anchor.top-top-12;
-  const y=below>=Math.min(rect.height,240)||below>=above?anchor.bottom+6:anchor.top-rect.height-6;
+  const orderMenu=menu.classList.contains("orderCenterActionMenu");
+  if(orderMenu)panel.style.setProperty("max-height",Math.max(100,Math.min(height-24,Math.max(below,above)-6))+"px","important");
+  const rect=panel.getBoundingClientRect();
+  const y=(!orderMenu&&below>=Math.min(rect.height,240))||below>=above?anchor.bottom+6:anchor.top-rect.height-6;
   panel.style.setProperty("left",`${Math.max(left+12,Math.min(anchor.right-rect.width,left+width-rect.width-12))}px`,"important");
   panel.style.setProperty("top",`${Math.max(top+12,Math.min(y,top+height-rect.height-12))}px`,"important");
  };

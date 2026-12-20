@@ -87,7 +87,12 @@ module.exports=async({page,navigate,sqlite,base,printing})=>{
  const preview=page.locator('.billingPreview[role=dialog]');
  await preview.getByRole('combobox',{name:uiLabel('Print copies', true),exact:true}).selectOption('customer');
  const frame=page.frameLocator('iframe[title="Billing print preview" i]');
- await frame.locator('body').evaluate(body=>{const win=body.ownerDocument.defaultView;win.print=()=>{body.dataset.billingPrintCalls=String(Number(body.dataset.billingPrintCalls||0)+1);win.dispatchEvent(new win.Event('afterprint'));};});await require('./open-billing-actions.cjs')(preview);await page.waitForFunction(()=>{const d=document.querySelector('.billingPreview[role=dialog]');return d?.querySelector('[role=alert]')||Array.from(d?.querySelectorAll('button')||[]).some(b=>b.textContent.trim()==='Print'&&!b.disabled);});assert.equal(await preview.getByRole('button',{name:uiLabel('Print',true),exact:true}).isEnabled(),true,await preview.innerText());await preview.getByRole('button',{name:uiLabel('Print',true),exact:true}).click();await frame.locator('body[data-billing-print-calls="1"]').waitFor();assert.equal(await page.locator('.documentSaveChoice').count(),0,'saved billing Print bypasses the extra save prompt');await frame.locator('body').press('Control+p');await frame.locator('body[data-billing-print-calls="2"]').waitFor();assert.equal(await page.locator('.documentSaveChoice').count(),0,'Ctrl+P prints the saved document directly');
+ await frame.locator('body').evaluate(body=>{const win=body.ownerDocument.defaultView;win.print=()=>{body.dataset.billingPrintCalls=String(Number(body.dataset.billingPrintCalls||0)+1);win.dispatchEvent(new win.Event('afterprint'));};});await require('./open-billing-actions.cjs')(preview);
+ const rows=await preview.locator('.documentMore.iconOnlyActionMenu[open]>div>button').evaluateAll(buttons=>buttons.map(el=>{const css=getComputedStyle(el);return [css.fontSize,css.fontWeight,css.minHeight,css.lineHeight]}));
+ const separators=await preview.locator('.documentMore.iconOnlyActionMenu[open]>div>button').evaluateAll(buttons=>buttons.filter(el=>getComputedStyle(el).borderTopWidth==='1px').map(el=>el.dataset.menuGroup));
+ assert.deepEqual(separators,['payment','edit']);
+ assert.ok(rows.length>=3&&rows.every(row=>row.join('/')==='14px/600/44px/20px'),JSON.stringify(rows));
+ await page.waitForFunction(()=>{const d=document.querySelector('.billingPreview[role=dialog]');return d?.querySelector('[role=alert]')||Array.from(d?.querySelectorAll('button')||[]).some(b=>b.textContent.trim()==='Print'&&!b.disabled);});assert.equal(await preview.getByRole('button',{name:uiLabel('Print',true),exact:true}).isEnabled(),true,await preview.innerText());await preview.getByRole('button',{name:uiLabel('Print',true),exact:true}).click();await frame.locator('body[data-billing-print-calls="1"]').waitFor();assert.equal(await page.locator('.documentSaveChoice').count(),0,'saved billing Print bypasses the extra save prompt');await frame.locator('body').press('Control+p');await frame.locator('body[data-billing-print-calls="2"]').waitFor();assert.equal(await page.locator('.documentSaveChoice').count(),0,'Ctrl+P prints the saved document directly');
 
  await frame.getByText(uiLabel('Sample Signatory', true),{exact:true}).waitFor();
  assert.equal(await preview.getByRole('button',{name:uiLabel('Amend document', true),exact:true}).isVisible(),false,'Secondary actions stay collapsed');assert.equal(await preview.locator('.documentViewerActions>button').count(),0,'one menu replaces duplicate output buttons');assert.ok((await preview.locator('.documentViewerActions > .documentMore>summary').boundingBox()).width<=44,'document actions use a compact three-dot control');await page.screenshot({path:'work/billing-preview-ui.png',fullPage:false});
@@ -166,7 +171,7 @@ assert.deepEqual(document.signatory.layout,stored.signatories[0].layout);
  assert.equal(amended.clientContactPerson,'Amended contact');assert.equal(amended.clientAddress,'Amended school address');
  await frame.getByText(uiLabel('Amended school', true),{exact:true}).waitFor();
  await frame.getByText(uiLabel('9876543210', true),{exact:true}).waitFor();
- if(!await preview.getByRole('button',{name:uiLabel('Updated invoice', true),exact:true}).isVisible())await require('./open-billing-actions.cjs')(preview);await preview.getByRole('button',{name:uiLabel('Updated invoice', true),exact:true}).click();
+ if(!await preview.getByRole('button',{name:uiLabel('Refresh Invoice', true),exact:true}).isVisible())await require('./open-billing-actions.cjs')(preview);await preview.getByRole('button',{name:uiLabel('Refresh Invoice', true),exact:true}).click();
  await frame.getByText(uiLabel('9876543210', true),{exact:true}).waitFor();
  if(!await preview.getByRole('button',{name:uiLabel('Amend document', true),exact:true}).isVisible())await require('./open-billing-actions.cjs')(preview);await preview.getByRole('button',{name:uiLabel('Amend document', true),exact:true}).click();
  assert.equal(await amendment.getByLabel(uiLabel('Client phone *', true),{exact:true}).inputValue(),'9876543210');
@@ -174,10 +179,10 @@ assert.deepEqual(document.signatory.layout,stored.signatories[0].layout);
  await amendment.getByRole('button',{name:uiLabel('Cancel', true),exact:true}).click();
  assert.equal(await frame.getByText(uiLabel(/Amended.*Revision/, false)).count(),0);
  assert.equal(await frame.locator('.ackLine').count(),2);
- // A fresh server revision must be fetched by Updated invoice, even if no receipt is open.
+ // A fresh server revision must be fetched by Refresh Invoice, even if no receipt is open.
  amended.notes='Newer invoice notes from shared storage.';amended.revision=2;
  sqlite.prepare('UPDATE seiko_billing_documents SET data=? WHERE id=?').run(JSON.stringify(amended),document.id);
- if(!await preview.getByRole('button',{name:uiLabel('Updated invoice', true),exact:true}).isVisible())await require('./open-billing-actions.cjs')(preview);await preview.getByRole('button',{name:uiLabel('Updated invoice', true),exact:true}).click();
+ if(!await preview.getByRole('button',{name:uiLabel('Refresh Invoice', true),exact:true}).isVisible())await require('./open-billing-actions.cjs')(preview);await preview.getByRole('button',{name:uiLabel('Refresh Invoice', true),exact:true}).click();
  await frame.getByText(uiLabel(amended.notes, true),{exact:true}).waitFor();
  if(process.env.BILLING_ASSET_SCREENSHOTS)await preview.screenshot({path:process.env.BILLING_ASSET_SCREENSHOTS+'/invoice-amendment-fixed.png'});
 

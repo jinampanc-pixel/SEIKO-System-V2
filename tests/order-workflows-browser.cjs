@@ -35,7 +35,7 @@ module.exports = async ({ page, browser, sqlite, order, seed, navigate, base, or
   await firstMenu.evaluate(menu=>{menu.dispatchEvent(new PointerEvent('pointerout',{bubbles:true,pointerType:'mouse',relatedTarget:document.body}));menu.open=false;menu.open=true;});
   await firstMenu.locator('.seikoRowActionPanel').hover();await page.waitForTimeout(200);
   assert.equal(await firstMenu.evaluate(el=>el.open),true,'A previous leave timer cannot close a reopened menu');
-  await firstMenu.locator('.orderMenuSection > summary').filter({hasText:'Details & Labels'}).click();
+  await firstMenu.locator('.orderMenuSection > summary').filter({hasText:'Manage Order'}).click();
   assert.ok(await firstMenu.locator('.orderMenuSection > button').evaluateAll(buttons=>buttons.every(button=>parseFloat(getComputedStyle(button).fontSize)>=14)),'Submenu actions stay readable');
   await page.mouse.move(5,5);await page.waitForFunction(()=>!document.querySelector('.orderCenterActionMenu[open]'));
   const productInfo=row('SMOKE-001').locator('.orderProductMeta');await productInfo.hover();await page.locator('.orderProductHoverCard').waitFor();
@@ -190,6 +190,18 @@ await require('./setup-dialog.cjs')(page);  await page.getByRole('button', { nam
   await action('SMOKE-001', 'Restore order');
   assert.equal(read(order.orderId).archived, false);
   await page.reload(); await navigate('Orders');
+  await action('SMOKE-001','Google Sheet Options');
+  await page.locator('.orderOverviewActions .orderExports[open]>summary').waitFor();
+  await page.reload();await navigate('Orders');
+  await action('SMOKE-001','Duplicate Order');
+  await page.getByRole('dialog').filter({hasText:'Copy client details'}).getByRole('button',{name:'Continue'}).click();
+  await page.locator('.orderSetup').waitFor();
+  const draft=await page.evaluate(()=>JSON.parse(localStorage.getItem('jinam:seiko:order-setup-draft-v1')));
+  assert.notEqual(draft.orderId,order.orderId);
+  assert.equal(draft.details.clientName,read(order.orderId).details.clientName);
+  assert.deepEqual([draft.records,draft.revisions,draft.commerce.deliveries,draft.commerce.issues],[[],[],[],[]]);
+  assert.equal(draft.googleSheet,undefined);
+  await page.reload();await navigate('Orders');
   await page.setViewportSize({ width: 900, height: 500 });
   await action('SMOKE-001', 'Delete order');await answerAppPrompt(page,'SMOKE-001');
   await page.getByRole('alert').filter({ hasText: 'financial documents or payments' }).waitFor();

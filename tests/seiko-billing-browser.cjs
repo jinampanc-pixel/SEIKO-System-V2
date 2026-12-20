@@ -68,7 +68,7 @@ function load(path, imports = {}) { const exports = {}; vm.runInNewContext(ts.tr
   await page.getByRole('dialog').getByRole('button',{name:uiLabel('Record payment', true),exact:true}).click();
   const pay=page.getByRole('dialog',{name:uiLabel(/Record Payment/, true)});
   await pay.getByLabel(uiLabel('Amount received ₹', true),{exact:true}).fill('100'); await pay.getByRole('button',{name:uiLabel('Save and print', true),exact:true}).click();
-  await require('./open-billing-actions.cjs')(page.locator('.billingPreview[role="dialog"]'));await page.getByRole('button',{name:uiLabel('Updated invoice', true),exact:true}).click();
+  await require('./open-billing-actions.cjs')(page.locator('.billingPreview[role="dialog"]'));await page.getByRole('button',{name:uiLabel('View Invoice', true),exact:true}).click();
   await preview.getByText(uiLabel('Balance Due', true),{exact:true}).first().waitFor();
   assert.match(await preview.locator('body').innerText(),/₹150.00/);
   assert.match(await preview.locator('body').innerText(),/INV-\d{4}-00001/);
