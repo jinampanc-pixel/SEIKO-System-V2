@@ -28,6 +28,15 @@ This repository is the single source of truth for SEIKO System V2.
 - Do not commit credentials, API tokens, `.env` secrets, local machine paths, or private data.
 - Do not hard-code school/order-specific business data into generic application logic.
 
+## Efficient Codex sessions
+
+- Start with Git status, the latest commit and a narrow search for the relevant files. Use the current checkout when it matches GitHub. Read specific functions or line ranges, especially in long JSX files. Avoid repeating unchanged context.
+- For work in a OneDrive folder, use a non-synced checkout for builds, installs, browser outputs and Git maintenance. Never approve bulk OneDrive deletions.
+- Use `node scripts/check-changes.mjs --check` before committing. It checks whitespace and runs focused contracts when available. For full scope, run the most relevant tests locally and let GitHub CI handle the complete suite. Reuse dependencies when the lockfile and runtime are unchanged.
+- Keep logs outside the repository and report summaries or the first relevant failure. Expand the investigation when needed for correctness. Avoid agents, repeated full runs and unrelated searches for routine tasks.
+- Combine related fixes into one commit. For ordinary pushes or deployments, give the commit and Actions link, then let the user check status. Avoid polling unless the user requests monitoring or a later requested step depends on success. Never call a queued run successful.
+- Do not push another commit to main during a production release. Check release status when relevant.
+
 ## Validation
 
 For code/configuration changes, use the repository scripts as the baseline checks:

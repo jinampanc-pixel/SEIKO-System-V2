@@ -45,7 +45,9 @@ npm test
 
 Linting enforces TypeScript, React, React Hooks, accessibility and Next.js rules. The test script runs repository contract tests, performs the production build, and then validates rendered HTML routes.
 
-Every push to `main` runs the full checks. Pull requests that change only README or Markdown documentation skip the browser suites. The backup information site publishes only when its files or configuration change, or when Git cannot verify the previous revision. Daily encrypted backups run independently.
+Run `node scripts/check-changes.mjs --check` before committing for a short local summary. CI uses focused checks for navigation and selected order, catalog and production interface files. Application changes still run lint, a production build and rendered-page checks. Documentation-only edits skip installation and browser tests. Changes to data, billing logic, workflows, dependencies, unfamiliar paths or more than two areas run the full suite. A missing or unsuccessful parent CI run also forces the full suite.
+
+The release workflow still requires successful CI on the exact current main commit. Daily encrypted backups run independently.
 
 ## Architecture discipline
 

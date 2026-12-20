@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   test:
@@ -24,56 +25,62 @@ jobs:
         with:
           fetch-depth: 2
 
-      - name: Check changed paths
-        id: scope
-        env:
-          BEFORE: ${{ github.event.before }}
-        run: |
-          # For shallow or multi-commit pushes, publish if the old tree is unavailable.
-          publish=false
-          browser=true
-          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
-            if ! git diff --quiet "$BEFORE" HEAD -- docs/backup-site wrangler.backup-info.jsonc .github/workflows/ci.yml; then
-              publish=true
-            fi
-          elif [[ "$GITHUB_EVENT_NAME" == "pull_request" ]] && git diff --quiet HEAD^1 HEAD -- . ':(exclude)README.md' ':(exclude)docs/*.md'; then
-            browser=false
-          fi
-          echo "backup_pages=$publish" >> "$GITHUB_OUTPUT"
-          echo "browser=$browser" >> "$GITHUB_OUTPUT"
-
       - name: Use Node.js 22
         uses: actions/setup-node@v5
         with:
           node-version: '22.13.0'
           cache: npm
 
+      - name: Select checks from changes and previous CI
+        id: scope
+        env:
+          BEFORE: ${{ github.event.before }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/check-changes.mjs --ci
+
+      - name: Verify test selection and whitespace
+        run: |
+          node --test tests/change-scope.test.mjs
+          if git rev-parse --verify HEAD^1 >/dev/null 2>&1; then
+            git diff --check HEAD^1 HEAD
+          fi
+
       - name: Install dependencies
-        run: npm ci
+        if: steps.scope.outputs.scope != 'docs'
+        run: npm ci --prefer-offline
 
       - name: Lint
+        if: steps.scope.outputs.scope != 'docs'
         run: npm run lint
 
-      - name: Contract tests
+      - name: All contract tests
+        if: steps.scope.outputs.scope == 'full'
         run: npm run test:contracts
 
-      - name: Production build
-        run: npm run build
+      - name: Affected contract tests
+        if: steps.scope.outputs.scope != 'full' && steps.scope.outputs.scope != 'docs'
+        run: node scripts/check-changes.mjs --contracts "${{ steps.scope.outputs.scope }}"
 
-      - name: Render checks
-        run: npm run test:render
+      - name: Build and verify rendered pages
+        if: steps.scope.outputs.scope != 'docs'
+        run: npm run build && npm run test:render
 
       - name: Install smoke browser
-        if: steps.scope.outputs.browser == 'true'
+        if: steps.scope.outputs.scope != 'docs'
         run: npx playwright install chromium
 
-      - name: Navigation and payment smoke
-        if: steps.scope.outputs.browser == 'true'
-        run: npm run test:smoke
+      - name: Affected browser checks
+        if: steps.scope.outputs.scope != 'full' && steps.scope.outputs.scope != 'docs'
+        run: node scripts/check-changes.mjs --browser "${{ steps.scope.outputs.scope }}"
 
-      - name: Large order browser regression
-        if: steps.scope.outputs.browser == 'true'
-        run: node tests/stabilization-smoke.cjs --large-orders
+      - name: Full browser and large order checks
+        if: steps.scope.outputs.scope == 'full'
+        run: |
+          npm run test:smoke
+          node tests/stabilization-smoke.cjs --large-orders
+          node tests/stabilization-smoke.cjs --back-navigation
+          node tests/stabilization-smoke.cjs --setup-dialogs
+          node tests/stabilization-smoke.cjs --variable-rates
 
   backup-information:
     needs: test
