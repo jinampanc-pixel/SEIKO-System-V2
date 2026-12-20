@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <title>Seiko Uniforms collar icon</title>
+  <rect width="100" height="100" fill="#F5F238"/>
+  <g fill="#171A19">
+    <path d="M17 29C33 15 67 15 83 29L73 39C60 31 40 31 27 39Z"/>
+    <path d="M15.5 31L47.5 64L28 80Q27 81 26 79L12 49Q10 45 15.5 31ZM84.5 31L52.5 64L72 80Q73 81 74 79L88 49Q90 45 84.5 31Z"/>
+  </g>
+  <g fill="#F5F238">
+    <circle cx="28.5" cy="73" r="2.4"/>
+    <circle cx="71.5" cy="73" r="2.4"/>
+  </g>
+</svg>

@@ -1,5 +1,5 @@
-const CACHE = "seiko-uniforms-shell-v1";
-const SHELL = ["/","/manifest.webmanifest?v=6","/brands/seiko-uniforms-v1/icon.svg","/brands/seiko-uniforms-v1/icon-32.png","/brands/seiko-uniforms-v1/icon-180.png","/brands/seiko-uniforms-v1/icon-192.png","/brands/seiko-uniforms-v1/icon-512.png","/brands/seiko-uniforms-v1/icon-1024.png","/brands/seiko-uniforms-v1/logo-black.svg","/fonts/seiko-uniforms/DM-Sans.ttf"];
+const CACHE = "seiko-uniforms-shell-v2";
+const SHELL = ["/","/manifest.webmanifest?v=7","/brands/seiko-uniforms-v1/icons-v2/icon.svg","/brands/seiko-uniforms-v1/icons-v2/icon-32.png","/brands/seiko-uniforms-v1/icons-v2/icon-180.png","/brands/seiko-uniforms-v1/icons-v2/icon-192.png","/brands/seiko-uniforms-v1/icons-v2/icon-512.png","/brands/seiko-uniforms-v1/icons-v2/icon-maskable-1024.png","/brands/seiko-uniforms-v1/logo-black.svg","/fonts/seiko-uniforms/DM-Sans.ttf"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));

@@ -8,25 +8,25 @@
   "theme_color": "#F5F238",
   "icons": [
     {
-      "src": "/brands/seiko-uniforms-v1/icon.svg",
+      "src": "/brands/seiko-uniforms-v1/icons-v2/icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "/brands/seiko-uniforms-v1/icon-192.png",
+      "src": "/brands/seiko-uniforms-v1/icons-v2/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/brands/seiko-uniforms-v1/icon-512.png",
+      "src": "/brands/seiko-uniforms-v1/icons-v2/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/brands/seiko-uniforms-v1/icon-1024.png",
+      "src": "/brands/seiko-uniforms-v1/icons-v2/icon-maskable-1024.png",
       "sizes": "1024x1024",
       "type": "image/png",
       "purpose": "maskable"

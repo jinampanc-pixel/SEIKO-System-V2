@@ -59,8 +59,8 @@ import { BusinessApplicationRouter } from "./business-application-router";
 export const metadata: Metadata = {
   title: "Seiko Uniforms",
   description: "Seiko Uniforms order, measurement, production and billing workspace.",
-  icons: { icon: [{ url: APP_ICONS.svg, type: "image/svg+xml" }, { url: APP_ICONS.small, sizes: "32x32", type: "image/png" }], shortcut: APP_ICONS.svg, apple: [{url:APP_ICONS.apple,sizes:"180x180",type:"image/png"}] },
-  manifest: "/manifest.webmanifest?v=6",
+  icons: { icon: [{ url: APP_ICONS.svg, sizes: "any", type: "image/svg+xml" }, { url: APP_ICONS.small, sizes: "32x32", type: "image/png" }], shortcut: APP_ICONS.svg, apple: [{url:APP_ICONS.apple,sizes:"180x180",type:"image/png"}] },
+  manifest: "/manifest.webmanifest?v=7",
   applicationName: "Seiko Uniforms",
   appleWebApp: { capable: true, statusBarStyle: "default", title: "Seiko Uniforms" },
 };
