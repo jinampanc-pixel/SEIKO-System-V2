@@ -9,7 +9,7 @@
  body[data-seiko-palette="true"] .personLookupLaunch.secondary{display:inline-flex;align-items:center;justify-content:center;flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;padding:0!important;background:transparent!important;border:0!important;border-radius:8px}
  body[data-seiko-palette="true"] .personLookupLaunch.secondary:hover{background:#ffffff55!important}
  body[data-seiko-palette="true"] :is(.physicalPackingEditor,.labelLauncher){--pale:#FAFAD9;--muted:#565B58}
- body[data-seiko-palette="true"] :is(.physicalStage,.labelRecordTabs,.physicalPackageSummary,.physicalRecordChoice.selected){background:#FAFAD9!important}
+ body[data-seiko-palette="true"] :is(.physicalStage,.physicalPackageSummary,.physicalRecordChoice.selected){background:#FAFAD9!important}
  body[data-seiko-palette="true"] :is(.physicalPackingEditor,.labelLauncher) small{color:#565B58}
 }
 .uniformsSummaryDialog{position:fixed;inset:0;margin:auto;width:min(900px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow:auto;border:1px solid #D4D7CF;border-radius:16px;padding:24px;background:#fff;color:#171A19;font-size:16px}
