@@ -2,7 +2,7 @@
 import { useEffect } from "react";
 import "./floating-menus.css";
 
-const selector="details.documentMore,details.billingCreateMenu,details.billingDocumentMenu,details.billingFilters,details.labelHeaderMoreMenu,details.seikoRowActionMenu,details.workspaceCompactTools";
+const selector="details.documentMore,details.billingDocumentMenu,details.billingFilters,details.labelHeaderMoreMenu,details.seikoRowActionMenu,details.workspaceCompactTools";
 /** Keep action panels in the top layer, inside the viewport and attached to their trigger. */
 export function FloatingMenus(){useEffect(()=>{
  const active=new Map<HTMLElement,HTMLElement>();
@@ -21,7 +21,7 @@ export function FloatingMenus(){useEffect(()=>{
   panel.style.setProperty("top",`${Math.max(top+12,Math.min(y,top+height-rect.height-12))}px`,"important");
  };
  const close=(menu:HTMLElement)=>{if(menu instanceof HTMLDetailsElement)menu.open=false;else menu.querySelector<HTMLButtonElement>(":scope > button")?.click();};
- const open=(menu:HTMLElement)=>menu instanceof HTMLDetailsElement?menu.open:menu.matches(".workspaceRowMenu")?menu.classList.contains("open"):Boolean(menu.querySelector(".orderActionMenu,.columnMenu"));
+ const open=(menu:HTMLElement)=>menu instanceof HTMLDetailsElement?menu.open:menu.matches(".workspaceRowMenu")?menu.classList.contains("open"):Boolean(menu.querySelector(".orderActionMenu,.columnMenu,.billingCreatePanel"));
  const sync=()=>{
   for(const [menu,panel]of active)if(!menu.isConnected||!open(menu)){if(panel.matches(":popover-open"))panel.hidePopover();active.delete(menu);}
   document.querySelectorAll<HTMLDetailsElement>(selector).forEach(menu=>{
@@ -29,7 +29,7 @@ export function FloatingMenus(){useEffect(()=>{
    if(!active.has(menu)){panel.classList.add("floatingMenuPanel");panel.setAttribute("popover","manual");active.set(menu,panel);if(!panel.matches(":popover-open"))panel.showPopover();}
    place(menu,panel);
   });
-  document.querySelectorAll<HTMLElement>(".orderActionMenu,.columnMenu,.workspaceRowMenu.open>.workspaceRowMenuPopup").forEach(panel=>{const host=panel.parentElement!;if(!active.has(host)){panel.classList.add("floatingMenuPanel");panel.setAttribute("popover","manual");active.set(host,panel);panel.showPopover();}place(host,panel);});
+  document.querySelectorAll<HTMLElement>(".orderActionMenu,.columnMenu,.billingCreatePanel,.workspaceRowMenu.open>.workspaceRowMenuPopup").forEach(panel=>{const host=panel.parentElement!;if(!active.has(host)){panel.classList.add("floatingMenuPanel");panel.setAttribute("popover","manual");active.set(host,panel);panel.showPopover();}place(host,panel);});
  };
  const outside=(e:PointerEvent)=>{for(const [menu]of active)if(!menu.contains(e.target as Node))close(menu);sync();};
  const key=(e:KeyboardEvent)=>{if(e.key!=="Escape")return;const menu=[...active.keys()].at(-1);if(menu){e.preventDefault();e.stopPropagation();close(menu);menu.querySelector<HTMLElement>(":scope > summary,:scope > button")?.focus();sync();}};

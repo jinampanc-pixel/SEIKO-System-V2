@@ -63,14 +63,14 @@
 .seikoBillingWorkspace .phase2Toolbar .phase2Actions .secondary{border-color:transparent;background:transparent}
 .billingListControls{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
 .billingFilters,.billingCreateMenu{position:relative;flex:none}
-.billingFilters>summary,.billingCreateMenu>summary{list-style:none;display:flex;align-items:center;justify-content:center;min-height:42px;padding:8px 14px;border:1px solid #dce2e7;border-radius:6px;cursor:pointer;background:#fff;color:var(--uniforms-ink,#173c5e);font-size:14px;font-weight:600}
-.billingFilters>summary::-webkit-details-marker,.billingCreateMenu>summary::-webkit-details-marker{display:none}
-.billingCreateMenu>summary{background:var(--uniforms-ink,#173c5e);color:#fff;border-color:var(--uniforms-ink,#173c5e)}
+.billingFilters>summary{list-style:none;display:flex;align-items:center;justify-content:center;min-height:42px;padding:8px 14px;border:1px solid #dce2e7;border-radius:6px;cursor:pointer;background:#fff;color:var(--uniforms-ink,#173c5e);font-size:14px;font-weight:600}
+.billingFilters>summary::-webkit-details-marker{display:none}
+
 .billingCreateMenu>div,.billingFilterPanel{position:absolute;top:calc(100% + 6px);right:0;z-index:12;display:grid;gap:14px;width:330px;max-width:calc(100vw - 32px);padding:16px;border:1px solid #dce2e7;border-radius:8px;background:#fff;box-shadow:0 8px 24px #173c5e1a}
 .billingCreateMenu>div{width:210px;gap:4px;padding:8px}
 .billingFilterPanel>label{display:grid;gap:5px;font-size:12px;color:var(--uniforms-muted,#526171)}.billingFilterPanel select{width:100%;min-height:40px;border:1px solid #dce2e7;border-radius:6px;padding:8px;background:#fff;color:#203448}
 .billingFilterDot{width:7px;height:7px;border-radius:50%;background:var(--uniforms-ink,#173c5e);margin-left:5px}
-.seikoBillingWorkspace .phase2Toolbar .billingCreateMenu button{width:100%;text-align:left;background:#fff;color:var(--uniforms-ink,#173c5e);border:0;min-height:40px}
+.seikoBillingWorkspace .phase2Toolbar .billingCreatePanel button{width:100%;text-align:left;background:#fff;color:var(--uniforms-ink,#173c5e);border:0;min-height:40px}
 @media(max-width:620px){.billingFilterPanel{right:0;width:300px}.billingListControls{grid-template-columns:1fr!important}.billingViewActions>button{font-size:12px!important}.billingSettingsLink{margin-left:auto!important}}
 .billingListControls label{display:grid;gap:5px;font-size:12px;color:var(--uniforms-muted,#526171);min-width:160px}
 .billingListControls select{min-height:40px;border:1px solid #dce2e7;border-radius:6px;padding:7px 30px 7px 10px;background:#fff;color:#203448;font:inherit}

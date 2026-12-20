@@ -385,9 +385,12 @@ test("database persists invoices and idempotent payments, rejecting overpayment 
     assert.equal(outcomes.filter(result => result.ok).length, 1);
     result = await (await call({ operation: "list" })).json();
     assert.equal(result.documents.length, 1); assert.equal(result.payments.length, 2);
+    const latest=await (await call({operation:"latest"})).json();
+    assert.match(result.latest,/^\d+:\d+$/);
+    assert.deepEqual(latest,{ok:true,latest:result.latest});
     assert.equal(model.invoiceOutstanding(result.documents[0], result.payments), 50);
     manage = false; assert.equal((await call({ operation: "create", document: invoice("invoice-test-002") })).status, 403);
-    authenticated = false; assert.equal((await call({ operation: "list" })).status, 401);
+    authenticated = false; assert.equal((await call({ operation: "latest" })).status, 401); assert.equal((await call({ operation: "list" })).status, 401);
   } finally { sqlite.close(); }
 });
 

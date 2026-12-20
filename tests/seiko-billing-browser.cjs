@@ -36,7 +36,7 @@ function load(path, imports = {}) { const exports = {}; vm.runInNewContext(ts.tr
   await page.getByLabel(uiLabel('Filter documents', true),{exact:true}).click();await page.getByLabel(uiLabel('Document type', true),{exact:true}).selectOption('payments');await page.getByLabel(uiLabel('Filter documents', true),{exact:true}).click();
   assert.match(await page.getByRole('region',{name:uiLabel('Payment history', false)}).innerText(),/School test/i);
   await page.getByLabel(uiLabel('Filter documents', true),{exact:true}).click();await page.getByLabel(uiLabel('Document type', true),{exact:true}).selectOption('all');await page.getByLabel(uiLabel('Filter documents', true),{exact:true}).click();
- await page.locator('.billingCreateMenu > summary').click();
+ await page.locator('.billingCreateMenu>button.primary').click();
   await page.getByRole('button',{name:uiLabel('+ Invoice', true),exact:true}).click();
   let form = page.getByRole('dialog',{name:uiLabel('New invoice', true),exact:true});
   await form.getByRole('button',{name:uiLabel('+ Create client here', true),exact:true}).click();
@@ -80,7 +80,7 @@ function load(path, imports = {}) { const exports = {}; vm.runInNewContext(ts.tr
   await page.reload(); await page.screenshot({path:'outputs/billing-list.png',fullPage:true}); await page.getByRole('button',{name:uiLabel(/Open INV-\d{4}-00001 for Standalone customer/, false)}).click();
   assert.match(await preview.locator('body').innerText(),/₹150.00/);
   await page.getByRole('button',{name:uiLabel('Close', true),exact:true}).click();
- await page.locator('.billingCreateMenu > summary').click();
+ await page.locator('.billingCreateMenu>button.primary').click();
   await page.getByRole('button',{name:uiLabel('+ Invoice', true),exact:true}).click();
   form=page.getByRole('dialog',{name:uiLabel('New invoice', true),exact:true});
   await require('./select-bill-source.cjs')(page,form,'order-test');
@@ -91,7 +91,7 @@ function load(path, imports = {}) { const exports = {}; vm.runInNewContext(ts.tr
   assert.match(await preview.locator('body').innerText(),/ORDER-TEST/);
   assert.match(await preview.locator('body').innerText(),/₹90.00/);
   await page.getByRole('button',{name:uiLabel('Close', true),exact:true}).click();
- await page.locator('.billingCreateMenu > summary').click();
+ await page.locator('.billingCreateMenu>button.primary').click();
   await page.getByRole('button',{name:uiLabel('+ Challan', true),exact:true}).click();
   form=page.getByRole('dialog',{name:uiLabel('New delivery challan', true),exact:true});
   await require('./select-bill-source.cjs')(page,form,'order-test');
@@ -102,7 +102,7 @@ function load(path, imports = {}) { const exports = {}; vm.runInNewContext(ts.tr
   await page.screenshot({path:'outputs/challan-preview.png',fullPage:true});
   await page.getByRole('button',{name:uiLabel('Close', true),exact:true}).click();
   await page.setViewportSize({width:390,height:844});
- await page.locator('.billingCreateMenu > summary').click();
+ await page.locator('.billingCreateMenu>button.primary').click();
   await page.getByRole('button',{name:uiLabel('+ Invoice', true),exact:true}).click();
   await page.screenshot({path:'outputs/billing-mobile.png',fullPage:true});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);

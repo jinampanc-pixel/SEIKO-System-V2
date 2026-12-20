@@ -266,11 +266,11 @@ body[data-seiko-palette="true"] .ordersPage .orderTools{display:flex!important;a
  body[data-seiko-palette="true"] .ordersPage .orderCenterHead .listHeaderActions>button.primary,
  body[data-seiko-palette="true"] .productionWorkspaceHead .listHeaderActions>button.primary,
  body[data-seiko-palette="true"] .seikoBillingWorkspace .phase2Toolbar .phase2Actions>button,
- body[data-seiko-palette="true"] .seikoBillingWorkspace .phase2Toolbar .billingCreateMenu>summary{
+ body[data-seiko-palette="true"] .seikoBillingWorkspace .phase2Toolbar .billingCreateMenu>button.primary{
   display:inline-flex!important;align-items:center;justify-content:center;box-sizing:border-box;min-height:40px!important;height:40px!important;
   font:700 14px/1.2 "DM Sans",Arial,sans-serif!important;letter-spacing:normal!important;padding:0 14px!important;border-radius:8px!important;white-space:nowrap
  }
- body[data-seiko-palette="true"] .seikoBillingWorkspace .phase2Toolbar .billingCreateMenu>summary{width:100%;cursor:pointer}
+ body[data-seiko-palette="true"] .seikoBillingWorkspace .phase2Toolbar .billingCreateMenu>button.primary{width:auto;cursor:pointer}
  @media(max-width:430px){
   .listHeaderActions,body[data-seiko-palette="true"] .ordersPage .listHeaderActions .ordersIconBar{gap:4px}
   body[data-seiko-palette="true"] .ordersPage .orderCenterHead .listHeaderActions>button.primary,

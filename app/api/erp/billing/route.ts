@@ -34,6 +34,14 @@ export async function POST(request: Request) {
   if(body.requestedBy&&body.requestedBy!==actor.email)return reply("This pending document belongs to another signed-in user.",403);
   if (body.orderId !== undefined && (typeof body.orderId !== "string" || !body.orderId.trim() || body.orderId.length > 200)) return reply("Invalid order filter.");
   if (body.taxMode !== undefined && !["gst", "non_gst"].includes(body.taxMode)) return reply("Choose a valid tax register.");
+  // The visible register can detect new bills without transferring the entire ledger.
+  if(body.operation==="latest"){
+    if(!env.DB)return reply("Billing database is not configured.",503);
+    const row=await env.DB.withSession("first-primary").prepare(
+      "SELECT (SELECT MAX(sequence) FROM seiko_billing_documents) AS docs,(SELECT MAX(sequence) FROM seiko_billing_payments) AS receipts"
+    ).first<{docs:number|null;receipts:number|null}>();
+    return Response.json({ok:true,latest:[row?.docs||0,row?.receipts||0].join(":")});
+  }
   const membership = await authorizePermission(actor, "seiko", "billing.invoices.manage");
   const canManage = Boolean(membership);
   const quotationMembership=await authorizePermission(actor,"seiko","billing.quotations.manage");
@@ -85,7 +93,8 @@ export async function POST(request: Request) {
       const documents:SeikoCommercialDocument[]=docs.map(documentFromRow),payments=allocateOrderPayments(documents,receipts.map(paymentFromRow));
       const invoiceOrders=new Map(documents.map(d=>[d.id,d.orderId]));
       const orderFilter=body.operation==="list"?body.orderId:undefined,taxFilter=body.operation==="list"?body.taxMode:undefined;
-      return Response.json({ok:true,documents:documents.filter(d=>(!orderFilter||d.orderId===orderFilter)&&(!taxFilter||d.taxMode===taxFilter)),payments:payments.filter(p=>!orderFilter||p.orderId===orderFilter||invoiceOrders.get(p.invoiceId)===orderFilter),canManage,canManageQuotations,canManageChallans,canAmendReceipts,canRefund,canArchive,canDelete},{headers:{"Cache-Control":"no-store"}});
+      const latest=[docs.reduce((max:number,r:DocumentRow)=>Math.max(max,r.sequence),0),receipts.reduce((max:number,r:PaymentRow)=>Math.max(max,r.sequence),0)].join(":");
+      return Response.json({ok:true,latest,documents:documents.filter(d=>(!orderFilter||d.orderId===orderFilter)&&(!taxFilter||d.taxMode===taxFilter)),payments:payments.filter(p=>!orderFilter||p.orderId===orderFilter||invoiceOrders.get(p.invoiceId)===orderFilter),canManage,canManageQuotations,canManageChallans,canAmendReceipts,canRefund,canArchive,canDelete},{headers:{"Cache-Control":"no-store"}});
     };
     if (lifecycle) {
       if(typeof body.id!=="string"||!body.id||body.id.length>200)return reply("Choose a document.");

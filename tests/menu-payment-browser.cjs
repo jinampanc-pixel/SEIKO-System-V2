@@ -22,14 +22,14 @@ module.exports=async({page,navigate,billing,base})=>{
  await navigate('Billing');
  const region=page.getByRole('region',{name:/SEIKO Billing/i});
  for(const width of [390,1280]){
-  await page.setViewportSize({width,height:844});await region.locator('.billingCreateMenu>summary').click();const panel=region.locator('.billingCreateMenu>div');await panel.waitFor();
+  await page.setViewportSize({width,height:844});await region.locator('.billingCreateMenu>button.primary').click();const panel=region.locator('.billingCreateMenu>div');await panel.waitFor();
   assert.equal(await panel.evaluate(e=>e.matches(':popover-open')),true);
   const box=await panel.boundingBox();assert.ok(box.x>=0&&box.x+box.width<=width+1&&box.y>=0&&box.y+box.height<=844,'menu fits viewport');
   await page.mouse.move(5,5);assert.equal(await panel.isVisible(),true,'pointer departure does not close menu');
   await panel.getByRole('button',{name:'+ Quotation',exact:true}).focus();assert.equal(await panel.isVisible(),true,'focus stays in menu');
-  await page.keyboard.press('Escape');assert.equal(await panel.isVisible(),false);await region.locator('.billingCreateMenu>summary').click();await page.mouse.click(5,5);assert.equal(await panel.isVisible(),false);
+  await page.keyboard.press('Escape');assert.equal(await panel.isVisible(),false);await region.locator('.billingCreateMenu>button.primary').click();await page.mouse.click(5,5);assert.equal(await panel.isVisible(),false);
  }
- await region.locator('.billingCreateMenu>summary').click();await region.getByRole('button',{name:'Payment Slip',exact:true}).click();
+ await region.locator('.billingCreateMenu>button.primary').click();await region.getByRole('button',{name:'Payment Slip',exact:true}).click();
  const form=page.getByRole('dialog',{name:'Quick Payment Slip',exact:true});await form.waitFor();await form.getByLabel('Payer Name',{exact:true}).fill('Quick payer');await form.getByLabel('Amount Received ₹',{exact:true}).fill('75');
  await form.getByRole('button',{name:'Save and Print',exact:true}).click();await form.waitFor({state:'detached'});
  const response=await billing.POST(new Request(base+'/api/erp/billing',{method:'POST',body:JSON.stringify({operation:'list'})}));let ledger=await response.json();const saved=ledger.payments.find(p=>p.clientName==='Quick payer');assert.ok(saved);assert.equal(saved.orderId,'');

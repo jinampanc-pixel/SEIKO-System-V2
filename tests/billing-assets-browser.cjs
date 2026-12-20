@@ -53,7 +53,7 @@ module.exports=async({page,navigate,sqlite,base,printing})=>{
  assert.ok(sqlite.prepare("SELECT COUNT(*) AS n FROM erp_preferences WHERE key LIKE 'billing.asset.%'").get().n>=3);
  assert.ok(stored.signatories[0].layout.signature.x>6);assert.ok(stored.signatories[0].layout.signature.y>21);
  assert.equal(stored.signatories[0].name,'Sample Signatory');assert.match(stored.signatories[0].signature,/^\/api\/erp\/billing-profile\?asset=/);
- await surface.locator('.billingCreateMenu > summary').click();
+ await surface.locator('.billingCreateMenu>button.primary').click();
  await surface.getByRole('button',{name:uiLabel('+ Invoice', true),exact:true}).click();
  const form=page.getByRole('dialog',{name:uiLabel('New invoice', true),exact:true});
  await require('./select-bill-source.cjs')(page,form,'smoke-order');
@@ -208,7 +208,7 @@ assert.deepEqual(document.signatory.layout,stored.signatories[0].layout);
  assert.equal(await documentLink.count(),1);
  await surface.locator('.billingFilters > summary').click();
  await surface.getByRole('button',{name:uiLabel('GST documents', true),exact:true}).click();assert.equal(await documentLink.count(),0);
- await surface.locator('.billingCreateMenu > summary').click();
+ await surface.locator('.billingCreateMenu>button.primary').click();
  await surface.getByRole('button',{name:uiLabel('+ Invoice', true),exact:true}).click();assert.equal(await form.getByLabel(uiLabel('Document tax mode', true),{exact:true}).inputValue(),'gst');
  await form.getByRole('button',{name:uiLabel('Cancel',true),exact:true}).click();if(await page.locator('.appConfirmation').count())await page.locator('.appConfirmation').getByRole('button',{name:'Continue',exact:true}).click();
  if(!await surface.locator('.billingFilters').evaluate(e=>e.open))await surface.locator('.billingFilters > summary').click();
