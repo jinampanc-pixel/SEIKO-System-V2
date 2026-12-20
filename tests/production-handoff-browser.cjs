@@ -18,7 +18,7 @@ await require('./setup-dialog.cjs')(page,'Product Details'); const add=product.g
  for(const text of ['Planning Preferences','Review Handoff','Group Cutting Sheet by','Sheet','Optional Planning Tools','Record or Review Production Work'])assert.equal(await ui.getByText(uiLabel(text,true),{exact:true}).count(),0,'advanced controls are absent: '+text);
  await ui.getByRole('button',{name:uiLabel('Create Handoff',true),exact:true}).click();const document=ui.getByRole('region',{name:uiLabel('Production Document',true),exact:true});await document.waitFor();const preview=document.frameLocator('iframe');await preview.locator('.productionPage').first().waitFor();
  assert.equal(await document.getByRole('button',{name:uiLabel('Print',true),exact:true}).count(),1);assert.equal(await document.getByText(uiLabel('Document Options',true),{exact:true}).count(),0);
- await preview.locator('body').evaluate(body=>{body.ownerDocument.defaultView.print=()=>{};});await document.getByRole('button',{name:'Save in App',exact:true}).click();
+ await preview.locator('body').evaluate(body=>{body.ownerDocument.defaultView.print=()=>{};});await document.getByRole('button',{name:'Save',exact:true}).click();
  await page.waitForFunction(()=>/^PH-/.test(document.querySelector('.productionWorkspaceHead h1')?.textContent||''));
  await preview.locator('.productionPage .productionProductPhoto').first().waitFor();
  assert.ok(await preview.locator('.productionTableOrder').first().evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>parseFloat(getComputedStyle(el.parentElement).fontSize)));
