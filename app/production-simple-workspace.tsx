@@ -1,4 +1,5 @@
 "use client";
+import {queueSavedOutput} from './lib/output-activity';
 import {appConfirm} from "./app-confirm";
 import { DismissibleMessage } from "./dismissible-message";
 
@@ -91,6 +92,18 @@ export function Production({businessId,canManage,initialOrderId,initialMembers,o
    setLocalHandoff({...handoff,id,number:existing?.number||handoff.number});setOpenId('');void syncPendingDocuments();return {businessId,kind:'production' as const,id,title:handoff.name};
   }catch(cause){setError((cause as Error).message);throw cause;}finally{submission.current=false;setSubmitting(false);}
  };
+ const saveHandoff=async(handoff:ProductionHandoff)=>{
+  if(submitting||submission.current)return;
+  setSubmitting(true);
+  try{
+   // An offline save still goes through the versioned pending-document queue.
+   const existing=await findDuplicate().catch(()=>undefined);
+   if(existing&&!await appConfirm("Replace the saved handoff "+existing+"?"))return;
+   const context=await submit(handoff);
+   if(context)await queueSavedOutput(context,html);
+  }catch(cause){setError((cause as Error).message);}
+  finally{setSubmitting(false);}
+ };
  const create=()=>{
   if(!canCreate)return;
   setDocumentFromCreation(true);
@@ -107,7 +120,7 @@ export function Production({businessId,canManage,initialOrderId,initialMembers,o
  const back=()=>{if(viewing){setOpenId('');setLocalHandoff(null);setCreating(documentFromCreation);setError('');return;}if(creating){if(initialOrderId||members){onHome();return;}setCreating(false);setSelected([]);setError('');return;}onHome();};
  return <section className={'page productionWorkspace productionSimpleFlow'+(active?' hasOpenDocument':'')}>
   <button type="button" className="secondary appBackControl productionNoPrint" onClick={back}>Back</button>
-  <header className="productionWorkspaceHead"><h1>{active?active.number==='New draft'?'Production Handoff':active.number:creating?'Create Handoff':'Production Handoffs'}</h1>{!viewing&&<button type="button" className="secondary productionNoPrint" disabled={busy} onClick={()=>setRevision(value=>value+1)}>Refresh</button>}</header>
+  {!active&&<header className="productionWorkspaceHead"><h1>{creating?'Create Handoff':'Production Handoffs'}</h1>{!viewing&&<button type="button" className="secondary productionNoPrint" disabled={busy} onClick={()=>setRevision(value=>value+1)}>Refresh</button>}</header>}
   {error&&<DismissibleMessage role="alert" className="productionSaveError">{error}</DismissibleMessage>}
   {viewing&&!active&&<p role="status">Opening Handoff…</p>}
   {!viewing&&!creating&&<section className="panel productionNoPrint"><PendingDocuments businessId={businessId} kind="production"/><div className="productionSavedListHead"><h2>Saved Handoffs</h2><button type="button" className="primary" disabled={!canManage} onClick={()=>{setMembers(undefined);setSelected([]);setExcluded([]);setQuery('');setPage(1);setCreateBy('orders');setProductFilter('');setBusy(true);setShowOrders(true);setCreating(true);}}>New Handoff</button></div>
@@ -127,6 +140,6 @@ export function Production({businessId,canManage,initialOrderId,initialMembers,o
    </div>}
   </section>}
   {repeatOpen&&<dialog ref={repeatDialog} className="labelSetNameDialog documentSaveChoice productionRepeatDialog" aria-label="Create Handoff Again" onCancel={e=>{e.preventDefault();setRepeatOpen(false);}}><header><h2>Already In Earlier Handoffs</h2><button type="button" aria-label="Close Repeat Handoff" onClick={()=>setRepeatOpen(false)}>×</button></header><p>Selected garments already appear in {earlier.length} handoff{earlier.length===1?'':'s'}.</p><ul>{earlier.slice(0,5).map(h=><li key={h.id}>{h.number} · {h.name}</li>)}</ul>{earlier.length>5&&<p>+ {earlier.length-5} More</p>}<p>Create again using the current order quantities?</p><div><button type="button" className="secondary" onClick={()=>setRepeatOpen(false)}>Cancel</button><button type="button" className="primary" disabled={!canCreate} onClick={()=>{setRepeatOpen(false);create();}}>Create Again</button></div></dialog>}
-  {active&&<><section className="productionDocumentView productionNoPrint" aria-label="Production Document">{pendingProblem&&<DismissibleMessage role="alert" className="productionSaveError">{pendingProblem} <button type="button" onClick={()=>retryPendingDocument(active.id,businessId)}>Retry Save</button></DismissibleMessage>}<DocumentViewer compactActions html={html} title="Production Handoff" filename={active.number==='New draft'?'production-handoff':active.number} activity={!localHandoff||pendingDocuments().some(row=>row.businessId===businessId&&row.id===active.id)?{businessId,kind:'production',id:active.id}:undefined} saveInApp={canManage&&(localHandoff||active.status==='Draft')?()=>submit(active):undefined} findDuplicate={findDuplicate}/></section><section className="productionPrintSheet" dangerouslySetInnerHTML={{__html:productionHandoffContent(active,businessId)}}/></>}
+  {active&&<><section className="productionDocumentView productionNoPrint" aria-label="Production Document">{pendingProblem&&<DismissibleMessage role="alert" className="productionSaveError">{pendingProblem} <button type="button" onClick={()=>retryPendingDocument(active.id,businessId)}>Retry Save</button></DismissibleMessage>}<DocumentViewer skipSaveChoice heading={<><header className="productionWorkspaceHead"><h1>{active.number==='New draft'?'Production Handoff':active.number}</h1></header>{canManage&&localHandoff&&!pendingDocuments().some(row=>row.businessId===businessId&&row.id===active.id)&&<button type="button" className="secondary" disabled={submitting||busy} onClick={()=>void saveHandoff(active)}>{submitting?"Saving…":"Save in App"}</button>}</>} compactActions html={html} title="Production Handoff" filename={active.number==='New draft'?'production-handoff':active.number} activity={!localHandoff||pendingDocuments().some(row=>row.businessId===businessId&&row.id===active.id)?{businessId,kind:'production',id:active.id}:undefined}/></section><section className="productionPrintSheet" dangerouslySetInnerHTML={{__html:productionHandoffContent(active,businessId)}}/></>}
  </section>;
 }

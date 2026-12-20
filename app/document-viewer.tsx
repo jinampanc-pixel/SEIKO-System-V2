@@ -13,10 +13,10 @@ import { OutputRecordMenu } from "./output-record-menu";
 import "./outputs/outputs.css";
 import { recordOutput, pendingOutputCount, type OutputContext, type OutputAction } from "./lib/output-activity";
 
-export function DocumentViewer({ html, title, filename, copies, beforeOutput, activity, controls, actions, documentName, skipSaveChoice = false, outputDisabled = false, previewOnly = false, compactActions = false, saveInApp, findDuplicate }: {
+export function DocumentViewer({ html, title, filename, heading, copies, beforeOutput, activity, controls, actions, documentName, skipSaveChoice = false, outputDisabled = false, previewOnly = false, compactActions = false, saveInApp, findDuplicate }: {
   actions?: ReactNode; documentName?: string; skipSaveChoice?: boolean;
   saveInApp?:()=>Promise<unknown>; findDuplicate?:()=>Promise<string|undefined>;
-  compactActions?:boolean;
+  heading?:ReactNode; compactActions?:boolean;
   previewOnly?: boolean; controls?: ReactNode; activity?: OutputContext; html: string; title: string; filename: string; outputDisabled?: boolean;
   copies?: BillingCopies; beforeOutput?: () => Promise<unknown>;
 }) {
@@ -42,10 +42,10 @@ export function DocumentViewer({ html, title, filename, copies, beforeOutput, ac
   const [layout, setLayout] = useState({ blocked: false, message: "" });
   const clearGestures = useRef<() => void>(() => {});
   useEffect(()=>{outputKey.current=event=>{
-    if(!(menuOnly||html.includes("data-billing-paper="))||!(event.ctrlKey||event.metaKey)||event.altKey||event.shiftKey||event.key.toLowerCase()!=="p")return;
+    if(!(production||menuOnly||html.includes("data-billing-paper="))||!(event.ctrlKey||event.metaKey)||event.altKey||event.shiftKey||event.key.toLowerCase()!=="p")return;
     const dialog=root.current?.closest('[role="dialog"]');
     const top=Array.from(document.querySelectorAll<HTMLElement>('dialog[open],[role="dialog"]')).filter(element=>element.getClientRects().length).at(-1);
-    if(!dialog||top!==dialog)return;
+    if(production?!root.current?.getClientRects().length||Boolean(top):!dialog||top!==dialog)return;
     event.preventDefault();event.stopPropagation();
     // printDocument checks pending.current synchronously. React may still show
     // the previous print as busy when the next keyboard event arrives.
@@ -216,13 +216,9 @@ export function DocumentViewer({ html, title, filename, copies, beforeOutput, ac
   const outputMenu=menuOnly&&!previewOnly?<ActionMenu label="Document Actions" iconOnly viewport><button type="button" disabled={!ready||readyHtml!==html||Boolean(busy)||outputDisabled} onClick={()=>void printDocument()}>{busy==="print"?"Opening Print…":"Print"}</button><button type="button" disabled={!ready||readyHtml!==html||Boolean(busy)||outputDisabled} onClick={()=>void downloadPdf()}>{busy==="download"?"Downloading PDF…":"Download PDF"}</button>{actions}</ActionMenu>:null;
   return <div ref={root} className="documentViewer" aria-busy={Boolean(busy)}>{saveChoiceDialog}{syncPending>0&&<p role="status">Output record pending sync. Printing and downloads remain available.</p>}
     <div className={`documentViewerActions${menuOnly?" documentViewerHasOutputMenu":""}`}>
+      {heading}
       {!previewOnly && !menuOnly && <><button className="primary" type="button" disabled={!ready || readyHtml !== html || Boolean(busy) || outputDisabled} onClick={() => void printDocument()}>{busy === "print" ? "Opening Print…" : "Print"}</button>
-      <button className="secondary" type="button" disabled={!ready || readyHtml !== html || Boolean(busy) || outputDisabled} onClick={() => void downloadPdf()}>{busy === "download" ? "Downloading PDF…" : "Download PDF"}</button></>}
-      {production&&<div className="productionZoom" role="group" aria-label="Preview zoom">
-        <button type="button" className="secondary" aria-label="Zoom out" onClick={()=>setZoom(String(Math.max(.1,paperScale.current/1.25)))}>−</button>
-        <button type="button" className="secondary" aria-pressed={zoom==="fit"} onClick={()=>setZoom("fit")}>Fit Page</button>
-        <button type="button" className="secondary" aria-label="Zoom in" onClick={()=>setZoom(String(Math.min(3,paperScale.current*1.25)))}>+</button>
-      </div>}
+      {!production&&<button className="secondary" type="button" disabled={!ready || readyHtml !== html || Boolean(busy) || outputDisabled} onClick={() => void downloadPdf()}>{busy === "download" ? "Downloading PDF…" : "Download PDF"}</button>}</>}
       {controls && <fieldset className="documentOutputControls" disabled={Boolean(busy)}>{controls}</fieldset>}{outputMenu}
       {activity && !outputDisabled && !compactActions && <OutputRecordMenu context={activity} content={html} beforeSave={beforeOutput}/>}
       {!previewOnly && !compactActions && <ActionMenu label="More Options">

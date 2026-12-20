@@ -11,6 +11,7 @@ module.exports=async({page,seed,navigate})=>{
  await ui.getByRole('region',{name:uiLabel('Production Document',true)}).waitFor();const sourceRows=await ui.locator('.productionPrintSheet tbody>tr,.productionPrintSheet tfoot>tr').count(),expectedRows=await ui.locator('.productionPrintSheet .productionProductTable').evaluateAll(products=>products.flatMap((product,index)=>[...product.querySelectorAll('tbody>tr,tfoot>tr')].map((_,row)=>index+':'+row)));assert.ok(sourceRows>130,'fixture exercises long garment tables across pages');
  const modal=ui.getByRole('region',{name:uiLabel('Production document', true),exact:true}),preview=modal.frameLocator('iframe');await preview.locator('.productionPage').first().waitFor({timeout:20000});
  await modal.getByRole('button',{name:'Print',exact:true}).waitFor();
+ assert.equal(await modal.locator('.documentViewerActions .documentMore,.productionZoom').count(),0);
  await page.waitForFunction(()=>document.querySelector('.productionPaperStage iframe')?.style.transform);
  for(const width of [1366,390]){
   await page.setViewportSize({width,height:width===390?844:768});
@@ -20,9 +21,9 @@ module.exports=async({page,seed,navigate})=>{
   if(process.env.HANDOFF_PREVIEWS)await page.screenshot({path:process.env.HANDOFF_PREVIEWS+'/handoff-'+width+'.png'});
   assert.ok(bounds.x>=box.x-1&&bounds.x+bounds.width<=box.x+box.width+1&&bounds.y>=box.y-1&&bounds.y+bounds.width*297/210<=box.y+box.height+1,JSON.stringify({width,box,bounds}));
   assert.ok(box.y+box.height<=page.viewportSize().height+1,JSON.stringify(box));
-  await modal.getByRole('button',{name:'Zoom in'}).click();
+  await preview.locator('body').evaluate(body=>body.dispatchEvent(new body.ownerDocument.defaultView.WheelEvent('wheel',{deltaY:-100,ctrlKey:true,bubbles:true})));
   await page.waitForFunction(w=>document.querySelector('.productionPaperStage iframe').getBoundingClientRect().width>w+1,bounds.width);
-  await modal.getByRole('button',{name:'Fit Page'}).click();
+  await preview.locator('body').dispatchEvent('dblclick');
   await page.waitForFunction(w=>Math.abs(document.querySelector('.productionPaperStage iframe').getBoundingClientRect().width-w)<1,bounds.width);
  }
  assert.ok(await preview.locator('.productionSourceOrder strong').first().evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=30));
@@ -32,8 +33,13 @@ module.exports=async({page,seed,navigate})=>{
  assert.equal(result.pages.length,2,'large two-product order uses two filled A4 pages without a heading-only first page');assert.ok(result.pages.every(page=>page.items>0&&!page.overflow),'every page contains complete rows within its printable columns');assert.equal(result.rows.length,sourceRows);assert.deepEqual(result.rows,expectedRows,'pagination preserves every row in reading order');assert.equal(new Set(result.rows).size,sourceRows,'each source row appears exactly once');assert.equal(result.totals.length,2,'garment totals appear once, at the final rows');assert.match(result.totals[0],/Total T Shirt209/i);assert.match(result.totals[1],/Total Track Pant209/i);for(const [colour,qty] of [['Blue Milange',33],['Carrot',88],['Gray',29],['Maroon',59]])assert.ok(result.colours.some(text=>text.includes(colour)&&new RegExp('\\b'+qty+'\\b').test(text)));assert.ok(result.continuations>0,'continued colour groups retain their colour heading');
  assert.equal(await preview.locator('.productionPageHeader .productionSourceOrder').count(),result.pages.length,'every page identifies the client and order');assert.ok(await preview.locator('.productionPageHeader .productionSourceOrder').evaluateAll(nodes=>nodes.every(node=>node.textContent.includes('Large pagination fixture')&&node.textContent.includes('PAGINATION-209'))));
  assert.deepEqual(result.pages.map(page=>page.footer),['Page 1 of 2','Page 2 of 2']);
+ await page.setViewportSize({width:390,height:844});
  const printHtml=await preview.locator('html').evaluate(el=>el.outerHTML);const printContext=await page.context().browser().newContext();const popup=await printContext.newPage();await popup.setContent(printHtml);await popup.locator('.productionPage').first().waitFor();const nativePdf=await popup.pdf({format:'A4',printBackground:true,preferCSSPageSize:true});assert.equal((nativePdf.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length,result.pages.length,'native Chrome printing has exactly the measured page count');await printContext.close();
- await page.setViewportSize({width:390,height:844});const downloadPromise=page.waitForEvent('download');await modal.getByRole('button',{name:uiLabel('Download PDF', true),exact:true}).click();await page.locator('.documentSaveChoice').getByRole('button',{name:/^Don’t (Save|Replace)$/,exact:true}).click();const downloaded=await downloadPromise,mobilePdf=fs.readFileSync(await downloaded.path());assert.equal((mobilePdf.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length,result.pages.length,'downloaded mobile PDF uses the same A4 pages');
- if(process.env.PRODUCTION_SCREENSHOTS){const dir=process.env.PRODUCTION_SCREENSHOTS;fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.join(dir,'large-production-native.pdf'),nativePdf);fs.writeFileSync(path.join(dir,'large-production-download.pdf'),mobilePdf);}
- await page.setViewportSize({width:1365,height:900});if(await ui.locator('.productionSimpleEditor').isVisible())await require('./click-back.cjs')(ui.getByRole('button',{name:uiLabel('Back', true),exact:true}));await confirmAppDialog(page,true);await navigate('Home');console.log('PASS: 209-person production pagination, complete first page, continued colours, exact colour/garment totals, native print and mobile PDF page counts.');
+ assert.equal(await modal.getByRole('button',{name:'Download PDF'}).count(),0);
+ await preview.locator('body').evaluate(body=>{body.ownerDocument.defaultView.print=()=>{body.dataset.printed='yes'};});
+ await modal.getByRole('button',{name:'Print',exact:true}).click();
+ await preview.locator('body[data-printed=yes]').waitFor();
+ assert.equal(await page.locator('.documentSaveChoice').count(),0);
+ if(process.env.PRODUCTION_SCREENSHOTS){const dir=process.env.PRODUCTION_SCREENSHOTS;fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(path.join(dir,'large-production-native.pdf'),nativePdf);}
+ await page.setViewportSize({width:1365,height:900});if(await ui.locator('.productionSimpleEditor').isVisible())await require('./click-back.cjs')(ui.getByRole('button',{name:uiLabel('Back', true),exact:true}));await confirmAppDialog(page,true);await navigate('Home');console.log('PASS: 209-person production pagination, complete first page, continued colours, exact colour/garment totals, native PDF page count and direct mobile printing.');
 };
