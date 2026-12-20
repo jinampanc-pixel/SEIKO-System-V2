@@ -22,8 +22,8 @@ async function expectApplicationPage(pathname) {
   assert.match(response.headers.get("content-type") || "", /^text\/html/i);
   const html = await response.text();
   assert.match(html, /<title>Seiko Uniforms<\/title>/i);
-  assert.match(html,/brands\/seiko-uniforms-v1\/icon-180\.png/);
-  assert.match(html,/brands\/seiko-uniforms-v1\/icon\.svg/);
+  assert.match(html, /<link\b[^>]*rel="apple-touch-icon"[^>]*href="\/brands\/seiko-uniforms-v1\/icons-v2\/icon-180\.png"/);
+  assert.match(html, /<link\b[^>]*rel="icon"[^>]*href="\/brands\/seiko-uniforms-v1\/icons-v2\/icon\.svg"/);
   assert.doesNotMatch(html, /Your site is taking shape|Building your site|codex-preview/i);
   return html;
 }
