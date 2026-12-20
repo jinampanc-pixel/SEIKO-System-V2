@@ -2,15 +2,15 @@ import type { ProductionHandoff } from './production-handoffs';
 const escapeHtml=(value:unknown)=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]!));
 /** Client context, saved product specifications and exact size quantities share one cutting document. */
 export function productionHandoffContent(handoff:ProductionHandoff,business='seiko'){
- const orders=new Map<string,{client:string;number:string;quantity:number}>();
- for(const row of handoff.allocations){const order=orders.get(row.orderId)||{client:row.client,number:row.orderNo,quantity:0};order.quantity+=row.quantity;orders.set(row.orderId,order);}
- const clients=orders.size>1?`<div class="productionSheetOrders"><strong>${orders.size} Orders</strong></div>`:`<div class="productionSheetOrders">${[...orders.values()].map(order=>`<div class="productionSourceOrder"><strong>${escapeHtml(order.client)}</strong><span>Order ${escapeHtml(order.number)} · ${order.quantity} Pieces</span></div>`).join('')}</div>`;
+ const orders=new Map<string,{client:string;number:string}>();
+ for(const row of handoff.allocations){const order=orders.get(row.orderId)||{client:row.client,number:row.orderNo};orders.set(row.orderId,order);}
+ const clients=orders.size>1?`<div class="productionSheetOrders"><strong>${orders.size} Orders</strong></div>`:`<div class="productionSheetOrders">${[...orders.values()].map(order=>`<div class="productionSourceOrder"><strong>${escapeHtml(order.client)}</strong><span>Order ${escapeHtml(order.number)}</span></div>`).join('')}</div>`;
  const products=new Map<string,typeof handoff.allocations>();
  for(const row of handoff.allocations){const key=JSON.stringify([row.orderId,row.product.trim().toLocaleLowerCase()]);products.set(key,[...products.get(key)||[],row]);}
  const tables=[...products.values()].map(rows=>{
   const sections=new Map<string,typeof rows>();
   for(const row of rows){const key=JSON.stringify([row.specifications,row.images||[]]);sections.set(key,[...sections.get(key)||[],row]);}
-  return `<section class="productionProductTable"><h3>${orders.size>1?`<span class="productionTableOrder">${escapeHtml(rows[0].client)} · Order ${escapeHtml(rows[0].orderNo)}</span>`:''}${escapeHtml(rows[0].product)}</h3><table><thead><tr><th>Measurements</th><th>Qty</th></tr></thead>${[...sections.values()].map(group=>{
+  return `<section class="productionProductTable"><h3>${orders.size>1?`<span class="productionTableOrder">${escapeHtml(rows[0].client)}<small>Order ${escapeHtml(rows[0].orderNo)}</small></span>`:''}${escapeHtml(rows[0].product)}</h3><table><thead><tr><th>Measurements</th><th>Qty</th></tr></thead>${[...sections.values()].map(group=>{
    const first=group[0],sizes=new Map<string,number>();for(const row of group)sizes.set(row.variant,(sizes.get(row.variant)||0)+row.quantity);
    const images=(first.images||[]).filter(file=>file.storageKey.startsWith('shared:')).map(file=>`<img class="productionProductPhoto" src="/api/erp/artwork?business=${encodeURIComponent(business)}&amp;id=${encodeURIComponent(file.storageKey.slice(7))}" alt="${escapeHtml(file.name)}"/>`).join('');
    return `<tbody>${first.specifications||images?`<tr class="productionSpecificationHeader"><th scope="rowgroup"><span class="productionSpecificationLabel">${first.specifications?'Specifications':'Reference'}</span>${first.specifications?`<span class="productionSpecificationDetails">${escapeHtml(first.specifications).replace(/ · /g,'<br>')}</span>`:''}${images}</th><th>${group.reduce((sum,row)=>sum+row.quantity,0)} Pieces</th></tr>`:''}${[...sizes].sort(([a],[b])=>a.localeCompare(b,undefined,{numeric:true})).map(([size,qty])=>`<tr><td>${escapeHtml(size)}</td><td>${qty}</td></tr>`).join('')}</tbody>`;
@@ -24,9 +24,40 @@ export function productionDocumentHtml(content:string,business="seiko"){
  const html = `<!doctype html><html><head><meta charset="utf-8"><title>Production Sheet</title><style>
  *{box-sizing:border-box}body{margin:0;background:#fbf5ed;color:#173c5e;font:14px Arial,sans-serif}.copy{width:794px;padding:36px}.productionSheetOrders{border-bottom:2px solid #173c5e;padding-bottom:8px;line-height:1.5}.productionSheetOrders>strong{display:block}h2{font-size:19px}h3{font-size:16px;margin:10px 0 5px}p{line-height:1.4}.productionCuttingGrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.productionProductTable{min-width:0;break-inside:avoid}table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:5px;border-bottom:1px solid #c3a06c;vertical-align:top;overflow-wrap:anywhere}th{background:#f2e5d0}.productionPatternNote{display:block;margin-top:3px;font-size:11px}.productionTickets{display:grid;grid-template-columns:1fr 1fr;gap:12px}.productionTickets article{padding:12px;border:1px dashed #173c5e;break-inside:avoid}.productionTickets p{margin:5px 0}.productionDocumentNotes p{white-space:pre-wrap}.productionTableWrap{overflow:visible}tr{break-inside:avoid}.productionSpecificationHeader th{background:#f2e5d0;border-top:1px solid #c3a06c;font-weight:700}.productionSpecificationHeader th:last-child{font-size:11px}.productionStackDetails{display:block;font-size:11px;font-weight:400;line-height:1.4;margin-top:4px}@page{size:A4;margin:0}@media print{body{background:white}.copy{width:auto}.productionProductTable{break-inside:avoid}}
  .productionPage{width:210mm;height:297mm;padding:28px 32px;display:flex;flex-direction:column;gap:10px;margin:0;background:#fbf5ed;overflow:hidden}.productionPageHeader{flex:none}.productionPageHeader h2{font-size:17px;margin:5px 0}.productionPageHeader p{font-size:11px;line-height:1.35;margin:4px 0}.productionPageHeader .productionSheetOrders{font-size:11px;line-height:1.35;padding-bottom:5px}.productionPageColumns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:16px;flex:1;min-height:0;align-items:start}.productionPageColumn{height:100%;min-width:0}.productionPage .productionProductTable{margin:0 0 10px;break-inside:avoid}.productionPage h3{font-size:14px;line-height:1.3;margin:0 0 5px}.productionPage table{font-size:12px;line-height:1.25}.productionPage th,.productionPage td{padding:2px 4px 5px}.productionPage th:last-child,.productionPage td:last-child{width:90px}.productionPage thead{display:table-header-group}.productionPage tfoot{display:table-row-group}.productionProductPhoto{display:block;width:auto;max-width:100%;height:90px;object-fit:contain;margin:0 0 6px}.productionPageFooter{flex:none;font-size:10px;line-height:14px;text-align:right;border-top:1px solid #c3a06c;padding-top:4px}.productionPage .productionPatternNote{font-size:10px;line-height:1.3}.productionPage .productionSpecificationHeader th{font-size:11px}.productionPage .productionSpecificationHeader th:last-child{font-size:10px}.productionContinuationHeader th{font-style:italic}@media print{.productionPage{break-after:page;page-break-after:always;background:white;overflow:visible}.productionPage:last-child{break-after:auto;page-break-after:auto}}
- .productionHandoffQuantity{float:right;font-size:12px;font-weight:600;margin-left:14px}.productionTableOrder{display:block;font-size:11px;font-weight:600;margin:0 0 4px}.productionSourceOrder{display:flex;justify-content:space-between;align-items:baseline;gap:6px 16px;flex-wrap:wrap;margin:4px 0}.productionSourceOrder strong{font-size:14px}.productionSourceOrder span{font-size:11px}.productionSpecificationLabel{display:block;font-size:10px;font-weight:400;margin-bottom:4px}.productionSpecificationDetails{display:block;line-height:1.45}.productionSpecificationDetails+.productionProductPhoto{margin-top:6px}
+.productionPageHeader{position:relative;overflow-wrap:anywhere}
+.productionPageHeader h2{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:16px;margin:0 0 4px}
+.productionHandoffQuantity{font-size:16px;font-weight:700}
+.productionPageHeader .productionSheetOrders{border:0;padding:0;font-size:16px}
+.productionPageHeader{border-bottom:2px solid #173c5e;padding-bottom:8px}
+.productionSourceOrder{display:flex;align-items:baseline;gap:4px 16px;flex-wrap:wrap}
+.productionSourceOrder strong{font-size:32px;line-height:1.1;font-weight:800}
+.productionSourceOrder span{font-size:15px;font-weight:600}
+.productionTableOrder{display:block;font-size:23px;font-weight:800;line-height:1.12;margin-bottom:6px}
+.productionTableOrder small{display:block;font-size:13px;font-weight:500;margin-top:3px}
+.productionSpecificationLabel{display:block;font-size:.85em;font-weight:500;margin-bottom:3px}
+.productionSpecificationDetails{display:block;line-height:1.35}
+.productionSpecificationDetails+.productionProductPhoto{margin-top:6px}
+.productionPage h3{overflow-wrap:anywhere;font-size:1.15em}
+.productionPage .productionPageColumns{font-size:12px}
+.productionPage table,.productionPage .productionSpecificationHeader th,.productionPage .productionSpecificationHeader th:last-child{font-size:1em}
+.productionPage th:last-child,.productionPage td:last-child{text-align:right;font-variant-numeric:tabular-nums;width:6.4em}
+.productionPage tr[data-production-total]{font-weight:800;border-top:2px solid #173c5e}
+.productionPage tr[data-production-total] td{background:#f2e5d0}
+.productionPage .productionPageColumns[data-single]{grid-template-columns:minmax(0,1fr)}
+.productionPageColumns[data-single]>.productionPageColumn+div{display:none}
+.productionPageColumns[data-size] :is(th,td){padding:.32em .45em}
+.productionPageColumns[data-size] .productionProductPhoto{height:7em}
+.productionPageColumns[data-size="single"] :is(th,td){vertical-align:middle;padding:.4em}
+.productionPageColumns[data-size="single"] h3{font-size:1em}
+.productionPageColumns[data-size="single"] .productionSpecificationDetails{line-height:1.25}
+body[data-seiko-brand] .productionPage{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+body[data-seiko-brand] .productionPageHeader{position:relative;background:#F5F238;color:#171A19;border:0;padding:8px 106px 9px 14px;min-height:76px}
+body[data-seiko-brand] .productionPageHeader>img{position:absolute;right:12px;top:50%;transform:translateY(-50%);width:21mm!important;height:15.3mm!important;margin:0!important}
+body[data-seiko-brand] .productionPage thead th{background:#373B3A;color:white}
+body[data-seiko-brand] .productionPage .productionSpecificationHeader th{background:#E9EBEA;color:#171A19}
+body[data-seiko-brand] .productionPage [data-production-total]>*{background:#D2D6D4;color:#171A19}
  </style></head><body><main class="copy" data-production-document>${content}</main></body></html>`;
- return business!=="seiko"?html:html.replaceAll("#fbf5ed","#FFFFFF").replaceAll("#173c5e","#171A19").replaceAll("#c3a06c","#D4D7CF").replaceAll("#f2e5d0","#F5F238").replace("</style>",'@font-face{font-family:"Seiko Document Sans";src:url("/fonts/seiko-uniforms/DM-Sans.ttf") format("truetype");font-weight:100 1000}body{font-family:"Seiko Document Sans",Arial,sans-serif}.productionPageHeader{position:relative;padding-right:30mm;min-height:12mm}.productionPageHeader>img{position:absolute;right:0;top:0;width:16.5mm!important;height:12mm!important;margin:0!important}</style>').replace("<body>",'<body data-seiko-brand="uniforms-v1">').replace('<main class="copy" data-production-document>','<main class="copy" data-production-document><img src="/brands/seiko-uniforms-v1/logo-black.png" alt="Seiko Uniforms" style="display:block;width:27.5mm;height:20mm;object-fit:contain;margin-bottom:8px">');
+ return business!=="seiko"?html:html.replaceAll("#fbf5ed","#FFFFFF").replaceAll("#173c5e","#171A19").replaceAll("#c3a06c","#D4D7CF").replaceAll("#f2e5d0","#E9EBEA").replace("</style>",'@font-face{font-family:"Seiko Document Sans";src:url("/fonts/seiko-uniforms/DM-Sans.ttf") format("truetype");font-weight:100 1000}body{font-family:"Seiko Document Sans",Arial,sans-serif}</style>').replace("<body>",'<body data-seiko-brand="uniforms-v1">').replace('<main class="copy" data-production-document>','<main class="copy" data-production-document><img src="/brands/seiko-uniforms-v1/logo-black.png" alt="Seiko Uniforms" style="display:block;width:27.5mm;height:20mm;object-fit:contain;margin-bottom:8px">');
 }
 
 /** Keep compact product tables whole and balance them across one A4 page. */
@@ -84,7 +115,7 @@ export function paginateProductionDocument(doc:Document){
     if(!fits()){
      clones.forEach(row=>row.remove());if(!sectionHasRows)section.remove();
      if(!column.children.length)throw Error('A production row is too tall for A4. Shorten its specification text.');
-     nextColumn();continued=true;start();if(!isHeader)continuation();body.append(...clones);
+     continued=continued||sectionHasRows;nextColumn();start();if(!isHeader)continuation();body.append(...clones);
      if(!fits())throw Error('A production row is too tall for A4. Shorten its specification text.');
     }
     sectionHasRows=true;index+=count;
@@ -92,6 +123,34 @@ export function paginateProductionDocument(doc:Document){
   }
   // Keep small handoffs compact without leaving the second column unnecessarily empty.
   for(const page of pages){const [left,right]=Array.from(page.querySelectorAll<HTMLElement>('.productionPageColumn'));if(right.children.length||left.children.length<2)continue;const sections=Array.from(left.children) as HTMLElement[],top=left.getBoundingClientRect().top,total=sections[sections.length-1].getBoundingClientRect().bottom-top;let split=1,distance=Infinity;for(let i=1;i<sections.length;i++){const height=sections[i-1].getBoundingClientRect().bottom-top,delta=Math.abs(total/2-height);if(delta<distance){distance=delta;split=i;}}sections.slice(split).forEach(section=>right.append(section));}
+  // Preserve the measured row breaks. Enlarge each sheet only within its
+  // actual printable area, including repeated headings and reference photos.
+  for(const page of pages){
+   const grid=page.querySelector<HTMLElement>('.productionPageColumns')!;
+   const columns=Array.from(grid.querySelectorAll<HTMLElement>('.productionPageColumn'));
+   if(!columns[1].children.length)grid.dataset.single='';
+   const single=pages.length===1&&products.length===1&&!columns[1].children.length;
+   const fits=()=>columns.every(col=>!col.children.length||(col.scrollWidth<=col.clientWidth&&col.lastElementChild!.getBoundingClientRect().bottom<=col.getBoundingClientRect().bottom-3));
+   // Maximise legible type at the actual column width. Retain the compact
+   // baseline when larger text, padding or reference photos would overflow.
+   grid.dataset.size=single?'single':'paired';
+   let low=13,high=single?30:19,best=0;
+   while(low<=high){
+    const size=Math.floor((low+high)/2);
+    grid.style.fontSize=size+'px';
+    if(fits()){best=size;low=size+1;}else high=size-1;
+   }
+   if(best)grid.style.fontSize=best+'px';
+   else{grid.style.removeProperty('font-size');delete grid.dataset.size;}
+   // A single table can use the entire remaining printable height. Native
+   // table layout shares spare room across rows without stretching images.
+   if(single){
+    const table=columns[0].querySelector('table')!;
+    const height=columns[0].getBoundingClientRect().bottom-table.getBoundingClientRect().top-5;
+    table.style.height=Math.floor(height)+'px';
+    if(!fits())table.style.removeProperty('height');
+   }
+  }
   footers.forEach((footer,index)=>{footer.textContent=`Page ${index+1} of ${pages.length}`;});source.remove();
  }catch(error){pages.forEach(page=>page.remove());throw error;}
 }

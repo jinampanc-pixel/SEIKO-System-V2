@@ -23,6 +23,8 @@ export function DocumentViewer({ html, title, filename, copies, beforeOutput, ac
   const {askSaveChoice,saveChoiceDialog}=useDocumentSaveChoice();
   const [syncPending,setSyncPending]=useState(0);
   useEffect(()=>{const update=()=>setSyncPending(activity?pendingOutputCount(activity):0);update();window.addEventListener("jinam:output-list-updated",update);return()=>window.removeEventListener("jinam:output-list-updated",update);},[activity?.businessId,activity?.kind,activity?.id]);
+  const production=html.includes("data-production-document")&&html.includes("productionCuttingGrid");
+  const paperViewport=useRef<HTMLDivElement>(null),paperScale=useRef(1);
   const frame = useRef<HTMLIFrameElement>(null);
   const root = useRef<HTMLDivElement>(null), outputKey = useRef<(event:KeyboardEvent)=>void>(()=>{});
   const menuOnly = Boolean(actions);
@@ -54,12 +56,53 @@ export function DocumentViewer({ html, title, filename, copies, beforeOutput, ac
   const scale = useCallback(() => {
     const f = frame.current, doc = f?.contentDocument;
     if (!f || !doc?.body) return;
+    if(production){
+      const viewport=paperViewport.current,stage=f.parentElement;
+      const pages=doc.querySelectorAll<HTMLElement>('[data-production-page]');
+      if(!viewport||!stage||!pages.length)return;
+      const page=pages[0].getBoundingClientRect();
+      if(!page.width||!page.height)return;
+      // Scale only the preview frame. Layout, printing and PDF keep A4 coordinates.
+      const width=Math.ceil(page.width),height=Math.ceil(page.height);
+      const fit=Math.min((viewport.clientWidth-16)/width,(viewport.clientHeight-16)/height);
+      const factor=zoom==="fit"?Math.max(.05,fit):Number(zoom);
+      const previous=paperScale.current;
+      const y=viewport.scrollTop/previous,x=viewport.scrollLeft/previous;
+      paperScale.current=factor;
+      if(!doc.querySelector('[data-page-gaps]')){
+        const style=doc.createElement("style");
+        style.dataset.pageGaps="";style.media="screen";
+        style.textContent="html{overflow:hidden}body{background:#e7e9e5}.productionPage+.productionPage{margin-top:24px}";
+        doc.head.append(style);
+      }
+      const total=Math.ceil(page.height*pages.length+24*(pages.length-1));
+      f.style.width=width+"px";f.style.height=total+"px";
+      f.style.transform="scale("+factor+")";
+      stage.style.width=width*factor+"px";stage.style.height=total*factor+"px";
+      viewport.scrollTop=y*factor;viewport.scrollLeft=x*factor;
+      return;
+    }
     doc.body.style.zoom = "1";
     const width = Math.max(794, doc.body.scrollWidth);
     const availableWidth = Math.min(f.clientWidth, doc.documentElement.clientWidth || f.clientWidth);
     doc.body.style.zoom = String(zoom === "fit" ? Math.min(1, (availableWidth - 2) / width) : Number(zoom));
-  }, [zoom]);
-  useEffect(() => { scale(); const observer = new ResizeObserver(scale); if (frame.current) observer.observe(frame.current); return () => observer.disconnect(); }, [scale]);
+  }, [zoom,production]);
+  useEffect(()=>{
+    const viewport=paperViewport.current;
+    const resize=()=>{
+      if(viewport)viewport.style.setProperty("--paper-top",Math.max(0,viewport.getBoundingClientRect().top+window.scrollY)+"px");
+      scale();
+    };
+    resize();
+    const observer=new ResizeObserver(resize);
+    if(viewport){
+      observer.observe(viewport);
+      const toolbar=viewport.parentElement?.querySelector(".documentViewerActions");
+      if(toolbar)observer.observe(toolbar);
+      window.addEventListener("resize",resize);
+    }else if(frame.current)observer.observe(frame.current);
+    return ()=>{observer.disconnect();window.removeEventListener("resize",resize);};
+  },[scale]);
   useEffect(() => () => { for (const url of urls.current) URL.revokeObjectURL(url); }, []);
   useEffect(() => { queueMicrotask(() => { setFile(null); setDownload(""); setNotice(""); }); }, [html, copies, filename]);
   async function load() {
@@ -74,9 +117,10 @@ export function DocumentViewer({ html, title, filename, copies, beforeOutput, ac
       clearGestures.current();
       const doc = frame.current?.contentDocument;
       if (doc) {
-        const currentZoom = () => Number(doc.body.style.zoom) || 1;
+        const currentZoom = () => production?paperScale.current:Number(doc.body.style.zoom) || 1;
         const changeZoom = (value: number) => setZoom(String(Math.max(0.2, Math.min(3, value))));
         const wheel = (event: WheelEvent) => {
+          if(production&&!event.ctrlKey&&!event.metaKey)return;
           event.preventDefault();
           changeZoom(currentZoom() * Math.exp(-event.deltaY * (event.deltaMode === 1 ? 0.025 : 0.002)));
         };
@@ -168,11 +212,17 @@ export function DocumentViewer({ html, title, filename, copies, beforeOutput, ac
     try { await track("share-requested"); await navigator.share({ files: [file], title: filename }); }
     catch (e) { if ((e as Error).name !== "AbortError") setError("Sharing is unavailable here. Use Download PDF."); }
   }
+  const previewFrame=<iframe ref={frame} style={production&&readyHtml!==(busy?capturedHtml:html)?{visibility:"hidden"}:undefined} title={title} srcDoc={busy?capturedHtml:html} onLoad={() => void load()}/>;
   const outputMenu=menuOnly&&!previewOnly?<ActionMenu label="Document Actions" iconOnly viewport><button type="button" disabled={!ready||readyHtml!==html||Boolean(busy)||outputDisabled} onClick={()=>void printDocument()}>{busy==="print"?"Opening Print…":"Print"}</button><button type="button" disabled={!ready||readyHtml!==html||Boolean(busy)||outputDisabled} onClick={()=>void downloadPdf()}>{busy==="download"?"Downloading PDF…":"Download PDF"}</button>{actions}</ActionMenu>:null;
   return <div ref={root} className="documentViewer" aria-busy={Boolean(busy)}>{saveChoiceDialog}{syncPending>0&&<p role="status">Output record pending sync. Printing and downloads remain available.</p>}
     <div className={`documentViewerActions${menuOnly?" documentViewerHasOutputMenu":""}`}>
       {!previewOnly && !menuOnly && <><button className="primary" type="button" disabled={!ready || readyHtml !== html || Boolean(busy) || outputDisabled} onClick={() => void printDocument()}>{busy === "print" ? "Opening Print…" : "Print"}</button>
       <button className="secondary" type="button" disabled={!ready || readyHtml !== html || Boolean(busy) || outputDisabled} onClick={() => void downloadPdf()}>{busy === "download" ? "Downloading PDF…" : "Download PDF"}</button></>}
+      {production&&<div className="productionZoom" role="group" aria-label="Preview zoom">
+        <button type="button" className="secondary" aria-label="Zoom out" onClick={()=>setZoom(String(Math.max(.1,paperScale.current/1.25)))}>−</button>
+        <button type="button" className="secondary" aria-pressed={zoom==="fit"} onClick={()=>setZoom("fit")}>Fit Page</button>
+        <button type="button" className="secondary" aria-label="Zoom in" onClick={()=>setZoom(String(Math.min(3,paperScale.current*1.25)))}>+</button>
+      </div>}
       {controls && <fieldset className="documentOutputControls" disabled={Boolean(busy)}>{controls}</fieldset>}{outputMenu}
       {activity && !outputDisabled && !compactActions && <OutputRecordMenu context={activity} content={html} beforeSave={beforeOutput}/>}
       {!previewOnly && !compactActions && <ActionMenu label="More Options">
@@ -183,6 +233,6 @@ export function DocumentViewer({ html, title, filename, copies, beforeOutput, ac
     </div>
     {layout.message && <p className="documentContinuationNote" role="status"><span aria-hidden="true">ⓘ</span> {layout.message}</p>}
     {error && <DismissibleMessage role="alert">{error}</DismissibleMessage>}{notice && <DismissibleMessage role="status">{notice}</DismissibleMessage>}
-    <iframe ref={frame} title={title} srcDoc={busy?capturedHtml:html} onLoad={() => void load()}/>
+    {production?<div className="productionPaperViewport" ref={paperViewport}><div className="productionPaperStage">{previewFrame}</div></div>:previewFrame}
   </div>;
 }
