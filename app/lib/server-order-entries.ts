@@ -57,6 +57,8 @@ export async function saveEntry(db:DB,actor:Actor,id:string,mutation:Mutation){
    if(next===order)return source;
   }
  }
+ const touched=new Set(operation==="group-people"?groupEdit?.recordIds:[edit?.recordId]);
+ next={...next,records:next.records.map(record=>touched.has(record.recordId)?{...record,updatedAt:now}:record)};
  const revisions=order.revisions||[];
  const saved={...next,updatedAt:now,revisions:[...revisions,{revision:revisions.length+1,at:now,reason:"Garment entries: "+operation,recordCount:next.records.length}]};
  const write=db.prepare("UPDATE erp_orders SET document_json=?,version=version+1,updated_at=?,updated_by_user_id=?,updated_by_email=? WHERE id=? AND business_id='seiko' AND version=? AND document_json=? AND (? IS NULL OR "+ledgerVersion+"=?)")

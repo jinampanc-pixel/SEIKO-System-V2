@@ -1,4 +1,5 @@
 "use client";
+import { useRecentSort } from "./recent-sort";
 import {queueSavedOutput} from './lib/output-activity';
 import {appConfirm} from "./app-confirm";
 import { DismissibleMessage } from "./dismissible-message";
@@ -39,6 +40,7 @@ export function Production({businessId,canManage,initialOrderId,initialMembers,o
  const [openId,setOpenId]=useState(''),[localHandoff,setLocalHandoff]=useState<ProductionHandoff|null>(null);
  const [documentFromCreation,setDocumentFromCreation]=useState(false);
  const [handoffSearch,setHandoffSearch]=useState(''),[handoffStatus,setHandoffStatus]=useState('Active'),[handoffPage,setHandoffPage]=useState(1);
+ const {recent,sortControl}=useRecentSort("Handoffs",()=>setHandoffPage(1));
  const [repeatOpen,setRepeatOpen]=useState(false),repeatDialog=useRef<HTMLDialogElement>(null);
  useEffect(()=>{if(repeatOpen&&!repeatDialog.current?.open)repeatDialog.current?.showModal();},[repeatOpen]);
  const [revision,setRevision]=useState(0),[pendingProblem,setPendingProblem]=useState(''),[submitting,setSubmitting]=useState(false);
@@ -51,13 +53,13 @@ export function Production({businessId,canManage,initialOrderId,initialMembers,o
  useEffect(()=>{
   const current=++epoch.current;setBusy(true);setError('');
   const timer=setTimeout(()=>{
-   const body=openId?{operation:'get',id:openId}:{operation:'list',includeSources:creating,orderIds:creating?selected:[],search:query,page,product:createBy==='product'?productFilter:'',handoffSearch,handoffStatus,handoffPage};
+   const body=openId?{operation:'get',id:openId}:{operation:'list',includeSources:creating,orderIds:creating?selected:[],search:query,page,product:createBy==='product'?productFilter:'',handoffSearch,handoffStatus,handoffPage,recent};
    void requestProduction(businessId,body).then(result=>{if(current===epoch.current&&alive.current){setShared(result);if(openId)setLocalHandoff(null);}}).catch(cause=>{if(current===epoch.current&&alive.current)setError((cause as Error).message);}).finally(()=>{if(current===epoch.current&&alive.current)setBusy(false);});
   },openId?0:200);
   return()=>{clearTimeout(timer);if(epoch.current===current)epoch.current++;};
  // Selection values identify a read; a new read invalidates every older response.
  // eslint-disable-next-line react-hooks/exhaustive-deps
- },[businessId,creating,selectionKey,query,page,createBy,productFilter,openId,handoffSearch,handoffStatus,handoffPage,revision]);
+ },[businessId,creating,selectionKey,query,page,createBy,productFilter,openId,handoffSearch,handoffStatus,handoffPage,recent,revision]);
  useEffect(()=>{
   const saved=(event:Event)=>{
    const detail=(event as CustomEvent).detail;if(detail?.kind!=='production'||detail.businessId!==businessId)return;
@@ -123,7 +125,7 @@ export function Production({businessId,canManage,initialOrderId,initialMembers,o
   {!active&&<header className="productionWorkspaceHead"><h1>{creating?'Create Handoff':'Production Handoffs'}</h1>{!viewing&&<button type="button" className="secondary productionNoPrint" disabled={busy} onClick={()=>setRevision(value=>value+1)}>Refresh</button>}</header>}
   {error&&<DismissibleMessage role="alert" className="productionSaveError">{error}</DismissibleMessage>}
   {viewing&&!active&&<p role="status">Opening Handoff…</p>}
-  {!viewing&&!creating&&<section className="panel productionNoPrint"><PendingDocuments businessId={businessId} kind="production"/><div className="productionSavedListHead"><h2>Saved Handoffs</h2><button type="button" className="primary" disabled={!canManage} onClick={()=>{setMembers(undefined);setSelected([]);setExcluded([]);setQuery('');setPage(1);setCreateBy('orders');setProductFilter('');setBusy(true);setShowOrders(true);setCreating(true);}}>New Handoff</button></div>
+  {!viewing&&!creating&&<section className="panel productionNoPrint"><PendingDocuments businessId={businessId} kind="production"/><div className="productionSavedListHead"><h2>Saved Handoffs</h2>{sortControl}<button type="button" className="primary" disabled={!canManage} onClick={()=>{setMembers(undefined);setSelected([]);setExcluded([]);setQuery('');setPage(1);setCreateBy('orders');setProductFilter('');setBusy(true);setShowOrders(true);setCreating(true);}}>New Handoff</button></div>
    <div className="productionSearchFilters"><label>Find Handoff<input value={handoffSearch} onChange={event=>{setHandoffSearch(event.target.value);setHandoffPage(1);}}/></label><label>Handoff List<select aria-label="Handoff List" value={handoffStatus} onChange={event=>{setHandoffStatus(event.target.value);setHandoffPage(1);}}>{['Active','History','Archived','Trash','All'].map(value=><option key={value}>{value}</option>)}</select></label></div>
    {history.error&&<DismissibleMessage role="alert">{history.error}</DismissibleMessage>}{(shared.handoffs||[]).map(item=><div className="productionSavedRow" key={item.id}><button type="button" className="productionTextButton" disabled={busy} onClick={()=>{setDocumentFromCreation(false);setShared(value=>({...value,ledger:{handoffs:[]}}));setOpenId(item.id);}}><b>{item.number} · {item.name}</b></button><span>{uiStatusLabel(item.status)}</span>{canManage&&<ActionMenu iconOnly viewport label={`Actions for ${item.number}`}>{item.deletedAt?<button type="button" onClick={()=>void fileAction(item,'recover')}>Restore Document</button>:<><button type="button" onClick={()=>void fileAction(item,item.archivedAt?'restore':'archive')}>{item.archivedAt?'Restore Document':'Archive Document'}</button><button type="button" onClick={()=>void fileAction(item,'delete')}>Move to Trash</button></>}</ActionMenu>}<SavedOutputRecordDetails businessId={businessId} kind="production" id={item.id} record={history.records[item.id]}/></div>)}
    {!shared.handoffs?.length&&<p role="status">{busy?'Loading Handoffs…':'No Handoffs'}</p>}<nav className="productionPagination" aria-label="Handoff Pages"><span>{shared.handoffTotal||0} Handoffs</span>{(shared.handoffTotal||0)>25&&<div><button type="button" className="secondary" aria-label="Previous Handoffs" disabled={busy||handoffPage<=1} onClick={()=>setHandoffPage(value=>value-1)}>Previous</button><span>{handoffPage} / {Math.ceil((shared.handoffTotal||0)/25)}</span><button type="button" className="secondary" aria-label="Next Handoffs" disabled={busy||handoffPage*25>=(shared.handoffTotal||0)} onClick={()=>setHandoffPage(value=>value+1)}>Next</button></div>}</nav>

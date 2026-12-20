@@ -1,4 +1,5 @@
 "use client";
+import { recentFirst, useRecentSort } from "./recent-sort";
 import { DismissibleMessage } from "./dismissible-message";
 
 import { uiStatusLabel } from "./lib/ui-copy";
@@ -41,6 +42,7 @@ export function VeynBilling({
   focusOrderId?: string | null;
 }) {
   const [records, setRecords] = useState<VeynRequirementEnvelope[]>([]);
+  const {recent,sortControl}=useRecentSort("Requirements");
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -133,12 +135,12 @@ export function VeynBilling({
       <button type="button" className="secondary" onClick={() => void load()}>Refresh</button>
     </div>
 
-    {!focusOrderId && <div className="panel veynToolbar"><label className="veynSearch"><span>Search</span><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Institution, order no. or reference"/></label></div>}
+    {!focusOrderId && <div className="panel veynToolbar">{sortControl}<label className="veynSearch"><span>Search</span><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Institution, order no. or reference"/></label></div>}
     {focusOrderId && null}
     {error && <DismissibleMessage className="accessError" role="alert">{error}</DismissibleMessage>}
 
     <div className="veynPipelineList">
-      {loading ? <div className="panel veynEmptyState">Loading commercial records…</div> : visible.length === 0 ? <div className="panel veynEmptyState">No matching requirements.</div> : visible.map(record => <PipelineRow
+      {loading ? <div className="panel veynEmptyState">Loading commercial records…</div> : visible.length === 0 ? <div className="panel veynEmptyState">No matching requirements.</div> : recentFirst(visible,recent).map(record => <PipelineRow
         key={record.order.orderId}
         record={record}
         can={can}

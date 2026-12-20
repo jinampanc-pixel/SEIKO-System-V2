@@ -112,6 +112,9 @@ test('shared production API protects business permissions, fixed releases, dupli
   const historyInsert=sqlite.prepare("INSERT INTO jinam_shared_records(scope,collection,id,document_json,version,created_at,updated_at,updated_by_user_id,updated_by_email) VALUES('seiko','production-handoffs-v1',?,?,1,'now','now','owner','owner@example.invalid')");
   for(let i=0;i<55;i++)historyInsert.run('archive-'+i,JSON.stringify({...h,id:'archive-'+i,number:'ARCH-'+i,name:'Archived batch '+i,status:'Closed',allocations:[],events:[]}));
   const history=await call({operation:'list',handoffStatus:'History'});assert.equal(history.handoffTotal,56);assert.equal(history.handoffs.length,25);assert.equal(history.ledger.handoffs.length,0);
+  sqlite.exec("UPDATE jinam_shared_records SET updated_at=CASE WHEN id='archive-0' THEN '2099-01-01' ELSE '2025-01-01' END WHERE collection='production-handoffs-v1' AND id LIKE 'archive-%'");
+  const recentHistory=await call({operation:"list",handoffStatus:"History",recent:true});
+  assert.equal(recentHistory.handoffs[0].id,"archive-0","Sort before paging");
   const nextHistory=await call({operation:'list',handoffStatus:'History',handoffPage:2});assert.equal(nextHistory.handoffs.length,25);assert.ok(nextHistory.handoffs.every(row=>!history.handoffs.some(first=>first.id===row.id)));
   const oneHistory=await call({operation:'list',handoffStatus:'History',handoffSearch:'ARCH-54'});assert.equal(oneHistory.handoffs.length,1);assert.equal(oneHistory.handoffs[0].id,'archive-54');
   const quick=makeOrder('quick');sqlite.prepare("INSERT INTO erp_orders SELECT ?,business_id,?,status,archived,?,1,created_at,created_by_user_id,created_by_email,updated_at,updated_by_user_id,updated_by_email FROM erp_orders WHERE id=?").run(quick.orderId,quick.details.orderNo,JSON.stringify(quick),order.orderId);const quickDraft=handoff(domain.productionDemand([{order:quick,version:1}]),'quick-sheet');let issued=await call({operation:'save',expectedVersion:10,handoff:quickDraft,release:true});assert.equal(issued.status,200,JSON.stringify(issued));assert.equal(issued.ledger.handoffs.find(h=>h.id==='quick-sheet').status,'Released');const qrow=quickDraft.allocations[0],qevent={allocationKey:qrow.key,operation:'Cutting',quantity:1,rejects:2,extras:0,reason:'Defects'};assert.equal((await call({operation:'event',expectedVersion:11,id:'quick-sheet',event:qevent})).status,400,'rejects and good pieces share the available allocation');issued=await call({operation:'event',expectedVersion:11,id:'quick-sheet',event:{...qevent,rejects:1}});assert.equal(issued.status,200);assert.equal((await call({operation:'event',expectedVersion:12,id:'quick-sheet',event:{...qevent,rejects:0}})).status,400,'already processed rejects reduce remaining work');
@@ -233,4 +236,12 @@ test('missing logo is pending rather than a production blocker; measurements and
  const document=load('app/lib/production-document.ts');assert.match(document.productionHandoffContent(handoff(rows)),/Logo: Pending/);assert.doesNotMatch(document.productionHandoffContent(handoff(rows)),/productionProductPhoto/);
  order.products[0].specifications.at(-1).attachments=[{id:'logo-file',name:'School Logo.png',mimeType:'image/png',size:68,storageKey:'shared:school-logo'}];rows=domain.productionDemand([{order,version:2}]);assert.ok(rows.every(row=>!row.unresolved&&row.specifications.includes('Logo: School Logo.png')&&!row.specifications.includes('Logo: Pending')));
  order.products[0].specifications[0].defaultValue='';assert.ok(domain.productionDemand([{order,version:3}]).every(row=>row.unresolved),'required fabric/colour stays protected');order.products[0].specifications[0].defaultValue='Blue';delete order.records[0].values['measurement:length:product:shirt'];assert.ok(domain.productionDemand([{order,version:4}]).some(row=>row.unresolved),'missing measurements are not fabricated');
+});
+
+test('Recent sorting combines edited and created records and preserves the source',()=>{
+ const {recentFirst}=load('app/lib/recent-sort.ts');
+ const rows=[{}, {createdAt:'2026-02-01'}, {updatedAt:'2026-03-01',createdAt:'2025-01-01'}, {}];
+ assert.equal(recentFirst(rows,false),rows);
+ assert.deepEqual(recentFirst(rows,true),[rows[2],rows[1],rows[0],rows[3]]);
+ assert.deepEqual(rows[0],{});
 });

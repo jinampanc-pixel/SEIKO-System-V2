@@ -1,4 +1,5 @@
 "use client";
+import { recentFirst, useRecentSort } from "./recent-sort";
 import {appNotice} from "./app-confirm";
 import { DismissibleMessage } from "./dismissible-message";
 
@@ -252,6 +253,7 @@ function AccessGate({ status, message, onRetry }: { status: AccessStatus; messag
 function AccessPanel({ onClose }: { onClose: () => void }) {
   const { session, businessId, membership, can, refresh } = useAccess();
   const [tab, setTab] = useState<"mine" | "users">(can("users.manage") ? "users" : "mine");
+  const {recent,sortControl}=useRecentSort("Users");
   const [users, setUsers] = useState<ManagedUser[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [editing, setEditing] = useState<ManagedUser | "new" | null>(null);
@@ -298,9 +300,9 @@ function AccessPanel({ onClose }: { onClose: () => void }) {
       </div>}
 
       {tab === "users" && can("users.manage") && <div className="accessPanelBody">
-        <div className="accessUsersToolbar"><div><h3>Users</h3></div><button className="primary" onClick={() => setEditing("new")}>+ Add User</button></div>
+        <div className="accessUsersToolbar"><div><h3>Users</h3></div>{sortControl}<button className="primary" onClick={() => setEditing("new")}>+ Add User</button></div>
         {error && <div className="accessError">{error}</div>}
-        {loadingUsers ? <p>Loading users…</p> : <div className="accessUserList">{users.map(user => <button key={user.email} className={`accessUserRow ${user.active ? "" : "inactive"}`} onClick={() => setEditing(user)}>
+        {loadingUsers ? <p>Loading users…</p> : <div className="accessUserList">{recentFirst(users,recent).map(user => <button key={user.email} className={`accessUserRow ${user.active ? "" : "inactive"}`} onClick={() => setEditing(user)}>
           <span className="accessAvatar">{(user.displayName || user.email).slice(0, 1).toUpperCase()}</span>
           <span><strong>{user.displayName || user.email}</strong><small>{user.email}{user.phone ? ` · ${user.phone}` : ""}</small><small className={user.hasCredentials ? "credentialReady" : "credentialMissing"}>{user.hasCredentials ? (user.mustChangePassword ? "Ready · Temporary Password" : "Ready to Sign In") : "Password Login Needs Setup"}</small></span>
           <span className="accessRoleBadge">{titleRole(user.role)}</span><span className="accessRowChevron appChevronSlot"><ChevronDownIcon/></span>

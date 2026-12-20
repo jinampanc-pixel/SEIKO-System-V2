@@ -1,4 +1,5 @@
 "use client";
+import { recentFirst, useRecentSort } from "./recent-sort";
 import { DismissibleMessage } from "./dismissible-message";
 
 import { uiStatusLabel } from "./lib/ui-copy";
@@ -39,6 +40,7 @@ export function VeynOrders({
   onOpenBilling: (orderId: string) => void;
 }) {
   const [records, setRecords] = useState<VeynRequirementEnvelope[]>([]);
+  const {recent,sortControl}=useRecentSort("Requirements");
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -112,7 +114,7 @@ export function VeynOrders({
     </div>
 
     <div className="panel veynToolbar">
-      <label className="veynSearch"><span>Search</span><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Institution, order no., item or reference"/></label>
+      {sortControl}<label className="veynSearch"><span>Search</span><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Institution, order no., item or reference"/></label>
       <button type="button" className="secondary" onClick={() => void load()}>Refresh</button>
     </div>
 
@@ -120,7 +122,7 @@ export function VeynOrders({
 
     <div className="panel veynRegister">
       <div className="veynRegisterHead"><span>Requirement</span><span>Items</span><span>Status</span><span>Updated</span><span>Actions</span></div>
-      {loading ? <div className="veynEmptyState">Loading requirements…</div> : visible.length === 0 ? <div className="veynEmptyState">No requirements yet.</div> : visible.map(record => {
+      {loading ? <div className="veynEmptyState">Loading requirements…</div> : visible.length === 0 ? <div className="veynEmptyState">No requirements yet.</div> : recentFirst(visible,recent).map(record => {
         const order = record.order;
         return <div className="veynRegisterRow" key={order.orderId}>
           <div><strong>{order.details.orderNo}</strong><span>{order.details.institutionName}</span><small>{order.details.institutionType}{order.details.reference ? ` · ${order.details.reference}` : ""}</small></div>

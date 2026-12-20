@@ -1,5 +1,6 @@
 "use client";
 
+import { recentFirst, useRecentSort } from "./recent-sort";
 import { useEffect, useState } from "react";
 import {
   methStoreKey,
@@ -34,6 +35,7 @@ async function json<T>(url: string, init?: RequestInit) {
 }
 
 export function MethOrdersSurface() {
+  const {recent,sortControl}=useRecentSort("Orders");
   const [orders, setOrders] = useState<MethChannelOrder[]>([]);
   const [open, setOpen] = useState(false);
   const [defaultPolicy, setDefaultPolicy] = useState<MethFulfilmentPolicy>("stock_first");
@@ -136,9 +138,9 @@ export function MethOrdersSurface() {
   };
 
   return <section className="jinamDashboard">
-    <div className="jinamDashboardHead"><div><small>METH</small><h1>Orders</h1></div><button className="primary" onClick={() => { setPolicy(defaultPolicy); setError(""); setOpen(true); }}>Add / Import Order</button></div>
+    <div className="jinamDashboardHead"><div><small>METH</small><h1>Orders</h1></div>{sortControl}<button className="primary" onClick={() => { setPolicy(defaultPolicy); setError(""); setOpen(true); }}>Add / Import Order</button></div>
     <div className="jinamDashboardSection"><div className="jinamDashboardList">
-      {orders.map(order => <div className="jinamDashboardRow" key={order.id}><div><strong>{order.orderNumber}</strong><span>{order.channel.channel.toUpperCase()} · {order.channel.externalOrderNumber || order.channel.externalOrderId} · {order.customerName}</span></div><div><strong>{money(order.lines.reduce((sum, line) => sum + line.quantity * line.unitSellingPrice - line.discount, 0))}</strong><span>{order.customerPaymentStatus} · {order.fulfilmentStatus} · {order.routingDecision === "pending" ? "Decision Required" : order.routingDecision || "stock first"}</span></div></div>)}
+      {recentFirst(orders,recent).map(order => <div className="jinamDashboardRow" key={order.id}><div><strong>{order.orderNumber}</strong><span>{order.channel.channel.toUpperCase()} · {order.channel.externalOrderNumber || order.channel.externalOrderId} · {order.customerName}</span></div><div><strong>{money(order.lines.reduce((sum, line) => sum + line.quantity * line.unitSellingPrice - line.discount, 0))}</strong><span>{order.customerPaymentStatus} · {order.fulfilmentStatus} · {order.routingDecision === "pending" ? "Decision Required" : order.routingDecision || "stock first"}</span></div></div>)}
       {!orders.length && <div className="jinamDashboardRow"><strong>No MeTh Orders Yet</strong></div>}
     </div></div>
     {open && <div className="phase2EditorBackdrop"><form className="phase2Editor" action={createManual}><h2>Add Channel Order</h2>

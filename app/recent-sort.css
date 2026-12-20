@@ -1,0 +1,11 @@
+body button.recentSortControl,body .labelLauncher .labelLibraryFilters button.recentSortControl{
+ display:inline-flex!important;align-items:center;justify-content:center;flex:none;
+ width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important;
+ padding:0!important;border-radius:8px!important;border:1px solid var(--line,#d4d7cf)!important;
+ background:var(--paper,#fff)!important;color:var(--ink,#171a19)!important;cursor:pointer
+}
+body button.recentSortControl[aria-pressed="true"],body .labelLauncher .labelLibraryFilters button.recentSortControl[aria-pressed="true"]{
+ background:var(--uniforms-action,#F5F238)!important;border-color:var(--uniforms-action,#F5F238)!important;color:#171a19!important
+}
+body .labelLauncher .labelLibraryFilters:has(.recentSortControl){flex-wrap:wrap}
+body .labelLauncher .labelLibraryFilters:has(.recentSortControl) select{min-width:118px}
