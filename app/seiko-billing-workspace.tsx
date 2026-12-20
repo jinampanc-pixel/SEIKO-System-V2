@@ -1,9 +1,10 @@
 "use client";
 import { recentFirst, useRecentSort } from "./recent-sort";
+import { acceptSharedOrder, orderVersions, requestOrders, type OrderEnvelope } from "./lib/order-commands";
 import { BillSourcePicker } from "./bill-source-picker";
 import { DismissibleMessage } from "./dismissible-message";
 import { useAccess } from "./access-control";
-import { applyInvoiceSettings, rememberInvoiceSettings, clearIssuedInvoiceDraft, listInvoiceDrafts, readInvoiceDraft, storeInvoiceDraft, type InvoiceDraft } from "./lib/invoice-draft";
+import { applyInvoiceSettings, rememberInvoiceSettings, clearIssuedInvoiceDraft, listInvoiceDrafts, storeInvoiceDraft, type InvoiceDraft } from "./lib/invoice-draft";
 
 import { uiStatusLabel } from "./lib/ui-copy";
 import { PendingDocuments } from "./pending-documents";
@@ -18,7 +19,7 @@ import { invoiceLinesMatch, orderBrief } from "./lib/invoice-order-brief";
 import { DocumentViewer } from "./document-viewer";
 import "./seiko-billing-polish.css";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import type { SeikoOrder } from "./lib/order-domain";
 import { recordEligibility, commerceOf, pricingQuote, pricingLines } from "./lib/order-commerce";
 import { packingQuantities } from "./lib/packing-label-model";
@@ -190,7 +191,7 @@ export function SeikoBillingWorkspace({ orders, legacyDocuments = [], initialAct
     {linkingPayment&&<PaymentTargetPicker title={"Link "+linkingPayment.receiptNumber} view={paymentPickerView} onViewChange={setPaymentPickerView} search={paymentSearch} onSearch={setPaymentSearch} orders={advanceOrders.map(order=>({id:order.orderId,client:order.details.clientName,reference:order.details.orderNo,amount:""}))} invoices={paymentOptions.map(invoice=>({id:invoice.id,client:invoice.clientName,reference:invoice.number,amount:money(invoiceOutstanding(invoice,ledger.payments))}))} onOrder={orderId=>void save({operation:"link_payment",id:linkingPayment.id,orderId,expectedRevision:linkingPayment.revision,expectedUpdatedAt:linkingPayment.updatedAt},()=>{setLinkingPayment(null);setPreviewVersion(v=>v+1);setNotice("Payment linked to order.");})} onInvoice={invoiceId=>void save({operation:"link_payment",id:linkingPayment.id,invoiceId,expectedRevision:linkingPayment.revision,expectedUpdatedAt:linkingPayment.updatedAt},()=>{setSelectedId(invoiceId);setLinkingPayment(null);setPreviewVersion(v=>v+1);setNotice("Payment linked to invoice.");})} onClose={()=>setLinkingPayment(null)} busy={busy} error={error}/>}
     <PendingDocuments businessId="seiko" kind="billing"/><PendingDocuments businessId="seiko" kind="receipt"/>
     {deleting&&<div className="phase2Scrim billingFormScrim"><section className="phase2Editor" role="dialog" aria-modal="true" aria-label="Delete Billing Document"><header><h2>Delete {deleting.number}?</h2></header><div className="phase2EditorBody"><p>Move this document to Trash? Its number and audit history stay reserved. Documents linked to payments or order advances must be archived instead.</p>{error&&<DismissibleMessage role="alert">{error}</DismissibleMessage>}</div><footer><button type="button" className="secondary" onClick={()=>{setDeleting(null);setError("");}}>Cancel</button><button type="button" className="primary" disabled={busy} onClick={()=>void save({operation:"delete",id:deleting.id},()=>{setDeleting(null);setNotice("Document moved to Trash.");})}>Move to Trash</button></footer></section></div>}
-    {creating && profileLoaded && <BillEditor key={resumeDraft?.document.id||"new"} seedDraft={resumeDraft||undefined} draftActor={draftActor} navigationSuspended={suspended} documents={ledger.documents} payments={ledger.payments} initialTaxMode={taxRegister} profileState={profileState} kind={creating} orders={orders} clients={clients} initialOrderId={filter} supplier={profileState.version ? profileState.profile.supplier : ledger.documents.find(item => item.supplier)?.supplier} busy={busy || clientBusy} error={error || clientError} onCreateClient={saveClient} onCancel={() => {setCreating(null);setResumeDraft(null);}} onSave={(document,basis) => void save({ operation: "create", document, basis }, () => { if(document.kind==="invoice"){try{rememberInvoiceSettings(draftActor,document);}catch{/* Issuing succeeded even when browser storage cannot retain preferences. */}clearIssuedInvoiceDraft(draftActor,document.orderId,document.id);} setCreating(null); setResumeDraft(null); setTaxRegister(document.taxMode); setSelectedId(document.id); setReceiptId(""); })}/>}
+    {creating && profileLoaded && (creating!=="invoice"||loaded||Boolean(error)) && <BillEditor key={resumeDraft?.document.id||"new"} seedDraft={resumeDraft||undefined} draftActor={draftActor} navigationSuspended={suspended} documents={ledger.documents} payments={ledger.payments} initialTaxMode={taxRegister} profileState={profileState} kind={creating} orders={orders} clients={clients} initialOrderId={filter} supplier={profileState.version ? profileState.profile.supplier : ledger.documents.find(item => item.supplier)?.supplier} busy={busy || clientBusy} error={error || clientError} onCreateClient={saveClient} onCancel={() => {setCreating(null);setResumeDraft(null);}} onSave={(document,basis) => void save({ operation: "create", document, basis }, () => { if(document.kind==="invoice"){try{rememberInvoiceSettings(draftActor,document);}catch{/* Issuing succeeded even when browser storage cannot retain preferences. */}clearIssuedInvoiceDraft(draftActor,document.orderId,document.id);} setCreating(null); setResumeDraft(null); setTaxRegister(document.taxMode); setSelectedId(document.id); setReceiptId(""); })}/>}
     {amending && selected && profileLoaded && <BillEditor navigationSuspended={suspended} documents={ledger.documents} payments={ledger.payments} key={`${selected.id}:${selected.updatedAt||""}:${selected.revision||0}`} profileState={profileState} kind={selected.kind} orders={orders} clients={clients} initialOrderId={selected.orderId} initialDocument={selected} onAssociateReceipt={()=>setAssociateTo(selected)} supplier={selected.supplier} busy={busy || clientBusy} error={error || clientError} onCreateClient={saveClient} onCancel={() => setAmending(false)} onSave={document => void save({ operation: "amend", document }, () => { setAmending(false); setReceiptId(""); setPreviewVersion(value=>value+1); setNotice("Document amended. The document number has been preserved."); })}/>}
     {selected && !amending && !amendingPayment && <div className="phase2Scrim"><section className="billingPreview" role="dialog" aria-modal="true" aria-label={selected.number}><header><h2>{receipt ? receipt.receiptNumber : selected.number} · {selected.clientName}</h2><button type="button" className="uiIconButton uiCloseButton" aria-label="Close" title="Close" onClick={() => { setSelectedId(""); setReceiptId(""); setPaying(false); }}><CloseIcon/></button></header>{notice&&<DismissibleMessage role="status">{notice}</DismissibleMessage>}{error&&<DismissibleMessage role="alert" className="billingError">{error}</DismissibleMessage>}{ledger.payments.some(item=>paymentAppliedToInvoice(item,selected.id)>0)&&<details className="billingRelatedReceipts"><summary>Related Receipts</summary><div className="billingReceiptList">{ledger.payments.filter(item => paymentAppliedToInvoice(item, selected.id) !== 0).map(item => <button className="secondary" key={item.id} onClick={() => setReceiptId(item.id)}>{item.receiptNumber} · {money(item.amount)} · {item.date}</button>)}</div></details>}<DocumentViewer skipSaveChoice documentName={`${receipt?.receiptNumber||selected.number} · ${selected.clientName}`} actions={<>{selected.kind === "invoice" && <button className="secondary" disabled={busy} onClick={() => void save({operation:"list"}, () => {setReceiptId("");setPreviewVersion(value=>value+1);setNotice("Latest invoice loaded from shared storage.");})}>{busy ? "Loading…" : receipt?"View Invoice":"Refresh Invoice"}</button>}{!receipt && selected.kind === "invoice" && selected.status!=="cancelled" && ledger.canManage && invoiceOutstanding(selected,ledger.payments)>0 && <button data-menu-group="payment" disabled={busy} onClick={() => startPayment(selected.id)}>Record Payment</button>}{!receipt&&selected.kind==="invoice"&&selected.status!=="cancelled"&&ledger.canManage&&<button data-menu-group="payment" disabled={busy} type="button" onClick={()=>{setError("");setAssociateTo(selected);}}>Link Existing Payment</button>}{receipt&&!receipt.refundOf&&ledger.canRefund&&refundablePaymentAmount(receipt,ledger.documents,ledger.payments)>0&&<button data-menu-group="payment" disabled={busy} type="button" onClick={()=>{setError("");setRefunding(receipt);}}>Record Refund</button>}{receipt&&!receipt.refundOf&&!receipt.refundedAmount&&!receipt.orderId&&!receipt.invoiceId&&ledger.canManage&&<button data-menu-group="payment" disabled={busy} type="button" onClick={()=>{setError("");setPaymentSearch("");setPaymentPickerView({mode:"orders",page:1});setLinkingPayment(receipt);}}>Link to Order / Invoice</button>}{receipt && !receipt.refundOf && ledger.canAmendReceipts && <button data-menu-group="edit" className="secondary" disabled={busy} onClick={()=>{setError("");setAmendingPayment(receipt);}}>Amend Receipt</button>}{canAmendDocument(selected) && !receipt && <button data-menu-group="edit" className="secondary" disabled={busy} onClick={() => setAmending(true)}>Amend Document</button>}</>} compactActions controls={<BillingOutputControls allowTwoUp={Boolean(receipt)||!(selected.kind==="delivery_challan"&&selected.taxMode==="gst")} copies={copies} paper={paper} onCopies={setCopies} onPaper={setPaper}/>} key={`${selected.id}:${receiptId}:${previewVersion}`} activity={{businessId:"seiko",kind:receipt?"receipt":"billing",id:receipt?.id||selected.id}} title="Billing Print Preview" filename={receipt?.receiptNumber||selected.number} copies={copies} html={billingPrintHtml(selected, ledger.payments, copies, receipt, profileState.profile.printPreferences, paper, profileState.profile.supplier)}/></section></div>}
     {refunding&&<RefundForm key={refunding.id} source={refunding} available={refundablePaymentAmount(refunding,ledger.documents,ledger.payments)} busy={busy} error={error} onCancel={()=>setRefunding(null)} onSave={payment=>void save({operation:"refund",payment},()=>{setRefunding(null);setReceiptId(payment.id);setSelectedId(payment.invoiceId);setPreviewVersion(v=>v+1);setNotice("Refund recorded. Refund receipt is ready.");})}/>}
@@ -212,7 +213,7 @@ function BillEditor({ onAssociateReceipt, seedDraft, draftActor="", navigationSu
   const [previewCopies,setPreviewCopies]=useState<BillingCopies>("both");
   const [previewPaper,setPreviewPaper]=useState<BillingPaper>("a4");
   const canSaveDraft = kind === "invoice" && !initialDocument;
-  const [restoredDraft] = useState(() => canSaveDraft ? seedDraft||readInvoiceDraft(draftActor, initialOrderId) : null);
+  const [restoredDraft] = useState(() => canSaveDraft ? seedDraft : null);
   const [billingBasis,setBillingBasis]=useState<"eligible"|"delivered">(restoredDraft?.basis || "eligible");
   const [draft, setDraft] = useState(() => initialDocument ? structuredClone(initialDocument) : restoredDraft?.document ? {...restoredDraft.document,brandVersion:"uniforms-v1" as const} : makeDraft(initialOrderId)); const [problem, setProblem] = useState(""); const [addingClient, setAddingClient] = useState(false);
   const [receiptSearch,setReceiptSearch]=useState("");
@@ -220,6 +221,48 @@ function BillEditor({ onAssociateReceipt, seedDraft, draftActor="", navigationSu
   const [savedDraft,setSavedDraft]=useState(()=>JSON.stringify([draft,billingBasis]));
   const [draftNotice,setDraftNotice]=useState(restoredDraft ? "Draft restored from this browser." : "");
   useUnsavedNavigation(!navigationSuspended&&JSON.stringify([draft,billingBasis])!==savedDraft,"Leave without saving this billing document?");
+
+  // A new invoice follows the order until the user edits it. Resume Draft is explicit.
+  const [savedId,setSavedId]=useState(seedDraft?.document.id);
+  const freshOrderId=canSaveDraft&&draft.id!==savedId?draft.orderId:"";
+  const [verified,setVerified]=useState<{id:string;error:string}>();
+  const checkingOrder=Boolean(freshOrderId&&verified?.id!==draft.id);
+  const lookupError=verified?.id===draft.id?verified.error:"";
+  useEffect(()=>{
+    if(!freshOrderId)return;
+    let active=true;
+    const businessId="seiko";
+    void requestOrders<{orders:OrderEnvelope[]}>({operation:"snapshot",businessId,orderIds:[freshOrderId]}).then(result=>{
+      if(!active)return;
+      const latest=result.ok&&result.data.orders.find(item=>item.order.orderId===freshOrderId);
+      if(latest&&latest.version>(orderVersions(businessId).get(freshOrderId)??-1))acceptSharedOrder(businessId,latest);
+      setVerified({id:draft.id,error:latest?"":"Could not verify current order pricing. Check the order before issuing."});
+    });
+    return ()=>{active=false;};
+  },[freshOrderId,draft.id]);
+  const sourceOrder=orders.find(order=>order.orderId===freshOrderId);
+  const syncPricing=useEffectEvent(()=>{
+    if(!sourceOrder||lookupError)return;
+    if(!commerceOf(sourceOrder).rules.length){
+      if(draft.lines.every(line=>!line.unitRate))setDraftNotice("No saved pricing rules were found for this order. Check Order Setup → Pricing or enter rates here.");
+      return;
+    }
+    const brief=orderBrief(sourceOrder,documents,payments,billingBasis,"",draft.taxMode);
+    const reason=brief.unmapped.length?"An earlier invoice has no pricing breakdown. Review it before billing again."
+      :brief.reductions.length?"Review reductions against earlier invoices before billing."
+      :brief.quote.unpriced.length?"Some garment quantities have no matching price. Review order pricing."
+      :!brief.lines.length?brief.quote.excluded[0]?.reason||"No unbilled eligible quantities remain. Check earlier invoices and order quantities.":"";
+    if(JSON.stringify([draft,billingBasis])!==savedDraft){
+      if(!invoiceLinesMatch(brief.lines,draft.lines))setDraftNotice("Order pricing differs from your edits. Your changes are preserved.");
+      return;
+    }
+    setDraftNotice(reason);
+    const details=sourceOrder.details;
+    const next={...draft,orderNo:details.orderNo,clientName:details.clientName,clientContactPerson:details.contactPerson||"",clientPhone:details.contactNumber||"",clientAddress:details.billTo||"",clientDeliveryAddress:details.shipTo||"",lines:brief.unmapped.length||!brief.lines.length?[newLine()]:brief.lines};
+    setDraft(next);
+    setSavedDraft(JSON.stringify([next,billingBasis]));
+  });
+  useEffect(()=>{if(sourceOrder&&!busy&&!checkingOrder)syncPricing();},[sourceOrder,documents,busy,checkingOrder]);
   const update = (patch: Partial<SeikoCommercialDocument>) => setDraft(current=>({ ...current, ...patch }));
   const applyClient = (client: SeikoClientRecord) => update({ clientId: client.id, clientType: client.type, clientName: client.name, clientContactPerson: client.contactPerson, clientPhone: client.phone, clientEmail: client.email, clientAddress: client.billingAddress, clientGstin: client.gstin });
   const chooseClient = (id: string) => { const client = clients.find(item => item.id === id); if (!client) { update({ clientId: "" }); return; } applyClient(client); };
@@ -244,9 +287,9 @@ function BillEditor({ onAssociateReceipt, seedDraft, draftActor="", navigationSu
     section.querySelector("summary")?.focus({preventScroll:true});
     section.scrollIntoView({block:"start"});
   }
-  return <BillingModal message={problem||error} previewCopies={previewCopies} previewControls={<BillingOutputControls allowTwoUp={!(kind==="delivery_challan"&&draft.taxMode==="gst")} copies={previewCopies} paper={previewPaper} onCopies={setPreviewCopies} onPaper={setPreviewPaper}/>} previewHtml={billingPrintHtml(draft, previewReceipts, previewCopies, undefined, profileState.profile.printPreferences, previewPaper, profileState.profile.supplier)} title={`${initialDocument ? "Amend" : "New"} ${kind.replace("_", " ")}`} busy={busy||assetUploads>0} onCancel={() => requestAppNavigation(onCancel)} onSaveDraft={canSaveDraft ? () => {
+  return <BillingModal message={problem||error} previewCopies={previewCopies} previewControls={<BillingOutputControls allowTwoUp={!(kind==="delivery_challan"&&draft.taxMode==="gst")} copies={previewCopies} paper={previewPaper} onCopies={setPreviewCopies} onPaper={setPreviewPaper}/>} previewHtml={billingPrintHtml(draft, previewReceipts, previewCopies, undefined, profileState.profile.printPreferences, previewPaper, profileState.profile.supplier)} title={`${initialDocument ? "Amend" : "New"} ${kind.replace("_", " ")}`} busy={busy||assetUploads>0||checkingOrder} onCancel={() => requestAppNavigation(onCancel)} onSaveDraft={canSaveDraft ? () => {
     try {
-      storeInvoiceDraft(draftActor,draft,billingBasis);
+      storeInvoiceDraft(draftActor,draft,billingBasis);setSavedId(draft.id);
       try { rememberInvoiceSettings(draftActor,draft); } catch { /* The draft is saved even if preferences cannot be retained. */ }
       setSavedDraft(JSON.stringify([draft,billingBasis]));
       setProblem("");setDraftNotice("Invoice draft saved in this browser. It has not been issued.");
@@ -254,9 +297,10 @@ function BillEditor({ onAssociateReceipt, seedDraft, draftActor="", navigationSu
       setDraftNotice("");setProblem("This browser could not save the draft. Keep the invoice open.");
     }
   } : undefined} onSave={() => { const pricedOrder=orders.find(o=>o.orderId===draft.orderId&&commerceOf(o).rules.length); if(!initialDocument&&kind==="quotation"&&pricedOrder&&pricingQuote(pricedOrder).unpriced.length){setProblem("Resolve garment quantities without complete pricing before saving this order quotation.");return;}if(!initialDocument&&!documents.some(document=>document.id===draft.id)&&kind==="invoice"&&pricedOrder){const brief=orderBrief(pricedOrder,documents,payments,billingBasis,"",draft.taxMode);if(brief.unmapped.length||brief.reductions.length){setProblem("Review earlier invoices or reductions in Order billing before creating this invoice.");return;}if(!brief.lines.length){setProblem("No unbilled eligible items are available. Check the order’s entries and pricing.");return;}if(!invoiceLinesMatch(brief.lines,draft.lines)){setProblem("Invoice quantities or rates differ from the agreed order prices. Review the order brief or update order setup first. Your draft is retained.");return;}} const validation = validateBillingDocument(draft); setProblem(validation); if (!validation) {const selected=canSaveDraft?(draft.receiptLinks||[]):[];if(selected.some(link=>{const current=payments.find(payment=>payment.id===link.id);if(current?.linkedAt&&(current.invoiceId===draft.id||Boolean(draft.orderId)&&!current.invoiceId&&current.orderId===draft.orderId))return false;return !current||current.amount!==link.amount||current.date!==link.date||(current.revision||0)!==(link.expectedRevision||0)||current.updatedAt!==link.expectedUpdatedAt||current.invoiceId||current.orderId||current.refundedAmount;})){setProblem("A selected receipt changed. Remove it and select the current receipt before issuing.");return;}if(!draft.orderId&&selected.reduce((sum,link)=>sum+link.amount,0)>documentTotals(draft).total){setProblem("Selected receipts exceed this standalone invoice. Select an order to retain the extra as an advance.");return;}onSave(canSaveDraft ? {...draft,status:"issued"} : draft,billingBasis);} }}>
+    {freshOrderId&&lookupError&&<p role="alert" className="billingFull">{lookupError}</p>}
     {draftNotice&&<DismissibleMessage role="status" className="billingFull">{draftNotice}</DismissibleMessage>}
     <InvoiceEditorSection enabled={kind==="invoice"} title="Order & Client Details" open>
-    {!initialDocument && <BillSourcePicker payments={canSaveDraft?payments:undefined} orders={orders} value={draft.orderId} onChange={orderId => { if(orderId===draft.orderId)return; requestAppNavigation(() => { const restored = canSaveDraft ? readInvoiceDraft(draftActor,orderId) : null; const next=restored?.document || makeDraft(orderId);const basis=restored?.basis || "eligible";setDraft(next); setReceiptSearch(""); setBillingBasis(basis);setSavedDraft(JSON.stringify([next,basis]));setDraftNotice(restored?"Draft restored from this browser.":"");setProblem(""); }); }}/> }{initialDocument && <p className="billingFull"><b>{initialDocument.number}</b> · Amendments preserve this number and are marked with a revision.</p>}
+    {!initialDocument && <BillSourcePicker payments={canSaveDraft?payments:undefined} orders={orders} value={draft.orderId} onChange={orderId => { if(orderId===draft.orderId)return; requestAppNavigation(() => { const next=makeDraft(orderId);const basis="eligible";setDraft(next); setReceiptSearch(""); setBillingBasis(basis);setSavedDraft(JSON.stringify([next,basis]));setDraftNotice("");setProblem(""); }); }}/> }{initialDocument && <p className="billingFull"><b>{initialDocument.number}</b> · Amendments preserve this number and are marked with a revision.</p>}
     {canSaveDraft&&(draft.orderId||orderReceipts.length>0||availableReceipts.length>0)&&<div className="billingFull invoiceReceiptSummary">
       <div>
         {busy?<strong>Checking receipts…</strong>:orderReceipts.length>0?<><strong>{orderReceipts.length===1?orderReceipts[0].receiptNumber:orderReceipts.length+" receipts"} · {money(applied)} applied in preview</strong>

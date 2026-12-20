@@ -2,6 +2,12 @@ const uiLabel=require("./ui-label.cjs");
 const assert=require('node:assert/strict');
 module.exports=async({page,seed,navigate,order,sqlite,billing,base})=>{
  const o=structuredClone(order);o.orderId='invoice-brief-fixture';o.details.orderNo='BRIEF-001';o.details.clientName='Example Uniform Client';o.details.contactPerson='Invoice Search Contact';o.details.contactNumber='+91 98765 43210';o.fields.push({id:'group',name:'Department',type:'text',required:false});o.records[0].values['field:group']='Stores';o.commerce={people:{},deliveries:[],issues:[],rules:[{id:'brief-package',name:'Agreed clothing package',mode:'package',rate:800,taxRate:0,hsnSac:'',fieldId:'',match:'',contents:[{productId:'vest',quantity:2}]}]};o.products.push({...structuredClone(o.products[0]),id:'female-variant',name:'Kurti',defaultQuantity:0});o.commerce.rules[0].contents[0].alternatives=['female-variant'];await seed(o);
+
+ // Billing has cached quantities. A second device saves two rates before source selection.
+ const school=structuredClone(order);school.orderId='school-refresh';school.details.orderNo='SCHOOL-095';
+ school.products[0].name='T Shirt';school.products.push({...school.products[0],id:'track',name:'Track Pant'});
+ school.records=Array.from({length:95},(_,i)=>({recordId:'row-'+i,personId:'student-'+i,values:{'field:name':'Test '+i,'product:vest:qty':1,'product:track:qty':1}}));
+ await seed(school);
  await navigate('Orders');await page.locator('.orderRow').filter({hasText:'BRIEF-001'}).waitFor();
  const setupRow=page.locator('.orderRow').filter({hasText:'BRIEF-001'});await setupRow.locator('summary[aria-label="Actions for BRIEF-001" i]').click();await setupRow.locator('.orderMenuSection > summary').filter({hasText:'Manage Order'}).click();await setupRow.getByRole('button',{name:uiLabel('Edit Order', true),exact:true}).click();
 await require('./setup-dialog.cjs')(page,'Pricing'); await page.locator('.priceRuleSummary').click();const packageCard=page.locator('.priceRuleCard[open]');assert.equal(await packageCard.getByRole('checkbox',{name:uiLabel('Kurti', true),exact:true}).isChecked(),true,'saved female alternative is visibly selected');assert.match(await packageCard.innerText(),/Instead of Vest/i);
@@ -16,9 +22,19 @@ await require('./setup-dialog.cjs')(page,'Pricing'); await page.locator('.priceR
  await page.locator('.billingCreateMenu>summary').click();
  await page.waitForFunction(()=>!document.querySelector('.billingCreateMenu button')?.disabled);
  // Record the advance after Billing has loaded to test stale ledgers.
+
+ school.commerce={people:{},issues:[],deliveries:[],rules:school.products.map((p,i)=>({id:'rule-'+i,name:p.name,mode:'product',rate:i?210:150,taxRate:0,hsnSac:'',fieldId:'',match:'',contents:[{productId:p.id,quantity:1}]}))};
+ sqlite.prepare("UPDATE erp_orders SET document_json=?,version=version+1 WHERE id=?").run(JSON.stringify(school),school.orderId);
+ await receive('school-advance',34200,school.orderId);
  const advance=await receive('brief-order-advance',100,o.orderId),quick=await receive('brief-quick-receipt',25);
  await page.getByRole('button',{name:uiLabel('+ Invoice', true),exact:true}).click();
- const form=page.getByRole('dialog',{name:uiLabel('New invoice', true),exact:true});await require('./select-bill-source.cjs')(page,form,o.orderId);
+ const form=page.getByRole('dialog',{name:uiLabel('New invoice', true),exact:true});
+ await require('./select-bill-source.cjs')(page,form,school.orderId);
+ await form.locator('.invoiceReceiptSummary').filter({hasText:"34,200.00 applied"}).waitFor({timeout:10000});
+ const rows=form.locator('.billingLine');
+ assert.deepEqual(await rows.getByLabel(uiLabel('Rate ₹',true),{exact:true}).evaluateAll(inputs=>inputs.map(i=>i.value)),['150','210']);
+ assert.deepEqual(await rows.getByLabel(uiLabel('Quantity',true),{exact:true}).evaluateAll(inputs=>inputs.map(i=>i.value)),['95','95']);
+ await require('./select-bill-source.cjs')(page,form,o.orderId);
  const previewFrame=form.frameLocator('iframe');await previewFrame.locator('.copy').first().waitFor();
  const draftStyle=await previewFrame.locator('.copy').first().evaluate(e=>{const h=e.querySelector('header'),th=e.querySelector('thead th');return {page:e.getBoundingClientRect().width,header:h.getBoundingClientRect().width,background:getComputedStyle(th).backgroundColor,color:getComputedStyle(th).color};});
  assert.ok(Math.abs(draftStyle.page-draftStyle.header)<2,'yellow document header fills page without white side strips');assert.equal(draftStyle.background,'rgb(255, 255, 255)');assert.equal(draftStyle.color,'rgb(23, 26, 25)');
@@ -70,7 +86,13 @@ await require('./setup-dialog.cjs')(page,'Pricing'); await page.locator('.priceR
  await issuing.getByText(/Invoice draft saved in this browser/).waitFor();
  assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM seiko_billing_documents WHERE json_extract(data,'$.orderId')=?").get(o.orderId).n,0);
  await issuing.getByRole('button',{name:uiLabel('Cancel',true),exact:true}).click();if(await page.locator('.appConfirmation').count())await page.locator('.appConfirmation').getByRole('button',{name:'Continue',exact:true}).click();
- await navigate('Billing');const draftRow=page.locator('.billingDraftRow').filter({hasText:'Example Uniform Client'});await draftRow.waitFor();assert.match(await draftRow.innerText(),/This browser/);await draftRow.getByRole('button',{name:'Resume Draft',exact:true}).click();
+ await navigate('Billing');const draftRow=page.locator('.billingDraftRow').filter({hasText:'Example Uniform Client'});await draftRow.waitFor();assert.match(await draftRow.innerText(),/This browser/);
+ await page.locator('.billingCreateMenu>summary').click();
+ await page.getByRole('button',{name:uiLabel('+ Invoice',true),exact:true}).click();
+ await require('./select-bill-source.cjs')(page,form,o.orderId);
+ assert.match(await form.locator('.billingLine').first().getByLabel(uiLabel('Item / Service',true),{exact:true}).inputValue(),/Agreed clothing package/i);
+ await form.getByRole('button',{name:uiLabel('Cancel',true),exact:true}).click();
+ await draftRow.getByRole('button',{name:'Resume Draft',exact:true}).click();
  assert.equal(await issuing.locator('.billingLine').first().getByLabel(uiLabel('Item / Service',true),{exact:true}).inputValue(),'Custom class grouping');
  assert.equal(await issuing.locator('.billingLine').first().getByLabel(uiLabel('Rate ₹',true),{exact:true}).inputValue(),'1');
  await issuing.locator('.billingLine').first().getByLabel(uiLabel('Rate ₹', true),{exact:true}).fill('800');await issuing.getByRole('button',{name:uiLabel('Issue Invoice', true),exact:true}).click();await issuing.waitFor({state:'hidden'});await page.getByRole('dialog').getByRole('button',{name:uiLabel('Close', true),exact:true}).click();
@@ -85,6 +107,6 @@ await require('./setup-dialog.cjs')(page,'Pricing'); await page.locator('.priceR
  assert.equal(sqlite.prepare("SELECT count(*) n FROM seiko_billing_documents WHERE json_extract(data,'$.orderId')=?").get(gap.orderId).n,0);
  await quoteForm.getByRole('button',{name:uiLabel('Cancel',true),exact:true}).click();if(await page.locator('.appConfirmation').count())await page.locator('.appConfirmation').getByRole('button',{name:'Continue',exact:true}).click();
  const missed=await receive('brief-missed-receipt',50);await navigate('Home');await navigate('Billing');const billingSurface=page.getByRole('region',{name:uiLabel('SEIKO billing',true),exact:true});await billingSurface.getByRole('button',{name:uiLabel('Refresh',true),exact:true}).click();await billingSurface.getByRole('button',{name:/Open .* for Example Uniform Client/i}).click();let issuedPreview=page.getByRole('dialog').filter({has:page.locator('iframe[title="Billing print preview" i]')});await issuedPreview.locator('.documentMore>summary').first().click();await issuedPreview.getByRole('button',{name:uiLabel('Amend Document',true),exact:true}).click();const amend=page.getByRole('dialog',{name:/^Amend invoice$/i});await amend.locator('summary').filter({hasText:/^Payments & Receipts$/}).click();await amend.getByRole('button',{name:'Associate Existing Payment',exact:true}).click();const paymentPicker=page.getByRole('dialog',{name:'Associate Existing Payment',exact:true});for(const width of [390,1366]){await page.setViewportSize({width,height:1000});const box=await paymentPicker.boundingBox();assert.ok(box.x>=0&&box.x+box.width<=width+1);}await paymentPicker.getByRole('searchbox',{name:'Find Receipt',exact:true}).fill(missed.receiptNumber);await paymentPicker.getByRole('button',{name:new RegExp(missed.receiptNumber)}).click();await paymentPicker.waitFor({state:'hidden'});await page.waitForFunction(()=>document.querySelector('.billingLivePreview iframe')?.contentDocument?.querySelector('.totals')?.textContent.includes('625.00'));assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM seiko_billing_documents WHERE json_extract(data,'$.orderId')=?").get(o.orderId).n,1);assert.equal(JSON.parse(sqlite.prepare("SELECT data FROM seiko_billing_payments WHERE id=?").get(missed.id).data).receiptNumber,missed.receiptNumber);await amend.getByRole('button',{name:uiLabel('Cancel',true),exact:true}).click();
- const linked=JSON.parse(sqlite.prepare("SELECT data FROM seiko_billing_payments WHERE id=?").get(quick.id).data);assert.equal(linked.orderId,o.orderId);assert.equal(linked.receiptNumber,quick.receiptNumber);assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM seiko_billing_payments").get().n,3);
- console.log('PASS: invoice brief preserves partial rows and notes, adds calculated lines once, supports responsive grouping and blocks order quotations with uncovered garment quantities.');
+ const linked=JSON.parse(sqlite.prepare("SELECT data FROM seiko_billing_payments WHERE id=?").get(quick.id).data);assert.equal(linked.orderId,o.orderId);assert.equal(linked.receiptNumber,quick.receiptNumber);assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM seiko_billing_payments").get().n,4,"Four test receipts, no duplicates");
+ console.log('PASS: latest order prices populate both 95-piece rows, advance applies in preview, new invoices keep saved drafts separate, invoice brief preserves partial rows and notes, adds calculated lines once, supports responsive grouping and blocks order quotations with uncovered garment quantities.');
 };
