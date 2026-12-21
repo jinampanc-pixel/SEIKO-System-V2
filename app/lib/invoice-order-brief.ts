@@ -57,6 +57,24 @@ export function briefProductGroups(order:SeikoOrder, fields:string[]=[]){
  return [...groups.values()];
 }
 
+/** Additional pieces retain the existing line's price and tax treatment. */
+export function invoiceOnlyQuantities(expected:SeikoBillingLine[], actual:SeikoBillingLine[]) {
+ const original = new Map(expected.map(line => [line.id, line]));
+ if (!expected.length || expected.length !== actual.length || original.size !== expected.length || new Set(actual.map(line => line.id)).size !== actual.length) return null;
+ const extras:{lineId:string;quantity:number}[] = [];
+ for (const line of actual) {
+  const source = original.get(line.id);
+  if (!source || line.unitRate !== source.unitRate || line.taxRate !== source.taxRate ||
+      clean(line.hsnSac || '') !== clean(source.hsnSac || '') || clean(line.unit) !== clean(source.unit) ||
+      !Number.isSafeInteger(line.quantity) || line.quantity < source.quantity) return null;
+  if (line.quantity > source.quantity) {
+   if (!Number.isSafeInteger(source.quantity) || source.unitRate <= 0 || source.id.startsWith('change-')) return null;
+   extras.push({lineId:line.id, quantity:line.quantity - source.quantity});
+  }
+ }
+ return extras.length ? extras : null;
+}
+
 export function invoiceLinesMatch(expected:SeikoBillingLine[], actual:SeikoBillingLine[]):boolean {
  const signature=(lines:SeikoBillingLine[])=>{
   const groups=new Map<string,number>();

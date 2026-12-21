@@ -291,7 +291,17 @@ export function billingIntegrityIssues(documents:SeikoCommercialDocument[],payme
     const t=documentTotals(doc);
     if(!money(t.total)||t.total<0||!Array.isArray(doc.lines)||doc.lines.some(l=>!l||!Number.isFinite(l.quantity)||l.quantity<=0||!Number.isFinite(l.unitRate)||l.unitRate<0||!Number.isFinite(l.taxRate)||l.taxRate<0||l.taxRate>100))issues.push("Invalid document amounts: "+doc.id);
     if((doc.credits||[]).some(c=>!money(c.amount)||!money(c.subtotal)||!money(c.tax)||c.amount<0||c.subtotal<0||c.tax<0||roundMoney(c.subtotal+c.tax)!==c.amount))issues.push("Invalid credit amounts: "+doc.id);
-    if(doc.pricingSnapshot&&roundMoney(doc.pricingSnapshot.units.reduce((n,u)=>n+u.amount,0))!==t.originalSubtotal)issues.push("Invoice pricing snapshot does not reconcile: "+doc.id);
+    if (doc.pricingSnapshot) {
+      const extras = doc.pricingSnapshot.invoiceOnlyQuantities || [];
+      const extraAmount = extras.reduce((total, extra) => {
+        const line = doc.lines.find(item => item.id === extra.lineId);
+        return !line || !Number.isSafeInteger(extra.quantity) || extra.quantity <= 0 || extra.quantity > line.quantity
+          ? NaN : total + extra.quantity * line.unitRate;
+      }, 0);
+      if (roundMoney(doc.pricingSnapshot.units.reduce((n,u)=>n+u.amount,0) + extraAmount) !== t.originalSubtotal) {
+        issues.push("Invoice pricing snapshot does not reconcile: " + doc.id);
+      }
+    }
   }
   for(const p of payments){
     if(!money(p.amount)||p.amount===0||(p.refundOf?p.amount>=0:p.amount<=0))issues.push("Invalid receipt amount: "+p.id);
