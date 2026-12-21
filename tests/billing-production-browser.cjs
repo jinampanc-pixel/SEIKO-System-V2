@@ -44,6 +44,7 @@ module.exports=async({page,billing,navigate,base,seed,order,sqlite})=>{
  assert.equal(await surface.locator('.billingDocumentRow').count(),1);
  await surface.getByLabel(uiLabel('Document type', true),{exact:true}).selectOption('invoice');
  await row(challan.number).waitFor({state:'detached'});await row(invoice.number).waitFor();
+ await surface.locator('.billingFilters').getByRole('button',{name:'Done',exact:true}).click();
  for(const size of [{width:1365,height:900},{width:390,height:844},{width:360,height:640}]){
   await page.setViewportSize(size);
   await row(invoice.number).getByRole('button',{name:uiLabel('Record payment', true),exact:true}).scrollIntoViewIfNeeded();
