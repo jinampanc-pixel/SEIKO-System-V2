@@ -12,7 +12,7 @@ import { PendingDocuments } from './pending-documents';
 import { SavedOutputRecordDetails, useSavedOutputRecords } from './saved-output-record';
 import { retainPendingDocument, syncPendingDocuments, pendingDocuments, retryPendingDocument } from './lib/document-outbox';
 import { productionDocumentHtml, productionHandoffContent } from './lib/production-document';
-import { productionDemand, type ProductionHandoff, type ProductionLedger, type ProductionOrder, type ProductionMemberSelection } from './lib/production-handoffs';
+import { productionDemand, productionGroupedQuantities, productionGroupingOptions, type ProductionHandoff, type ProductionLedger, type ProductionOrder, type ProductionMemberSelection } from './lib/production-handoffs';
 import { uiStatusLabel } from './lib/ui-copy';
 
 type Choice={orderId:string;orderNo:string;client:string;products:string};
@@ -37,6 +37,7 @@ export function Production({businessId,canManage,initialOrderId,initialMembers,o
  const [members,setMembers]=useState(initialMembers);
  const [showOrders,setShowOrders]=useState(!initialOrderId&&!initialMembers);
  const [query,setQuery]=useState(''),[page,setPage]=useState(1),[excluded,setExcluded]=useState<string[]>([]);
+ const [grouping,setGrouping]=useState<string[]>([]);
  const [createBy,setCreateBy]=useState('orders'),[productFilter,setProductFilter]=useState('');
  const [openId,setOpenId]=useState(''),[localHandoff,setLocalHandoff]=useState<ProductionHandoff|null>(null);
  const [documentFromCreation,setDocumentFromCreation]=useState(false);
@@ -86,6 +87,9 @@ export function Production({businessId,canManage,initialOrderId,initialMembers,o
  },[demand,selected,createBy,productFilter]);
  const included=useMemo(()=>products.filter(product=>!excluded.includes(product.name)&&product.quantity>0),[products,excluded]);
  const earlier=useMemo(()=>{const keys=new Set<string>(),people=new Map<string,Set<string>>();for(const product of included)for(const row of product.rows){keys.add(row.key);const identity=JSON.stringify([row.orderId,row.productId]),ids=people.get(identity)||new Set<string>();row.members.forEach(member=>ids.add(member.recordId));people.set(identity,ids);}return shared.ledger.handoffs.filter(h=>h.status!=='Cancelled'&&h.allocations.some(row=>keys.has(row.key)||(row.members||[]).some(member=>people.get(JSON.stringify([row.orderId,row.productId]))?.has(member.recordId))));},[included,shared.ledger]);
+ const includedOrders=shared.orders.filter(source=>included.some(product=>product.rows.some(row=>row.orderId===source.order.orderId)));
+ const groupingOptions=productionGroupingOptions(includedOrders);
+ const selectedGrouping=grouping.filter(key=>groupingOptions.has(key));
  const canCreate=!busy&&!submitting&&canManage&&included.length>0&&included.every(product=>!product.unresolved);
  const html=useMemo(()=>active?productionDocumentHtml(productionHandoffContent(active,businessId),businessId):'',[active,businessId]);
  const duplicate=useRef<{id:string;number:string;name:string;status:string}|null>(null),duplicateVersion=useRef<number|null>(null);
@@ -119,7 +123,7 @@ export function Production({businessId,canManage,initialOrderId,initialMembers,o
   const allocations=included.flatMap(product=>product.rows.filter(row=>!row.unresolved&&row.quantity>0).map(row=>({...row,quantity:row.quantity,lay:'',stack:''})));
   const clients=[...new Set(allocations.map(row=>row.client))].join(' + ');
   duplicate.current=null;duplicateVersion.current=null;
-  setLocalHandoff({id:crypto.randomUUID(),number:'New draft',name:(clients||'Production Handoff').slice(0,120),status:'Draft',purpose:'normal',reason:'',...(members?{sourceMembers:members}:{}),allocations,lays:[],events:[],history:[],createdAt:new Date().toISOString()});setOpenId('');
+  setLocalHandoff({id:crypto.randomUUID(),number:'New draft',name:(clients||'Production Handoff').slice(0,120),status:'Draft',purpose:'normal',reason:'',...(members?{sourceMembers:members}:{}),grouping:selectedGrouping,groupedQuantities:productionGroupedQuantities(allocations,selectedGrouping,includedOrders),allocations,lays:[],events:[],history:[],createdAt:new Date().toISOString()});setOpenId('');
  };
  const fileAction=async(item:Summary,operation:string)=>{
   if(operation==='delete'&&!await appConfirm('Move this handoff to Trash? Its production quantities and history remain preserved.'))return;
@@ -134,7 +138,7 @@ export function Production({businessId,canManage,initialOrderId,initialMembers,o
     <select aria-label="Handoff List" value={handoffStatus} onChange={event=>{setHandoffStatus(event.target.value);setHandoffPage(1);}}>{['Active','History','Archived','Trash','All'].map(value=><option key={value}>{value}</option>)}</select>
     {sortControl}
     <button type="button" className="handoffTool" title="Refresh" aria-label="Refresh" disabled={busy} onClick={()=>setRevision(value=>value+1)}><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 4v6h-6M20 10a8.5 8.5 0 1 0 0 5"/></svg></button>
-    <button type="button" className="primary" disabled={!canManage} onClick={()=>{setMembers(undefined);setSelected([]);setExcluded([]);setQuery('');setPage(1);setCreateBy('orders');setProductFilter('');setBusy(true);setShowOrders(true);setCreating(true);}}>New Handoff</button>
+    <button type="button" className="primary" disabled={!canManage} onClick={()=>{setMembers(undefined);setSelected([]);setExcluded([]);setGrouping([]);setQuery('');setPage(1);setCreateBy('orders');setProductFilter('');setBusy(true);setShowOrders(true);setCreating(true);}}>New Handoff</button>
   </nav>:!viewing&&<button type="button" className="secondary productionNoPrint" disabled={busy} onClick={()=>setRevision(value=>value+1)}>Refresh</button>}</header>}
   {!viewing&&!creating&&searchOpen&&<div className="handoffSearchRow productionNoPrint"><input ref={handoffSearchInput} aria-label="Find Handoff" placeholder="Handoff name or number" value={handoffSearch} onKeyDown={e=>{if(e.key==="Escape")closeSearch();}} onChange={event=>{setHandoffSearch(event.target.value);setHandoffPage(1);}}/><button type="button" className="uiIconButton" aria-label="Close handoff search" onClick={closeSearch}><CloseIcon/></button></div>}
   {error&&<DismissibleMessage role="alert" className="productionSaveError">{error}</DismissibleMessage>}
@@ -151,6 +155,7 @@ export function Production({businessId,canManage,initialOrderId,initialMembers,o
    {(shared.total||0)>10&&<div className="productionActions"><span>{shared.total} Orders · Page {page}</span><button type="button" className="secondary" disabled={busy||page<=1} onClick={()=>setPage(value=>value-1)}>Previous Orders</button><button type="button" className="secondary" disabled={busy||page*10>=(shared.total||0)} onClick={()=>setPage(value=>value+1)}>Next Orders</button></div>}
    </>}
    {selected.length>0&&<div className="productionSelectProducts"><h2>Select Products</h2>{busy?<p role="status">Loading Products…</p>:<><label className="productionSelectAll"><input type="checkbox" aria-label="Include All Products" checked={products.some(product=>product.quantity>0)&&products.filter(product=>product.quantity>0).every(product=>!excluded.includes(product.name))} onChange={event=>setExcluded(event.target.checked?[]:products.map(product=>product.name))}/>All Products</label><div className="productionProductTabs">{products.map(product=><label className="productionProductChoice" key={product.name}><input type="checkbox" aria-label={`Include Product ${product.name}`} disabled={!product.quantity||!canManage} checked={product.quantity>0&&!excluded.includes(product.name)} onChange={event=>setExcluded(current=>event.target.checked?current.filter(name=>name!==product.name):[...current,product.name])}/><span><b>{product.name}</b><small>{product.quantity} Pieces{product.unresolved?` · ${product.unresolved} Groups Need Details`:''}</small><small>{[...new Set(product.rows.map(row=>row.specifications).filter(Boolean))].join(' / ')}</small></span></label>)}</div>{!products.length&&<p>No Products</p>}</>}
+    {included.length>0&&<details><summary>Group the Handoff</summary><div className="productionSearchFilters"><label>Group by<select value={selectedGrouping[0]||''} onChange={event=>{const key=event.target.value;setGrouping(key?[key,...selectedGrouping.slice(1).filter(item=>item!==key)]:[]);}}><option value="">Default layout</option>{[...groupingOptions].map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label><label>Then by<select disabled={!selectedGrouping.length} value={selectedGrouping[1]||''} onChange={event=>setGrouping(event.target.value?[selectedGrouping[0],event.target.value]:selectedGrouping.slice(0,1))}><option value="">None</option>{[...groupingOptions].filter(([key])=>key!==selectedGrouping[0]).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label></div></details>}
     <button type="button" className="primary" disabled={!canCreate} onClick={()=>earlier.length?setRepeatOpen(true):create()}>Create Handoff</button>
    </div>}
   </section>}

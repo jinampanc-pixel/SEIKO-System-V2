@@ -7,13 +7,25 @@ export function productionHandoffContent(handoff:ProductionHandoff,business='sei
  const clients=orders.size>1?`<div class="productionSheetOrders"><strong>${orders.size} Orders</strong></div>`:`<div class="productionSheetOrders">${[...orders.values()].map(order=>`<div class="productionSourceOrder"><strong>${escapeHtml(order.client)}</strong><span>Order ${escapeHtml(order.number)}</span></div>`).join('')}</div>`;
  const products=new Map<string,typeof handoff.allocations>();
  for(const row of handoff.allocations){const key=JSON.stringify([row.orderId,row.product.trim().toLocaleLowerCase()]);products.set(key,[...products.get(key)||[],row]);}
+ const grouped=new Map<string,NonNullable<ProductionHandoff['groupedQuantities']>>();
+ for(const entry of handoff.groupedQuantities||[]){
+  const entries=grouped.get(entry.allocationKey)||[];
+  entries.push(entry);grouped.set(entry.allocationKey,entries);
+ }
  const tables=[...products.values()].map(rows=>{
-  const sections=new Map<string,typeof rows>();
-  for(const row of rows){const key=JSON.stringify([row.specifications,row.images||[]]);sections.set(key,[...sections.get(key)||[],row]);}
-  return `<section class="productionProductTable"><h3>${orders.size>1?`<span class="productionTableOrder">${escapeHtml(rows[0].client)}<small>Order ${escapeHtml(rows[0].orderNo)}</small></span>`:''}${escapeHtml(rows[0].product)}</h3><table><thead><tr><th>Measurements</th><th>Qty</th></tr></thead>${[...sections.values()].map(group=>{
+  const sections=new Map<string,{label:string;rows:typeof rows}>();
+  for(const row of rows){
+   const entries=grouped.get(row.key)||[{label:'',quantity:row.quantity}];
+   for(const entry of entries){
+    const key=JSON.stringify([entry.label,row.specifications,row.images||[]]);
+    const section=sections.get(key)||{label:entry.label,rows:[]};
+    section.rows.push({...row,quantity:entry.quantity});sections.set(key,section);
+   }
+  }
+  return `<section class="productionProductTable"><h3>${orders.size>1?`<span class="productionTableOrder">${escapeHtml(rows[0].client)}<small>Order ${escapeHtml(rows[0].orderNo)}</small></span>`:''}${escapeHtml(rows[0].product)}</h3><table><thead><tr><th>Measurements</th><th>Qty</th></tr></thead>${[...sections.values()].sort((a,b)=>a.label.localeCompare(b.label,undefined,{numeric:true})).map(({label,rows:group})=>{
    const first=group[0],sizes=new Map<string,number>();for(const row of group)sizes.set(row.variant,(sizes.get(row.variant)||0)+row.quantity);
    const images=(first.images||[]).filter(file=>file.storageKey.startsWith('shared:')).map(file=>`<img class="productionProductPhoto" src="/api/erp/artwork?business=${encodeURIComponent(business)}&amp;id=${encodeURIComponent(file.storageKey.slice(7))}" alt="${escapeHtml(file.name)}"/>`).join('');
-   return `<tbody>${first.specifications||images?`<tr class="productionSpecificationHeader"><th scope="rowgroup" colspan="2"><span class="productionSpecificationLabel">${first.specifications?'Specifications':'Reference'}</span>${first.specifications?`<span class="productionSpecificationDetails">${escapeHtml(first.specifications).replace(/ · /g,'<br>')}</span>`:''}${images}</th></tr>`:''}${[...sizes].sort(([a],[b])=>a.localeCompare(b,undefined,{numeric:true})).map(([size,qty])=>`<tr><td>${escapeHtml(size)}</td><td>${qty}</td></tr>`).join('')}</tbody>`;
+   return `<tbody>${label||first.specifications||images?`<tr class="productionSpecificationHeader"><th scope="rowgroup" colspan="2"><span class="productionSpecificationLabel">${label?escapeHtml(label)+' · '+group.reduce((total,row)=>total+row.quantity,0):first.specifications?'Specifications':'Reference'}</span>${first.specifications?`<span class="productionSpecificationDetails">${escapeHtml(first.specifications).replace(/ · /g,'<br>')}</span>`:''}${images}</th></tr>`:''}${[...sizes].sort(([a],[b])=>a.localeCompare(b,undefined,{numeric:true})).map(([size,qty])=>`<tr><td>${escapeHtml(size)}</td><td>${qty}</td></tr>`).join('')}</tbody>`;
   }).join('')}<tfoot><tr><th>Total ${escapeHtml(rows[0].product)}</th><td>${rows.reduce((sum,row)=>sum+row.quantity,0)}</td></tr></tfoot></table></section>`;
  }).join('');
  return `<h2>Production Handoff${handoff.number==='New draft'?'':' · '+escapeHtml(handoff.number)}</h2>${clients}<div class="productionCuttingGrid">${tables}</div>`;

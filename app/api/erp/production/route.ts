@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { authenticateActor, authorizePermission } from '../../../lib/server-erp-auth';
-import { validProductionMembers, productionContentKey, referenceAllocations, validOrderGroup, processedQuantity, productionDemand, reserveMembers, validateRelease, type ProductionHandoff, type ProductionLedger, type ProductionOrder } from '../../../lib/production-handoffs';
+import { productionGroupedQuantities, validProductionGrouping, validProductionMembers, productionContentKey, referenceAllocations, validOrderGroup, processedQuantity, productionDemand, reserveMembers, validateRelease, type ProductionHandoff, type ProductionLedger, type ProductionOrder } from '../../../lib/production-handoffs';
 
 const collection = 'production-handoffs-v1';
 const reply = (message:string,status=400,code?:string) => Response.json({ok:false,message,...(code?{code}:{})},{status,headers:{'Cache-Control':'no-store'}});
@@ -114,6 +114,8 @@ export async function POST(request:Request) {
       if(input.notes!==undefined&&(typeof input.notes!=='string'||input.notes.length>4000)||input.showNotes!==undefined&&typeof input.showNotes!=='boolean')return reply('Invalid handoff notes.');
       if(input.sourceGroups&&(typeof input.sourceGroups!=='object'||Array.isArray(input.sourceGroups)||Object.entries(input.sourceGroups).some(([id,group])=>!ids.includes(id)||!validOrderGroup(group))))return reply('Choose valid source order groups.');
       if(!validProductionMembers(input.sourceMembers,orders))return reply("The filtered people or garments changed. Reopen the order filters before creating this handoff.",409);
+      const grouping=input.grouping??[];
+      if(!validProductionGrouping(grouping,orders.filter(source=>input.allocations.some(row=>row.orderId===source.order.orderId))))return reply('Choose valid production grouping fields.');
       const demand=productionDemand(orders,input.sourceGroups,input.sourceMembers);const seen=new Set<string>();
       let allocations=[];
       if(input.purpose==='reference'){
@@ -128,10 +130,12 @@ export async function POST(request:Request) {
       const layIds=new Set<string>();
       for(const lay of input.lays){if(typeof lay.id!=='string'||!lay.id||layIds.has(lay.id)||['pattern','fabric','width','stretch','grain','direction','checks'].some(key=>typeof lay[key as keyof typeof lay]!=='string')||typeof lay.confirmed!=='boolean')return reply('Invalid cutting lay.');layIds.add(lay.id);}
       target={id:input.id,number:previous?.number||`PH-${String((await db.prepare("SELECT COUNT(*) AS total FROM jinam_shared_records WHERE scope=? AND collection=? AND id!='ledger'").bind(business,collection).first<{total:number}>())!.total+1).padStart(5,'0')}`,name:input.name.trim(),status:'Draft',...(input.sourceGroups?{sourceGroups:input.sourceGroups}:{}),...(input.sourceMembers?{sourceMembers:input.sourceMembers}:{}),purpose:input.purpose,reason:input.reason,allocations,lays:input.lays,events:[],createdAt:previous?.createdAt||now,history:[...(previous?.history||[]),{at:now,actor:actor.email,action:'Draft saved'}]};
+      target.grouping=grouping;
+      target.groupedQuantities=productionGroupedQuantities(target.allocations,grouping,orders);
       target.notes=input.notes??previous?.notes??'';target.showNotes=input.showNotes??previous?.showNotes??false;
       target.saveFingerprint=saveFingerprint;
       if(previous)ledger.handoffs=ledger.handoffs.map(item=>item.id===target!.id?target!:item);else ledger.handoffs.push(target);
-      if(body.release){try{validateRelease(target,ledger,demand);reserveMembers(target,ledger,demand);}catch(error){return reply((error as Error).message,409);}guards.push(...orders.filter(item=>target!.allocations.some(row=>row.orderId===item.order.orderId)));target.status="Released";target.history.push({at:now,actor:actor.email,action:"Released to production"});}
+      if(body.release){try{validateRelease(target,ledger,demand);reserveMembers(target,ledger,demand);target.groupedQuantities=productionGroupedQuantities(target.allocations,grouping,orders);}catch(error){return reply((error as Error).message,409);}guards.push(...orders.filter(item=>target!.allocations.some(row=>row.orderId===item.order.orderId)));target.status="Released";target.history.push({at:now,actor:actor.email,action:"Released to production"});}
     }else{
       target=ledger.handoffs.find(item=>item.id===body.id);if(!target)return reply('Handoff not found.',404);
       if(['archive','restore','delete','recover'].includes(body.operation||'')){
@@ -148,7 +152,7 @@ export async function POST(request:Request) {
       }
       else if(body.operation==='release'){
         if(target.status!=='Draft')return reply('Only a draft can be released.',409);
-        try{const demand=productionDemand(orders,target.sourceGroups,target.sourceMembers);validateRelease(target,ledger,demand);reserveMembers(target,ledger,demand);}catch(error){return reply((error as Error).message,409);}
+        try{const demand=productionDemand(orders,target.sourceGroups,target.sourceMembers);validateRelease(target,ledger,demand);reserveMembers(target,ledger,demand);target.groupedQuantities=productionGroupedQuantities(target.allocations,target.grouping||[],orders);}catch(error){return reply((error as Error).message,409);}
         guards.push(...orders.filter(item=>target!.allocations.some(row=>row.orderId===item.order.orderId)));
         target.status='Released';
       }else if(body.operation==='event'){

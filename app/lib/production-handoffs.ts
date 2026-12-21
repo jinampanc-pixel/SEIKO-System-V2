@@ -12,13 +12,15 @@ export type ProductionHandoff = {
   id: string; number: string; name: string; status: 'Draft'|'Released'|'In progress'|'Closed'|'Cancelled';
   sourceGroups?:Record<string,string>; sourceMembers?:ProductionMemberSelection; archivedAt?:string; deletedAt?:string;
   notes?:string; showNotes?:boolean;
+  grouping?: string[];
+  groupedQuantities?: ProductionGroupedQuantity[];
   saveFingerprint?:string;
   purpose: 'normal'|'rework'|'extra'|'reference'; reason: string; allocations: ProductionAllocation[]; lays: ProductionLay[];
   events: ProductionEvent[]; history: { at: string; actor: string; action: string }[]; createdAt: string;
 };
 export type ProductionLedger = { handoffs: ProductionHandoff[] };
 /** Identity of the production content; names, versions and generated document IDs are not content. */
-export function productionContentKey(handoff:ProductionHandoff){return JSON.stringify({purpose:handoff.purpose,notes:handoff.showNotes?handoff.notes||'':'',allocations:handoff.allocations.map(r=>({orderId:r.orderId,orderNo:r.orderNo,client:r.client,productId:r.productId,product:r.product,variant:r.variant,specifications:r.specifications,quantity:r.quantity,images:r.images||[],members:(r.issuedMembers||r.members||[]).map(m=>({recordId:m.recordId,quantity:m.quantity})).sort((a,b)=>a.recordId.localeCompare(b.recordId))})).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)))});}
+export function productionContentKey(handoff:ProductionHandoff){return JSON.stringify({purpose:handoff.purpose,grouping:handoff.grouping||[],notes:handoff.showNotes?handoff.notes||'':'',allocations:handoff.allocations.map(r=>({orderId:r.orderId,orderNo:r.orderNo,client:r.client,productId:r.productId,product:r.product,variant:r.variant,specifications:r.specifications,quantity:r.quantity,images:r.images||[],members:(r.issuedMembers||r.members||[]).map(m=>({recordId:m.recordId,quantity:m.quantity})).sort((a,b)=>a.recordId.localeCompare(b.recordId))})).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)))});}
 export type ProductionOrder = { order: SeikoOrder; version: number; productImages?:Record<string,{name:string;storageKey:string}[]> };
 export type ProductionMemberSelection=Record<string,Record<string,string[]>>;
 export function validProductionMembers(selection:ProductionMemberSelection|undefined,orders:ProductionOrder[]){
@@ -69,6 +71,55 @@ export function productionDemand(orders: ProductionOrder[],sourceGroups:Record<s
   }
   return [...result.values()].map(row=>({...row,sourceQuantity:row.quantity})).sort((a,b) => a.product.localeCompare(b.product) || a.variant.localeCompare(b.variant, undefined, {numeric:true}) || a.orderNo.localeCompare(b.orderNo));
 }
+export type ProductionGroupedQuantity = { allocationKey:string; label:string; quantity:number };
+
+export function productionGroupingOptions(orders:ProductionOrder[]) {
+ const options = new Map([['size','Size / Measurements'],['specifications','Specifications']]);
+ for (const {order} of orders) {
+  for (const field of order.fields) {
+   const name = field.name.trim();
+   if (name && !options.has('field:'+name.toLowerCase())) options.set('field:'+name.toLowerCase(),name);
+  }
+ }
+ return options;
+}
+
+export function validProductionGrouping(grouping:unknown, orders:ProductionOrder[]):grouping is string[] {
+ const fields = productionGroupingOptions(orders);
+ return Array.isArray(grouping) && grouping.length<=2 && new Set(grouping).size===grouping.length &&
+  grouping.every(key=>typeof key==='string'&&fields.has(key));
+}
+
+export function productionGroupedQuantities(allocations:ProductionAllocation[], grouping:string[], orders:ProductionOrder[]):ProductionGroupedQuantity[] {
+ if (!grouping.length) return [];
+ const labels = productionGroupingOptions(orders);
+ const sources = new Map(orders.map(({order})=>[order.orderId,{
+  fields:new Map(order.fields.map(field=>['field:'+field.name.trim().toLowerCase(),'field:'+field.id])),
+  records:new Map(order.records.map(record=>[record.recordId,record.values]))
+ }]));
+ return allocations.flatMap(row=>{
+  const source=sources.get(row.orderId), counts=new Map<string,number>();
+  const add=(quantity:number, recordId?:string)=>{
+   if(quantity<=0)return;
+   const values=recordId?source?.records.get(recordId):undefined;
+   const label=grouping.map(key=>{
+    const field=source?.fields.get(key);
+    const value=key==='size'?row.variant:key==='specifications'?row.specifications:field?values?.[field]:'';
+    return (labels.get(key)||key)+': '+(text(value)||'Unspecified');
+   }).join(' / ');
+   counts.set(label,(counts.get(label)||0)+quantity);
+  };
+  let remaining=row.quantity;
+  for(const member of claimedMembers(row)){
+   const quantity=Math.min(remaining,member.quantity);
+   add(quantity,member.recordId);
+   remaining-=quantity;
+  }
+  add(remaining);
+  return [...counts].map(([label,quantity])=>({allocationKey:row.key,label,quantity}));
+ });
+}
+
 function claimedMembers(row:ProductionAllocation) {
   if(row.issuedMembers)return row.issuedMembers;
   let remaining=row.quantity;
