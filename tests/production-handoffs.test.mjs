@@ -258,3 +258,28 @@ test("Sort full lists naturally, keep blanks last and preserve source rows",()=>
  assert.deepEqual(sortedRows([0,15,3],"amount",x=>x),[0,3,15]);
  assert.equal(rows[0],"INV-2");
 });
+
+test('handoff grouping splits identical jacket sizes by gender and preserves issued quantities',()=>{
+ const order=makeOrder();
+ order.products[0].name='Jacket';
+ order.fields=[{id:'gender',name:'Gender',type:'dropdown',options:['Girls','Boys'],required:false}];
+ order.records[0].values['field:gender']='Girls';
+ order.records[1].values={'measurement:length:product:shirt':28,'field:gender':'Boys'};
+ order.records.push({recordId:'unknown',personId:'unknown',values:{'measurement:length:product:shirt':28}});
+ const sources=[{order,version:1}], grouping=['field:gender','size'];
+ assert.equal(domain.validProductionGrouping(grouping,sources),true);
+ assert.equal(domain.validProductionGrouping(['field:gender','field:gender'],sources),false);
+ const h=handoff(domain.productionDemand(sources));
+ assert.equal(h.allocations.length,1);
+ h.grouping=grouping;h.groupedQuantities=domain.productionGroupedQuantities(h.allocations,grouping,sources);
+ assert.equal(h.groupedQuantities.length,3);
+ assert.equal(h.groupedQuantities.reduce((sum,row)=>sum+row.quantity,0),6);
+ const renderer=load('app/lib/production-document.ts');
+ const printed=renderer.productionHandoffContent(h);
+ for(const name of ['Girls','Boys','Unspecified'])assert.match(printed,new RegExp('Gender: '+name));
+ order.records[0].values['field:gender']='Changed';
+ assert.equal(renderer.productionHandoffContent(h),printed);
+ h.allocations[0].quantity=1;h.allocations[0].issuedMembers=[{recordId:'b',quantity:1}];
+ const issued=domain.productionGroupedQuantities(h.allocations,grouping,sources);
+ assert.equal(issued.length,1);assert.match(issued[0].label,/Boys/);assert.equal(issued[0].quantity,1);
+});
