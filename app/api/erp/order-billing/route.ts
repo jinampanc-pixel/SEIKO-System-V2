@@ -3,7 +3,7 @@ import { authenticateActor, authorizePermission } from "../../../lib/server-erp-
 import { commerceOf, selectedPeopleQuote, groupPricingQuote, recordInOrderGroup, validOrderGroup, pricingQuote, pricingDelta, pricingInvoiceLines, cents, validateCommerce } from "../../../lib/order-commerce";
 import type { SeikoOrder } from "../../../lib/order-domain";
 import { storedBillingIntegrityIssues, documentTotals, validBillingDate, paymentsForInvoice, allocateOrderPayments, unappliedOrderPayment, validateBillingDocument, type SeikoCommercialDocument, type SeikoPaymentRecord } from "../../../lib/seiko-billing";
-import { invoiceLinesMatch } from "../../../lib/invoice-order-brief";
+import { invoiceLinesMatch, invoiceOnlyQuantities } from "../../../lib/invoice-order-brief";
 import { billingSnapshotError } from "../../../lib/billing-profile";
 import type { BillingProfile } from "../../../lib/billing-profile";
 const fail=(message:string,status=400)=>Response.json({ok:false,message},{status});
@@ -72,7 +72,9 @@ export async function POST(request:Request){
  if(docs.some(d=>!d.pricingSnapshot))return fail("Link each existing invoice to a reviewed roster baseline before applying differences.",409);
  if(!delta.length)return fail("Nothing to adjust.");
  const negative=delta.filter(u=>u.amount<0),positive=delta.filter(u=>u.amount>0),zero=delta.filter(u=>u.amount===0);
- if(b.document&&(negative.length||!invoiceLinesMatch(pricingInvoiceLines(positive),b.document.lines)))return fail("Invoice quantities, rates or tax details do not match the latest unbilled order prices. Review the order brief; use order billing for reductions.",409);
+ const expectedLines=pricingInvoiceLines(positive);
+ const extraQuantities=b.document&&b.basis!=="delivered"&&!selectedIds&&(!b.group||b.group==="all")?invoiceOnlyQuantities(expectedLines,b.document.lines):null;
+ if(b.document&&(negative.length||(!invoiceLinesMatch(expectedLines,b.document.lines)&&!extraQuantities)))return fail("Invoice quantities, rates or tax details do not match the latest unbilled order prices. Review the order brief; use order billing for reductions.",409);
  if(b.document&&b.document.taxMode!==taxMode)return fail("Use the tax register of this order’s existing invoices.",409);
  if(b.updateInvoiceId){
   if(b.document||negative.length)return fail("Updating an original invoice supports additions only. Review reductions as credits.",409);
@@ -109,7 +111,7 @@ export async function POST(request:Request){
   if(b.document){
    const owner=management?.role==="owner",canConfigure=owner||Boolean(profile?.managerEmails?.includes(actor.email.toLowerCase()));
    const assetProblem=billingSnapshotError(b.document,profile||null,owner,canConfigure,actor.email);if(assetProblem)return fail(assetProblem,403);
-   extra={...b.document,brandVersion:"uniforms-v1",id:b.document.id,number:"",orderId:order.orderId,orderNo:order.details.orderNo,status:"issued",createdAt:now,updatedAt:now,archivedAt:undefined,deletedAt:undefined,revision:undefined,amendedAt:undefined,amendedBy:undefined,creationFingerprint,supplementaryFor:base?.id,pricingSnapshot:{orderUpdatedAt:order.updatedAt,basis:b.basis||"eligible",units}};
+   extra={...b.document,brandVersion:"uniforms-v1",id:b.document.id,number:"",orderId:order.orderId,orderNo:order.details.orderNo,status:"issued",createdAt:now,updatedAt:now,archivedAt:undefined,deletedAt:undefined,revision:undefined,amendedAt:undefined,amendedBy:undefined,creationFingerprint,supplementaryFor:base?.id,pricingSnapshot:{orderUpdatedAt:order.updatedAt,basis:b.basis||"eligible",units,...(extraQuantities?{invoiceOnlyQuantities:extraQuantities}:{})}};
   }
   const invalid=validateBillingDocument(extra!);if(invalid)return fail(invalid);
  }

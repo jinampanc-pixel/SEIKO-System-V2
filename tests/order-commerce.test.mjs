@@ -251,6 +251,23 @@ test('invoice editor saves reviewed prices with entered document details and ret
  }finally{r.sqlite.close();}
 });
 
+test('order invoice records additional pieces and retries without booking the roster twice',async()=>{
+ const r=runtime();try{
+ const review=await r.call({operation:'review'});
+ const document={id:'invoice-draft-123',kind:'invoice',orderId:r.o.orderId,orderNo:r.o.details.orderNo,clientName:'Entered client',clientPhone:'9999999999',clientContactPerson:'Entered contact',issueDate:'2026-10-27',dueOnReceipt:false,dueDate:'2026-11-03',taxMode:'non_gst',taxTreatment:'intra_state',supplier:{name:'SEIKO',address:'Sample address',phone:'9999999999',gstin:'',bank:'',showBank:false},lines:commerce.pricingInvoiceLines(review.delta.filter(u=>u.amount>0)),notes:'Keep my notes',showTerms:true,terms:'Agreed terms',status:'issued',createdAt:'',updatedAt:''};
+ document.lines[0].quantity+=10;
+ const body={operation:'apply',token:review.token,reason:'Create',document};
+ assert.equal((await r.call(body)).status,200);
+ assert.equal((await r.call(body)).status,200);
+ const saved=JSON.parse(r.sqlite.prepare('SELECT data FROM seiko_billing_documents').get().data);
+ assert.equal(saved.pricingSnapshot.invoiceOnlyQuantities[0].quantity,10);
+ assert.equal(saved.lines[0].quantity,document.lines[0].quantity);
+ const next=await r.call({operation:'review'});
+ assert.equal(next.status,200,JSON.stringify(next));
+ assert.equal(next.delta.length,0);
+ }finally{r.sqlite.close();}
+});
+
 function deliveryFixture(){const o=order();o.records=o.records.filter(r=>r.recordId!=='missing');o.products=o.products.map(p=>({...p,defaultQuantity:2}));return o;}
 const proofEvent=(type,quantities,extra={})=>({id:crypto.randomUUID(),type,date:'2026-10-27',at:'2026-10-27T08:00:00Z',receiver:'Institute representative',note:'Confirmed in writing by the representative',quantities,evidence:[],...extra});
 test('one order drives preparation, dispatch, partial handover, acknowledgement and linked after-delivery cases',()=>{
@@ -337,6 +354,15 @@ test('switching price basis preserves package contents but fixed order charges c
  const perSet=commerce.changePriceBasis(r,'set');assert.equal(perSet.packageCharge,'set');assert.equal(perSet.contents,r.contents);assert.equal(perSet.conditions,r.conditions);
  const perPerson=commerce.changePriceBasis(perSet,'package');assert.equal(perPerson.packageCharge,'person');assert.equal(perPerson.contents,r.contents);
  const fixed=commerce.changePriceBasis(perSet,'fixed');assert.equal(fixed.conditions,undefined);assert.equal(fixed.fieldId,'');assert.equal(fixed.contents.length,0);o.commerce.rules=[fixed];const quote=commerce.pricingQuote(o);assert.equal(quote.total,r.rate);assert.equal(quote.units.length,1);assert.equal(quote.units[0].recordId,'order');
+});
+
+test('invoice-only quantities preserve the agreed rate and tax',()=>{
+ const line={id:'uniform:330:0',description:'Uniform pair',quantity:97,unit:'pair',unitRate:330,taxRate:0};
+ const increased={...line,quantity:107};
+ assert.equal(brief.invoiceOnlyQuantities([line],[increased])[0].quantity,10);
+ for(const invalid of [{...increased,unitRate:350},{...increased,taxRate:5},{...increased,unit:'pc'},{...increased,quantity:96},{...increased,id:'new'}]){
+  assert.equal(brief.invoiceOnlyQuantities([line],[invalid]),null);
+ }
 });
 
 test('class-grouped invoice rows preserve roster quantities and rate totals',()=>{

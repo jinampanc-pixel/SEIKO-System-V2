@@ -62,7 +62,7 @@ export type DeliveryEntry = { id:string; date:string; historical?:boolean; dateU
 export type ServiceIssue = { id:string; recordId:string; productId:string; deliveryId?:string; type:"fitting"|"missing"|"wrong_item"|"new_person"|"removal"|"return"|"defect"|"other"; description:string; owner:string; promisedDate:string; status:"open"|"in_progress"|"resolved"; chargeable:boolean; extraCharge:number; taxRate?:number; hsnSac?:string; history:{at:string;status:string;note:string}[] };
 export type OrderCommerce = { quantityBasis?:"ordered"|"measured"; rules:PriceRule[]; people:Record<string,PersonCommercial>; deliveries:DeliveryEntry[]; issues:ServiceIssue[]; fulfilment?:OrderFulfilment };
 export type PriceUnit = { unit?:string; personName?:string; zeroPriceReason?:string; key:string; ruleId:string; recordId:string; description:string; quantity:number; rate:number; amount:number; taxRate:number; hsnSac:string };
-export type PricingSnapshot = { orderUpdatedAt:string; basis:"eligible"|"delivered"; units:PriceUnit[]; baseline?:boolean };
+export type PricingSnapshot = { orderUpdatedAt:string; basis:"eligible"|"delivered"; units:PriceUnit[]; baseline?:boolean; invoiceOnlyQuantities?: { lineId:string; quantity:number }[] };
 export const emptyCommerce = ():OrderCommerce => ({rules:[],people:{},deliveries:[],issues:[]});
 export const commerceOf = (order:SeikoOrder):OrderCommerce => ({...emptyCommerce(),...order.commerce});
 export function redactCommercialPrices(order:SeikoOrder):SeikoOrder{
