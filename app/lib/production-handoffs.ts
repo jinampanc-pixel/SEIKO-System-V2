@@ -93,6 +93,8 @@ export function validProductionGrouping(grouping:unknown, orders:ProductionOrder
 export function productionGroupedQuantities(allocations:ProductionAllocation[], grouping:string[], orders:ProductionOrder[]):ProductionGroupedQuantity[] {
  if (!grouping.length) return [];
  const labels = productionGroupingOptions(orders);
+ // Measurements already form the sorted rows within each section.
+ const sectionKeys = grouping[1]==='size' ? grouping.slice(0,1) : grouping;
  const sources = new Map(orders.map(({order})=>[order.orderId,{
   fields:new Map(order.fields.map(field=>['field:'+field.name.trim().toLowerCase(),'field:'+field.id])),
   records:new Map(order.records.map(record=>[record.recordId,record.values]))
@@ -102,7 +104,7 @@ export function productionGroupedQuantities(allocations:ProductionAllocation[], 
   const add=(quantity:number, recordId?:string)=>{
    if(quantity<=0)return;
    const values=recordId?source?.records.get(recordId):undefined;
-   const label=grouping.map(key=>{
+   const label=sectionKeys.map(key=>{
     const field=source?.fields.get(key);
     const value=key==='size'?row.variant:key==='specifications'?row.specifications:field?values?.[field]:'';
     return (labels.get(key)||key)+': '+(text(value)||'Unspecified');

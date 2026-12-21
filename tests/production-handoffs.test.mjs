@@ -283,3 +283,22 @@ test('handoff grouping splits identical jacket sizes by gender and preserves iss
  const issued=domain.productionGroupedQuantities(h.allocations,grouping,sources);
  assert.equal(issued.length,1);assert.match(issued[0].label,/Boys/);assert.equal(issued[0].quantity,1);
 });
+
+test('Gender then Size keeps different sizes under one gender subtotal',()=>{
+ const order=makeOrder();
+ order.products[0].name='Jacket';
+ order.fields=[{id:'gender',name:'Gender',type:'dropdown',options:['Girls','Boys'],required:false}];
+ order.records[0].values['field:gender']='Girls';
+ order.records[1].values={'measurement:length:product:shirt':30,'field:gender':'Girls'};
+ order.records.push({recordId:'c',personId:'c',values:{'measurement:length:product:shirt':28,'field:gender':'Boys'}});
+ const sources=[{order,version:1}],h=handoff(domain.productionDemand(sources));
+ h.grouping=['field:gender','size'];
+ h.groupedQuantities=domain.productionGroupedQuantities(h.allocations,h.grouping,sources);
+ const html=load('app/lib/production-document.ts').productionHandoffContent(h);
+ assert.equal(html.split('Gender: Girls').length-1,1);
+ const girls=html.split('Gender: Girls')[1].split('</tbody>')[0];
+ assert.match(girls,/^ . 4<\/span>/);
+ assert.match(girls,/28<\/td><td>2<\/td>/);
+ assert.match(girls,/30<\/td><td>2<\/td>/);
+ assert.match(html,/Gender: Boys . 2<\/span>/);
+});
