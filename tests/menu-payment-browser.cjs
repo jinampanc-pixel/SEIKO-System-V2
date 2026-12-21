@@ -23,9 +23,12 @@ module.exports=async({page,navigate,billing,base})=>{
  await catalogSwitch.click();
  assert.equal(await catalogSwitch.getAttribute("aria-checked"),"false");
  await menu.getByRole("switch",{name:"Scan",exact:true}).click();
+ await menu.getByRole("switch",{name:"MeTh Jobs",exact:true}).click();
  const settings=menu.locator('.nav[data-menu-key="settings"]');assert.ok(await settings.evaluate(e=>parseFloat(getComputedStyle(e).borderTopWidth)>0),'separate divider above Settings');
  await settingsDialog.getByRole('button',{name:'Close Settings',exact:true}).click();await page.mouse.click(5,5);await page.reload();await page.getByRole('button',{name:'Open Menu',exact:true}).click();assert.equal(await page.locator('.moduleMenu .nav[data-menu-key="labels"]').evaluate(e=>Number(e.style.order)),reordered,'menu arrangement persists');
  const catalogNav=mainMenu.locator('.nav[data-menu-key="catalog"]');
+ await mainMenu.locator('.nav[data-menu-key="meth jobs"][data-menu-hidden]').waitFor({state:'attached'});
+ assert.equal(await mainMenu.locator('.moduleMenuSettings > .nav[data-menu-key="settings"]').evaluate(e=>getComputedStyle(e).borderTopWidth),'0px','no duplicate divider when MeTh Jobs is hidden');
  await catalogNav.waitFor({state:'attached'});
  assert.equal(await catalogNav.isVisible(),false);
  assert.equal(await mainMenu.locator('.nav[data-menu-key="scan"]').isVisible(),false);

@@ -1,5 +1,5 @@
 .moduleMenu .nav{position:relative}
-:is(.app .topbar .moduleMenu,.globalStandaloneMenu) .nav[data-menu-key="settings"],.menuLayoutPreview .nav[data-menu-key="settings"]{border-top:1px solid var(--line,var(--uniforms-line,#c3a06c))!important;border-radius:0!important;margin-top:8px!important;padding-top:12px!important}
+:is(.app .topbar .moduleMenu,.globalStandaloneMenu) .moduleMenuSettings:has(> .nav[data-menu-key="meth jobs"]:not([data-menu-hidden])) > .nav[data-menu-key="settings"],.menuLayoutPreview .nav[data-menu-key="settings"]{border-top:1px solid var(--line,var(--uniforms-line,#c3a06c))!important;border-radius:0!important;margin-top:8px!important;padding-top:12px!important}
 .moduleMenu .menuDragHandle{display:none!important}
 .menuDragging{outline:2px solid var(--gold,var(--uniforms-line,#c3a06c));opacity:.7}
 .moduleMenu>.moduleMenuSettings{order:800!important}
