@@ -286,7 +286,8 @@ body[data-seiko-palette="true"] .ordersPage .orderTools{display:flex!important;a
  body[data-seiko-palette="true"] .productionWorkspaceHead .listHeaderActions button:not(.primary){width:36px!important;min-width:36px!important}
 }
 
-.seikoBillingWorkspace .phase2Toolbar.billingRegisterToolbar{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+.seikoBillingWorkspace{row-gap:6px}
+.seikoBillingWorkspace .phase2Toolbar.billingRegisterToolbar{display:flex;flex-direction:column;align-items:stretch;gap:4px}
 .seikoBillingWorkspace .billingRegisterToolbar>.phase2Actions{display:flex;width:100%;margin:0;justify-content:flex-end;align-items:center}
 .billingRegisterRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .billingRegisterRow>p{margin:0;font-size:14px;color:var(--muted);min-width:0;flex:1 1 120px}
