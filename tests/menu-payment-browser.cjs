@@ -43,6 +43,11 @@ module.exports=async({page,navigate,billing,base})=>{
  const region=page.getByRole('region',{name:/SEIKO Billing/i});
  for(const width of [390,1280]){
   await page.setViewportSize({width,height:844});
+  assert.ok(await region.locator('.billingRegisterToolbar').evaluate(el=>{
+   const primary=el.querySelector('.billingCreateMenu>button').getBoundingClientRect();
+   const icons=[...el.querySelectorAll('.billingListTools>button,.billingListTools .billingFilters>summary')].map(e=>e.getBoundingClientRect());
+   return icons.length===3&&icons.every(r=>r.top>=primary.bottom&&Math.abs(r.top-icons[0].top)<2)&&Math.abs(icons[2].right-primary.right)<2;
+  }),'Billing controls aligned below New Document at '+width);
   const search=region.getByRole('button',{name:'Search Billing',exact:true});
   const field=region.getByRole('textbox',{name:'Find Bill',exact:true});
   assert.equal(await field.count(),0);

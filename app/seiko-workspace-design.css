@@ -285,3 +285,11 @@ body[data-seiko-palette="true"] .ordersPage .orderTools{display:flex!important;a
  body[data-seiko-palette="true"] .productionWorkspaceHead .listHeaderActions select{flex:1 1 0;min-width:0;width:0;max-width:112px;padding-inline:6px 18px;font-size:14px}
  body[data-seiko-palette="true"] .productionWorkspaceHead .listHeaderActions button:not(.primary){width:36px!important;min-width:36px!important}
 }
+
+.seikoBillingWorkspace .phase2Toolbar.billingRegisterToolbar{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+.seikoBillingWorkspace .billingRegisterToolbar>.phase2Actions{display:flex;width:100%;margin:0;justify-content:flex-end;align-items:center}
+.billingRegisterRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.billingRegisterRow>p{margin:0;font-size:14px;color:var(--muted);min-width:0;flex:1 1 120px}
+.billingListTools{margin-left:auto;display:flex;align-items:center;gap:8px;flex:none}
+.billingListTools .billingFilters>summary{box-sizing:border-box;min-height:40px;width:40px;height:40px;padding:0}
+.seikoBillingWorkspace .billingSearchRow{margin:0 0 0 auto}
