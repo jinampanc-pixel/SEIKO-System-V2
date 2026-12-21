@@ -31,8 +31,12 @@ module.exports=async({page,seed,navigate,order})=>{
     await back.dispatchEvent('wheel',{deltaY:-1});
     await page.waitForFunction(()=>document.querySelector('.orderOverviewHeader .appBackControl')?.dataset.scrollBack==='floating',null,{timeout:4000});
     assert.ok(Math.abs((await back.boundingBox()).y-12)<2);
-    if(width===360)await page.waitForTimeout(2200);
     assert.equal(await back.evaluate(el=>getComputedStyle(el).opacity),'1');
+    if(width===360){
+     await page.waitForFunction(()=>!document.querySelector('.orderOverviewHeader .appBackControl')?.hasAttribute('data-scroll-back'));
+     assert.equal(await back.evaluate(el=>getComputedStyle(el).opacity),'0','Back hides when scrolling stops');
+     await back.dispatchEvent('wheel',{deltaY:-1});
+    }
     await page.evaluate(()=>window.scrollTo(0,0));
     await page.waitForFunction(()=>document.querySelector('.orderOverviewHeader .appBackControl')?.dataset.scrollBack==='shown');
     await back.dispatchEvent('wheel',{deltaY:1});

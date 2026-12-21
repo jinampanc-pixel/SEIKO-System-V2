@@ -5,8 +5,11 @@ import {useEffect} from "react";
 export function ScrollBackControls(){
  useEffect(()=>{
   let active:HTMLElement|null=null;
+  let hideTimer:number|undefined;
   let touchY=0,touchX=0,tracking=false;
   function hide(){
+   window.clearTimeout(hideTimer);
+   hideTimer=undefined;
    if(!active)return;
    active.removeAttribute("data-scroll-back");
    active.style.removeProperty("--back-top");
@@ -23,6 +26,8 @@ export function ScrollBackControls(){
    if(active!==button)hide();
    active=button;
    position(button);
+   window.clearTimeout(hideTimer);
+   hideTimer=window.setTimeout(hide,1500);
   }
   function position(button:HTMLElement){
    const surface=button.closest(".seikoPhase2Surface");
