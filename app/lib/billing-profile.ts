@@ -1,6 +1,32 @@
 import type { BillingPrintPreferences, SeikoCommercialDocument } from "./seiko-billing";
 
+export type BillingFormat = {
+  id:string; name:string; kind:SeikoCommercialDocument["kind"];
+  paper:"a4"|"a5"|"a5-on-a4"; copies:"customer"|"supplier"|"both";
+  showTerms:boolean; terms:string; showSignatory:boolean; showSignature:boolean;
+  showStamp:boolean; showSigningDate:boolean; signatoryId:string;
+  showBank:boolean; showUpi:boolean; showQr:boolean;
+};
+const flags = ["showTerms","showSignatory","showSignature","showStamp","showSigningDate","showBank","showUpi","showQr"] as const;
+const formatKeys = new Set(["id","name","kind","paper","copies","terms","signatoryId",...flags]);
+function validFormats(formats:BillingFormat[]){
+  const names=new Set<string>(),ids=new Set<string>();
+  return Array.isArray(formats)&&formats.length<=60&&formats.every(f=>{
+    if(!f || typeof f.id!=="string" || !f.id || f.id.length>64 || ids.has(f.id) ||
+      typeof f.name!=="string" || !f.name.trim() || f.name.length>60 ||
+      typeof f.terms!=="string" || f.terms.length>8000 || typeof f.signatoryId!=="string" || f.signatoryId.length>128 ||
+      !["invoice","quotation","delivery_challan","payment_receipt"].includes(f.kind) ||
+      !["a4","a5","a5-on-a4"].includes(f.paper) || !["customer","supplier","both"].includes(f.copies) ||
+      (f.paper==="a5-on-a4"&&f.copies!=="both") ||
+      Object.keys(f).some(key=>!formatKeys.has(key)) || flags.some(key=>typeof f[key]!=="boolean"))return false;
+    const name=f.kind+":"+f.name.trim().toLowerCase();
+    if(names.has(name))return false;
+    names.add(name);ids.add(f.id);return true;
+  });
+}
+
 export type BillingProfile = {
+  formats?:BillingFormat[];
   supplier: NonNullable<SeikoCommercialDocument["supplier"]>;
   signatories: NonNullable<SeikoCommercialDocument["signatory"]>[];
   managerEmails: string[];
@@ -20,6 +46,7 @@ export function validBillingImage(value?: string) {
   return !value || /^\/api\/erp\/billing-profile\?asset=[a-f0-9-]{36}$/.test(value) || (value.length <= 220_000 && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value));
 }
 export function validateBillingProfile(value: BillingProfile): string {
+  if(value?.formats!==undefined&&!validFormats(value.formats))return "Check format names and settings. Use unique names and up to 60 formats.";
   if (!value || !value.supplier || typeof value.supplier.name !== "string" || !value.supplier.name.trim()) return "Enter the business name.";
   if (!Array.isArray(value.signatories) || value.signatories.length > 10 || !Array.isArray(value.managerEmails) || value.managerEmails.length > 30) return "Too many signatories or managers.";
   if (!Number.isInteger(value.dueDays) || value.dueDays < 0 || value.dueDays > 365) return "Payment period must be 0 to 365 days.";

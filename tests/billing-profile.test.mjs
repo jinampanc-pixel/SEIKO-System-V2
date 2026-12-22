@@ -27,6 +27,8 @@ test('profile ownership, delegated access, version conflicts and audit history a
   assert.equal((await f.call({operation:'save',profile,version:0})).status,200);
   assert.equal((await f.call({operation:'save',profile,version:0})).status,409);
   f.actor('operations','clerk@example.com');assert.equal((await f.call({operation:'save',profile,version:1})).status,403);
+  f.actor('operations','manager@example.com');
+  assert.equal((await f.call({operation:'save',profile:{...profile,formats:[{name:'Unauthorized'}]},version:1})).status,403);
   f.actor('operations','manager@example.com');result=await (await f.call({operation:'get'})).json();assert.equal(result.canManage,true);assert.equal(result.isOwner,false);
   assert.equal((await f.call({operation:'save',profile:{...profile,supplier:{...profile.supplier,gstin:'FORGED'}},version:1})).status,403);
   assert.equal((await f.call({operation:'save',profile:{...profile,managerEmails:['clerk@example.com']},version:1})).status,403);

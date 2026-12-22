@@ -62,11 +62,39 @@ module.exports=async({page,navigate,sqlite,base,printing})=>{
  await live.getByText('Sample contact',{exact:false}).first().waitFor();
  assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM seiko_billing_documents').get().n,0);
  assert.equal(await form.locator('.billingLivePreview').getByRole('button',{name:'Print',exact:true}).count(),0);
+ const formats=form.locator('.documentFormats');
+ await formats.locator('summary').click();
+ await formats.getByRole('button',{name:'Save as Format'}).click();
+ await formats.getByLabel('Format Name').fill('School');
+ await formats.getByRole('button',{name:'Save Format'}).click();
+ await formats.getByRole('button',{name:'Rename'}).click();
+ await formats.getByLabel('Format Name').fill('Standard');
+ await formats.getByRole('button',{name:'Save Format'}).click();
+ await formats.locator('summary').filter({hasText:'Standard'}).waitFor();
+ await formats.getByRole('button',{name:'Apply'}).click();
+ assert.equal(await form.getByLabel(uiLabel('Attn / contact person',true),{exact:true}).inputValue(),'Sample contact');
+ await formats.locator('summary').click();
  const originalViewport=page.viewportSize();
  await page.setViewportSize({width:390,height:844});
  await form.getByRole('button',{name:'Live Preview',exact:true}).click();
  await form.locator('.billingLivePreview').waitFor({state:'visible'});
  assert.equal(await form.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
+ await page.waitForFunction(()=>{
+  const frame=document.querySelector('.billingLivePreview iframe'),view=frame?.closest('.billingPaperViewport');
+  const sheet=frame?.contentDocument?.querySelector('.billingPhysicalPage,.copy');
+  const scale=frame?.getBoundingClientRect().width/frame?.offsetWidth;
+  return sheet&&view&&scale>0&&sheet.offsetWidth*scale<=view.clientWidth+2&&sheet.offsetHeight*scale<=view.clientHeight+2;
+ });
+ const measure=()=>form.locator('.billingLivePreview iframe').evaluate(f=>({
+  width:f.getBoundingClientRect().width,
+  layout:[...f.contentDocument.querySelectorAll('.copy,tr')].map(row=>[row.offsetTop,row.offsetWidth,row.offsetHeight])
+ }));
+ const fitted=await measure();
+ await form.locator('.billingPaperViewport').dispatchEvent('wheel',{ctrlKey:true,deltaY:-180});
+ await page.waitForFunction(width=>document.querySelector('.billingLivePreview iframe').getBoundingClientRect().width>width+1,fitted.width);
+ assert.deepEqual((await measure()).layout,fitted.layout,'zoom keeps original row positions and dimensions');
+ await form.locator('.billingPaperViewport').dispatchEvent('dblclick');
+ assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).overflowY),'hidden');
  await form.getByRole('button',{name:'Edit Document',exact:true}).click();
  assert.equal(await form.getByLabel(uiLabel('Attn / contact person',true),{exact:true}).inputValue(),'Sample contact');
  await page.setViewportSize(originalViewport);
@@ -189,7 +217,11 @@ assert.deepEqual(document.signatory.layout,stored.signatories[0].layout);
  assert.equal(await preview.locator('.documentMore[open]').count(),0,'choosing a document action closes its menu before PDF controls are used');
  await preview.getByLabel(/^Print Copies/).selectOption('customer');
  // Exercise actual PDF downloads at narrow mobile widths, independently of browser printing.
- for(const [paper,width] of [["a4",390],["a4",360],["a5",390]]){await preview.getByRole("combobox",{name:"Paper Size",exact:true}).selectOption(paper);console.log("PDF download check",paper,width);await page.setViewportSize({width,height:844});await page.waitForTimeout(100);const bounds=await frame.locator('.copy').first().boundingBox();const frameBox=await page.locator('iframe[title="Billing print preview" i]').boundingBox();assert.ok(bounds.width<=frameBox.width+2,'A4 preview fits mobile width');await require('./open-billing-actions.cjs')(preview);const button=preview.getByRole('button',{name:uiLabel('Download PDF', true),exact:true});const style=await button.evaluate(el=>({color:getComputedStyle(el).color,background:getComputedStyle(el).backgroundColor}));assert.notEqual(style.color,style.background,'PDF download label is readable');const downloading=page.waitForEvent('download');await button.click();assert.equal(await page.locator(".documentSaveChoice").count(),0,"saved billing downloads bypass the extra save prompt");const downloaded=await downloading;assert.match(downloaded.suggestedFilename(),/\.pdf$/);const data=fs.readFileSync(await downloaded.path());assert.equal(data.subarray(0,5).toString(),'%PDF-');assert.ok(data.length>10000,'PDF contains rendered document pages');if(paper==='a4')assert.equal((data.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length,1,'one recipient copy fits one A4 page without a thin footer continuation');const media=data.toString('latin1').match(/\/MediaBox\s*\[0 0 ([\d.]+) ([\d.]+)\]/);assert.ok(media,'PDF declares its paper dimensions');assert.ok(Math.abs(Number(media[1])-210*72/25.4)<1);assert.ok(Math.abs(Number(media[2])-(paper==='a5'?148:297)*72/25.4)<1);if(process.env.BILLING_ASSET_SCREENSHOTS){fs.writeFileSync(process.env.BILLING_ASSET_SCREENSHOTS+'/mobile-invoice-'+width+'.pdf',data);await preview.screenshot({path:process.env.BILLING_ASSET_SCREENSHOTS+'/mobile-invoice-'+width+'.png'});}}
+ for(const [paper,width] of [["a4",390],["a4",360],["a5",390]]){await preview.getByRole("combobox",{name:"Paper Size",exact:true}).selectOption(paper);console.log("PDF download check",paper,width);await page.setViewportSize({width,height:844});await page.waitForFunction(()=>{
+  const frame=document.querySelector('.billingPreview iframe');
+  const sheet=frame?.contentDocument?.querySelector('.billingPhysicalPage,.copy');
+  return sheet&&frame.getBoundingClientRect().width>100&&getComputedStyle(frame).visibility==='visible';
+ });const bounds=await frame.locator('.copy').first().boundingBox();const frameBox=await page.locator('iframe[title="Billing print preview" i]').boundingBox();assert.ok(bounds.width<=frameBox.width+2,'A4 preview fits mobile width');await require('./open-billing-actions.cjs')(preview);const button=preview.getByRole('button',{name:uiLabel('Download PDF', true),exact:true});const style=await button.evaluate(el=>({color:getComputedStyle(el).color,background:getComputedStyle(el).backgroundColor}));assert.notEqual(style.color,style.background,'PDF download label is readable');const downloading=page.waitForEvent('download');await button.click();assert.equal(await page.locator(".documentSaveChoice").count(),0,"saved billing downloads bypass the extra save prompt");const downloaded=await downloading;assert.match(downloaded.suggestedFilename(),/\.pdf$/);const data=fs.readFileSync(await downloaded.path());assert.equal(data.subarray(0,5).toString(),'%PDF-');assert.ok(data.length>10000,'PDF contains rendered document pages');if(paper==='a4')assert.equal((data.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length,1,'one recipient copy fits one A4 page without a thin footer continuation');const media=data.toString('latin1').match(/\/MediaBox\s*\[0 0 ([\d.]+) ([\d.]+)\]/);assert.ok(media,'PDF declares its paper dimensions');assert.ok(Math.abs(Number(media[1])-210*72/25.4)<1);assert.ok(Math.abs(Number(media[2])-(paper==='a5'?148:297)*72/25.4)<1);if(process.env.BILLING_ASSET_SCREENSHOTS){fs.writeFileSync(process.env.BILLING_ASSET_SCREENSHOTS+'/mobile-invoice-'+width+'.pdf',data);await preview.screenshot({path:process.env.BILLING_ASSET_SCREENSHOTS+'/mobile-invoice-'+width+'.png'});}}
  await preview.getByRole('combobox',{name:'Paper Size',exact:true}).selectOption('a4');
  await page.setViewportSize({width:1280,height:900});
  if(process.env.BILLING_ASSET_SCREENSHOTS){

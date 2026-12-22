@@ -23,6 +23,7 @@ export function DocumentViewer({ html, title, filename, heading, copies, beforeO
   const {askSaveChoice,saveChoiceDialog}=useDocumentSaveChoice();
   const [syncPending,setSyncPending]=useState(0);
   useEffect(()=>{const update=()=>setSyncPending(activity?pendingOutputCount(activity):0);update();window.addEventListener("jinam:output-list-updated",update);return()=>window.removeEventListener("jinam:output-list-updated",update);},[activity?.businessId,activity?.kind,activity?.id]);
+  const billing=html.includes("data-billing-paper=");
   const production=html.includes("data-production-document")&&html.includes("productionCuttingGrid");
   const paperViewport=useRef<HTMLDivElement>(null),paperScale=useRef(1);
   const frame = useRef<HTMLIFrameElement>(null);
@@ -83,10 +84,30 @@ export function DocumentViewer({ html, title, filename, heading, copies, beforeO
       return;
     }
     doc.body.style.zoom = "1";
+    if(billing){
+      const viewport=paperViewport.current,stage=f.parentElement;
+      if(!viewport||!stage||!viewport.clientWidth||!viewport.clientHeight)return;
+      const pages=Array.from(doc.body.children).filter((node):node is HTMLElement=>node.matches(".billingPrintSheet,.billingPhysicalPage,.copy"));
+      if(!pages.length)return;
+      const width=Math.ceil(pages[0].getBoundingClientRect().width);
+      const height=Math.ceil(pages[0].getBoundingClientRect().height);
+      if(!width||!height)return;
+      const total=Math.ceil(Math.max(...pages.map(page=>page.getBoundingClientRect().bottom)));
+      const factor=zoom==="fit"?Math.max(.05,Math.min(1,(viewport.clientWidth-8)/width,(viewport.clientHeight-8)/height)):Number(zoom);
+      const prev=paperScale.current;
+      const x=viewport.scrollLeft/prev,y=viewport.scrollTop/prev;
+      paperScale.current=factor;
+      f.style.height=total+"px";
+      f.style.transform="scale("+factor+")";
+      stage.style.width=width*factor+"px";stage.style.height=total*factor+"px";
+      viewport.scrollLeft=x*factor;viewport.scrollTop=y*factor;
+      return;
+    }
+    doc.body.style.zoom = "1";
     const width = Math.max(794, doc.body.scrollWidth);
     const availableWidth = Math.min(f.clientWidth, doc.documentElement.clientWidth || f.clientWidth);
     doc.body.style.zoom = String(zoom === "fit" ? Math.min(1, (availableWidth - 2) / width) : Number(zoom));
-  }, [zoom,production]);
+  }, [zoom,production,billing]);
   useEffect(()=>{
     const viewport=paperViewport.current;
     const resize=()=>{
@@ -117,10 +138,10 @@ export function DocumentViewer({ html, title, filename, heading, copies, beforeO
       clearGestures.current();
       const doc = frame.current?.contentDocument;
       if (doc) {
-        const currentZoom = () => production?paperScale.current:Number(doc.body.style.zoom) || 1;
+        const currentZoom = () => production||billing?paperScale.current:Number(doc.body.style.zoom) || 1;
         const changeZoom = (value: number) => setZoom(String(Math.max(0.2, Math.min(3, value))));
         const wheel = (event: WheelEvent) => {
-          if(production&&!event.ctrlKey&&!event.metaKey)return;
+          if(!event.ctrlKey&&!event.metaKey)return;
           event.preventDefault();
           changeZoom(currentZoom() * Math.exp(-event.deltaY * (event.deltaMode === 1 ? 0.025 : 0.002)));
         };
@@ -131,6 +152,13 @@ export function DocumentViewer({ html, title, filename, heading, copies, beforeO
         const end = () => { distance = 0; };
         const reset = () => setZoom("fit");
         const key = (event:KeyboardEvent) => outputKey.current(event);
+        const viewport=billing?paperViewport.current:null;
+        viewport?.addEventListener("wheel",wheel,{passive:false});
+        viewport?.addEventListener("touchstart",start,{passive:false});
+        viewport?.addEventListener("touchmove",move,{passive:false});
+        viewport?.addEventListener("touchend",end);
+        viewport?.addEventListener("touchcancel",end);
+        viewport?.addEventListener("dblclick",reset);
         doc.addEventListener("wheel", wheel, { passive: false });
         doc.addEventListener("touchstart", start, { passive: false });
         doc.addEventListener("touchmove", move, { passive: false });
@@ -139,6 +167,12 @@ export function DocumentViewer({ html, title, filename, heading, copies, beforeO
         doc.addEventListener("dblclick", reset);
         doc.addEventListener("keydown", key, true);
         clearGestures.current = () => {
+          viewport?.removeEventListener("wheel",wheel);
+          viewport?.removeEventListener("touchstart",start);
+          viewport?.removeEventListener("touchmove",move);
+          viewport?.removeEventListener("touchend",end);
+          viewport?.removeEventListener("touchcancel",end);
+          viewport?.removeEventListener("dblclick",reset);
           doc.removeEventListener("wheel", wheel); doc.removeEventListener("touchstart", start); doc.removeEventListener("touchmove", move);
           doc.removeEventListener("touchend", end); doc.removeEventListener("touchcancel", end); doc.removeEventListener("dblclick", reset);
           doc.removeEventListener("keydown", key, true);
@@ -212,7 +246,7 @@ export function DocumentViewer({ html, title, filename, heading, copies, beforeO
     try { await track("share-requested"); await navigator.share({ files: [file], title: filename }); }
     catch (e) { if ((e as Error).name !== "AbortError") setError("Sharing is unavailable here. Use Download PDF."); }
   }
-  const previewFrame=<iframe ref={frame} style={production&&readyHtml!==(busy?capturedHtml:html)?{visibility:"hidden"}:undefined} title={title} srcDoc={busy?capturedHtml:html} onLoad={() => void load()}/>;
+  const previewFrame=<iframe ref={frame} style={(production||billing)&&readyHtml!==(busy?capturedHtml:html)?{visibility:"hidden"}:undefined} title={title} srcDoc={busy?capturedHtml:html} onLoad={() => void load()}/>;
   const outputMenu=menuOnly&&!previewOnly?<ActionMenu label="Document Actions" iconOnly viewport><button type="button" disabled={!ready||readyHtml!==html||Boolean(busy)||outputDisabled} onClick={()=>void printDocument()}>{busy==="print"?"Opening Print…":"Print"}</button><button type="button" disabled={!ready||readyHtml!==html||Boolean(busy)||outputDisabled} onClick={()=>void downloadPdf()}>{busy==="download"?"Downloading PDF…":"Download PDF"}</button>{actions}</ActionMenu>:null;
   return <div ref={root} className="documentViewer" aria-busy={Boolean(busy)}>{saveChoiceDialog}{syncPending>0&&<p role="status">Output record pending sync. Printing and downloads remain available.</p>}
     <div className={`documentViewerActions${menuOnly?" documentViewerHasOutputMenu":""}`}>
@@ -229,6 +263,6 @@ export function DocumentViewer({ html, title, filename, heading, copies, beforeO
     </div>
     {layout.message && <p className="documentContinuationNote" role="status"><span aria-hidden="true">ⓘ</span> {layout.message}</p>}
     {error && <DismissibleMessage role="alert">{error}</DismissibleMessage>}{notice && <DismissibleMessage role="status">{notice}</DismissibleMessage>}
-    {production?<div className="productionPaperViewport" ref={paperViewport}><div className="productionPaperStage">{previewFrame}</div></div>:previewFrame}
+    {production?<div className="productionPaperViewport" ref={paperViewport}><div className="productionPaperStage">{previewFrame}</div></div>:billing?<div className="billingPaperViewport" ref={paperViewport}><div className="billingPaperStage">{previewFrame}</div></div>:previewFrame}
   </div>;
 }

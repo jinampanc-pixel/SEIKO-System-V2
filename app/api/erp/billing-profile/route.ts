@@ -32,6 +32,7 @@ export async function POST(request: Request) {
     if(body.operation!=="save")return fail("Unknown operation.");
     if(!canManage)return fail("Only the owner or an authorised billing-settings manager can change these details.",403);
     if(!body.profile)return fail("Enter settings.");
+    if(!isOwner&&JSON.stringify(body.profile.formats??[])!==JSON.stringify(profile.formats??[]))return fail("Only the owner can change saved document formats.",403);
     const problem=validateBillingProfile(body.profile);if(problem)return fail(problem);
     if(!isOwner && (JSON.stringify(body.profile.managerEmails)!==JSON.stringify(profile.managerEmails)||JSON.stringify(body.profile.signatoryEmails)!==JSON.stringify(profile.signatoryEmails)||body.profile.supplier.gstin!==profile.supplier.gstin))return fail("Only the owner can change GST details or asset access.",403);
     if(typeof body.version!=="number" || body.version!==(row?.version||0))return fail("Settings changed. Close and reopen before saving.",409);
