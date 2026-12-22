@@ -31,7 +31,7 @@ export function MenuLayoutEditor(){
  };
  const row=([label,icon]:Item)=>{
    const id=label.toLowerCase(),shown=!hidden.includes(id);
-   const fixed=["Settings","Sign Out","My Access"].includes(label);
+   const fixed=["Settings","My Access"].includes(label);
    return <button type="button" className="nav" key={label} aria-label={label}
      role={fixed?undefined:"switch"} aria-checked={fixed?undefined:shown}
      onClick={fixed?undefined:()=>save(shown?[...hidden,id]:hidden.filter(key=>key!==id))}>
@@ -48,7 +48,7 @@ export function MenuLayoutEditor(){
      {main.filter(([label,,module])=>label==="Billing"?can("financials.view"):!module||canAccess(membership,module)).map(row)}
      <div className="moduleMenuSettings">
        {row(["MeTh Jobs","↔"])}{row(["Settings","⚙"])}{row(["Help & Training","?"])}
-       {!can("users.manage")&&row(["My Access","◉"])}{row(["Sign Out","↪"])}
+       {!can("users.manage")&&row(["My Access","◉"])}
      </div>
    </div>
  </section>;

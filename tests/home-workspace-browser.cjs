@@ -4,7 +4,32 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 module.exports=async({page,navigate,seed,order})=>{
  const blank=structuredClone(order);blank.orderId='home-needs-entries';blank.details.orderNo='HOME-EMPTY';blank.details.clientName='A long client name that needs room to be read';blank.records=[];blank.details.deliveryDate=new Date().toISOString().slice(0,10);await seed(blank);
- await page.reload();await navigate('Home');
+ // Hold both requests so a cached order cannot flash before the shared list arrives.
+ await page.evaluate(order=>{
+  order.updatedAt='2000-01-01T00:00:00Z';
+  order.details.clientName='Stale startup fixture';
+  localStorage.setItem('jinam:seiko:orders-v1',JSON.stringify([order]));
+ },blank);
+ let releaseOrders,releaseLabels;
+ const ordersReady=new Promise(resolve=>{releaseOrders=resolve;});
+ const labelsReady=new Promise(resolve=>{releaseLabels=resolve;});
+ const holdOrders=async route=>{await ordersReady;await route.fallback();};
+ const holdLabels=async route=>{await labelsReady;await route.fallback();};
+ await page.route('**/api/erp/orders',holdOrders);
+ await page.route('**/api/erp/labels',holdLabels);
+ try{
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.locator('.seikoOperationalDashboard[aria-busy=true]').waitFor({timeout:5000});
+  assert.equal(await page.locator('.homeOrderOpen').count(),0);
+  releaseOrders();
+  await page.locator('.homeOrderOpen').first().waitFor({timeout:5000});
+  assert.doesNotMatch(await page.locator('.seikoOperationalDashboard').innerText(),/Stale startup fixture/i);
+ }finally{
+  releaseOrders();releaseLabels();
+  await page.unroute('**/api/erp/orders',holdOrders);
+  await page.unroute('**/api/erp/labels',holdLabels);
+ }
+ await navigate('Home');
  const home=page.locator('.seikoOperationalDashboard');
  await navigate('Orders');await page.locator('.app .topbar').getByRole('button',{name:'Go to Home',exact:true}).click();await home.waitFor({state:'visible'});
  await navigate('Billing');await page.locator('.phase2BrandHeader').getByRole('button',{name:'Go to Home',exact:true}).click();await page.locator('.seikoPhase2Surface').waitFor({state:'detached'});await home.waitFor({state:'visible'});
@@ -31,7 +56,7 @@ module.exports=async({page,navigate,seed,order})=>{
  for(const name of ['Production','Labels','Scan Station','Trace'])await quick.getByRole('checkbox',{name:uiLabel(name,true),exact:true}).uncheck();
  await settings.getByRole('button',{name:uiLabel('Close Settings',true),exact:true}).click();
  assert.equal(await page.locator('.overview>.moduleGrid').isVisible(),false,'no empty Quick Access heading');
- await page.reload();assert.equal(await page.locator('.overview>.moduleGrid').isVisible(),false,'disabled shortcuts persist across reload');
+ await page.reload();await home.locator('.homeOrderOpen').first().waitFor();assert.equal(await page.locator('.overview>.moduleGrid').isVisible(),false,'disabled shortcuts persist across reload');
  settings=await require('./open-home-settings.cjs')(page);await settings.getByRole('button',{name:uiLabel('Reset Home',true),exact:true}).click();await settings.getByRole('button',{name:uiLabel('Close Settings',true),exact:true}).click();
  await page.getByRole('button',{name:uiLabel('Open Menu',true),exact:true}).first().click();await page.locator('.moduleMenu').getByRole('button',{name:/Help & Training/i}).click();const help=page.getByRole('dialog',{name:'Help & Training',exact:true});await help.getByLabel('Search Help',{exact:true}).fill('Saved History');await help.getByRole('heading',{name:/Print, PDF/}).waitFor();await help.getByRole('button',{name:'Close',exact:true}).click();
  const output=process.env.UI_AUDIT_OUTPUT_DIR; if(output)fs.mkdirSync(output,{recursive:true});

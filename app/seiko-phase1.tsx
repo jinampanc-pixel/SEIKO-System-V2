@@ -17,6 +17,7 @@ import { requestAppNavigation } from "./app-navigation";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { orderLoadState } from "./erp-order-sync";
 import { readOrderCache } from "./lib/order-cache";
 
 import { ORDER_STATUSES, type SeikoOrder } from "./lib/order-domain";
@@ -105,7 +106,9 @@ export function SeikoPhase1() {
 
 function SeikoDashboard() {
   const [orders, setOrders] = useState<SeikoOrder[]>([]);
-  const {session,can}=useAccess();
+  const {session,can,membership}=useAccess();
+  const allowed = Boolean(membership?.modules.includes("orders") && can("orders.view"));
+  const [loadState,setLoadState] = useState<ReturnType<typeof orderLoadState>>("loading");
   const trackingStatuses=useOrderTrackingStatuses(session?.user.email||"","seiko",orders.map(order=>order.orderId));
   const [scanQueue, setScanQueue] = useState<Array<Record<string, unknown>>>([]);
   const [config, setConfig] = useState<HomeConfig>(() => readHomeConfig());
@@ -116,7 +119,10 @@ function SeikoDashboard() {
   useEffect(()=>{if(searchOpen)searchInput.current?.focus();},[searchOpen]);
   const [workMode, setWorkMode] = useState<MetricKey>("active");
   const [query, setQuery] = useState(""), [clientType, setClientType] = useState(""), [product, setProduct] = useState(""), [status, setStatus] = useState("");
-  useEffect(() => { const load=()=>{try{setOrders(readOrderCache("seiko"));}catch{setOrders([]);}try{setScanQueue(JSON.parse(localStorage.getItem("jinam:seiko:scan-queue")||"[]") as Array<Record<string,unknown>>);}catch{setScanQueue([]);}};queueMicrotask(load);window.addEventListener("storage",load);window.addEventListener("seiko:orders-cache-updated",load as EventListener);window.addEventListener("seiko:scan-queue-updated",load);window.addEventListener("focus",load);return()=>{window.removeEventListener("storage",load);window.removeEventListener("seiko:orders-cache-updated",load as EventListener);window.removeEventListener("seiko:scan-queue-updated",load);window.removeEventListener("focus",load);};},[]);
+  useEffect(() => { const load=()=>{
+    const state=orderLoadState("seiko");
+    setLoadState(state);
+    try{setOrders(allowed && state!=="loading" ? readOrderCache("seiko") : []);}catch{setOrders([]);}try{setScanQueue(JSON.parse(localStorage.getItem("jinam:seiko:scan-queue")||"[]") as Array<Record<string,unknown>>);}catch{setScanQueue([]);}};queueMicrotask(load);window.addEventListener("seiko:order-load-state",load);window.addEventListener("storage",load);window.addEventListener("seiko:orders-cache-updated",load as EventListener);window.addEventListener("seiko:scan-queue-updated",load);window.addEventListener("focus",load);return()=>{window.removeEventListener("seiko:order-load-state",load);window.removeEventListener("storage",load);window.removeEventListener("seiko:orders-cache-updated",load as EventListener);window.removeEventListener("seiko:scan-queue-updated",load);window.removeEventListener("focus",load);};},[allowed]);
   useEffect(()=>{try{localStorage.setItem(HOME_KEY,JSON.stringify(config));}catch{/* Settings reports preference write failures. */}applyHomeModules(config);},[config]);
   useEffect(()=>{const reload=()=>{const next=readHomeConfig();setConfig(next);setFocus(next.defaultFocus);setWorkMode("active");};window.addEventListener(HOME_CHANGED,reload);window.addEventListener("storage",reload);return()=>{window.removeEventListener(HOME_CHANGED,reload);window.removeEventListener("storage",reload);};},[]);
   const activeOrders=useMemo(()=>orders.filter(order=>!order.archived&&!["Completed","Cancelled"].includes(visibleOrderStatus(order.status,trackingStatuses.get(order.orderId)))),[orders,trackingStatuses]);
@@ -134,7 +140,8 @@ function SeikoDashboard() {
   const clearFilters=()=>{setQuery("");setStatus("");setClientType("");setProduct("");};
   const permittedActions=config.actions.filter(id=>id==="new"?can("orders.create"):id==="labels"?can("labels.create"):id==="quotation"?can("billing.quotations.manage"):id==="challan"?can("billing.delivery_challans.manage"):can("billing.invoices.manage"));
   const queueTitle=(item:Record<string,unknown>,index:number)=>String(item.token||item.labelToken||item.id||`Queued scan ${index+1}`),queueTime=(item:Record<string,unknown>)=>String(item.createdAt||item.at||item.timestamp||"");
-  return <section className="seikoOperationalDashboard"><div className="seikoDashboardHead"><div><p className="uniformsPageEyebrow">YOUR WORKSPACE</p><h1>Home</h1><p className="uniformsPageSubtitle">A clear view of your orders and the day ahead.</p></div></div><OrderScreenSummary orders={orders}/>
+  if(allowed && loadState==="loading") return <section className="seikoOperationalDashboard" aria-busy="true"><h1>Home</h1><p role="status">Loading current orders…</p></section>;
+  return <section className="seikoOperationalDashboard">{allowed&&loadState==="cached"&&<p role="status">Shared orders unavailable. Showing the last copy saved on this device. Retrying automatically.</p>}<div className="seikoDashboardHead"><div><p className="uniformsPageEyebrow">YOUR WORKSPACE</p><h1>Home</h1><p className="uniformsPageSubtitle">A clear view of your orders and the day ahead.</p></div></div><OrderScreenSummary orders={orders}/>
     {config.sections.actions&&permittedActions.length>0&&<section className="seikoDailyActions" aria-label="Quick Actions"><div><b>Quick Actions</b></div><div className="seikoDailyActionGrid">{permittedActions.map(id=>HOME_ACTIONS.find(item=>item.id===id)!).map(item=><button type="button" key={item.id} className={item.id==="new"?"primary":"secondary"} onClick={()=>item.id==="new"?openNewOrder():item.id==="labels"?openSeikoModule("Labels"):openBillingAction(item.id)}>{item.label}</button>)}</div></section>}
     {<section className="seikoDashboardActivity"><div className="seikoDashboardActivityHead"><div><b>Orders</b><p>{workMode==="sync"?`${scanQueue.length} scan${scanQueue.length===1?"":"s"} waiting or syncing.`:`${filtered.length} of ${orderScope.length} order${orderScope.length===1?"":"s"} shown.`}</p></div>{workMode==="active"&&Object.values(config.orderViews).some(Boolean)&&<div className="homeFocusViews" role="group" aria-label="Order Work Views">{([{id:"all",label:"All Orders",count:orderScope.length},{id:"entries",label:"Needs Entries",count:needsEntries},{id:"due",label:"Due Soon",count:dueCount}] as const).filter(item=>config.orderViews[item.id]).map(item=><button type="button" key={item.id} aria-pressed={focus===item.id} onClick={()=>setFocus(item.id)}>{item.label}<span>{item.count}</span></button>)}</div>}{workMode!=="sync"&&<div className="homeOrderHeaderActions"><button type="button" className={`homeWorkFilterToggle ${query.trim()?"active":""}`} aria-label="Search Orders" title="Search Orders" aria-expanded={searchOpen} aria-controls="home-order-search" onClick={()=>setSearchOpen(value=>!value)}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button><button type="button" className={`homeWorkFilterToggle ${activeFilterCount?"active":""}`} aria-label="Filter Orders" aria-expanded={filtersOpen} onClick={()=>setFiltersOpen(value=>!value)}><span className="homeFilterGlyph" aria-hidden="true"><i/><i/><i/></span>{activeFilterCount>0&&<em>{activeFilterCount}</em>}</button></div>}</div>
       {workMode!=="sync"&&searchOpen&&<form id="home-order-search" className="homeOrderSearch" onSubmit={event=>{event.preventDefault();document.querySelector<HTMLInputElement>(".homeOrderSearch input")?.focus();}}><input ref={searchInput} type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder="Search any order detail" aria-label="Search Home Orders"/><button type="submit" className="homeWorkFilterToggle" aria-label="Submit Order Search" title="Search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button></form>}

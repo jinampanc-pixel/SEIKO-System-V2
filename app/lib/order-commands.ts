@@ -15,7 +15,10 @@ export function requestOrders<T>(body: Record<string, unknown>): Promise<Result<
   const businessId = String(body.businessId);
   const run = async (): Promise<Result<T>> => {
     try {
-      const response = await fetch("/api/erp/orders", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), cache: "no-store", redirect: "manual" });
+      // Keep an unresponsive list request from blocking the per-business save queue.
+      const signal = body.operation==="list" && typeof AbortSignal!=="undefined" && typeof AbortSignal.timeout==="function"
+        ? AbortSignal.timeout(30000) : undefined;
+      const response = await fetch("/api/erp/orders", { signal, method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), cache: "no-store", redirect: "manual" });
       if (response.type === "opaqueredirect" || response.redirected || response.status === 401 || (response.status >= 300 && response.status < 400)) {
         return { ok: false, code: "AUTH_REQUIRED", message: "Your sign-in session has expired. Sign in in another tab, then retry the save here. Your changes remain open." };
       }

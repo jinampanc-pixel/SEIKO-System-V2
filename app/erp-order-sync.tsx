@@ -57,6 +57,14 @@ function stable(order: SeikoOrder) {
  * Reads remain available to authorized viewers. Writes/imports are attempted only
  * when the current membership grants the corresponding order permission.
  */
+type OrderLoadState = "loading" | "current" | "cached";
+const loadStates = new Map<string, OrderLoadState>();
+export const orderLoadState = (business:string) => loadStates.get(business) || "loading";
+function publishLoadState(business:string, state:OrderLoadState) {
+  loadStates.set(business,state);
+  window.dispatchEvent(new CustomEvent("seiko:order-load-state",{detail:{business,state}}));
+}
+
 export function ErpOrderSync() {
   const { businessId, membership, can } = useAccess();
   const canView = Boolean(membership?.modules.includes("orders") && can("orders.view"));
@@ -68,6 +76,7 @@ export function ErpOrderSync() {
 
     let cancelled = false;
     const activeBusiness = businessId;
+    publishLoadState(activeBusiness,"loading");
     let ready = false;
     let syncing = false;
     let retryAfter = 0;
@@ -102,7 +111,7 @@ export function ErpOrderSync() {
       } while (!cancelled);
       return { ok: true, data: { orders } };
     };
-    const backOff = () => { ready = false; retryAfter = Date.now() + RETRY_BACKOFF_MS; };
+    const backOff = () => { if (!cancelled) publishLoadState(activeBusiness,"cached"); ready = false; retryAfter = Date.now() + RETRY_BACKOFF_MS; };
 
     const applyServer = (envelopes: Envelope[]) => {
       const normalizedEnvelopes = envelopes.map(item => ({ ...item, order: normalizeProductMeasurements(item.order) }))
@@ -169,7 +178,8 @@ export function ErpOrderSync() {
       if (missing.length && canCreate) {
         await callOrders({ operation: "import-local", businessId: activeBusiness, orders: missing.map(normalizeProductMeasurements) });
         remote = await list();
-        if (remote.ok) envelopes = remote.data.orders.map(item => ({ ...item, order: normalizeProductMeasurements(item.order) }));
+        if (!remote.ok) { syncing = false; backOff(); return; }
+        envelopes = remote.data.orders.map(item => ({ ...item, order: normalizeProductMeasurements(item.order) }));
       }
 
       const refreshedById = new Map(envelopes.map(item => [item.order.orderId, item]));
@@ -189,12 +199,14 @@ export function ErpOrderSync() {
 
       if (pushedOffline) {
         remote = await list();
-        if (remote.ok) envelopes = remote.data.orders.map(item => ({ ...item, order: normalizeProductMeasurements(item.order) }));
+        if (!remote.ok) { syncing = false; backOff(); return; }
+        envelopes = remote.data.orders.map(item => ({ ...item, order: normalizeProductMeasurements(item.order) }));
       }
 
       if (cancelled) return;
       if (epoch !== commandEpoch) { syncing = false; void initialize(); return; }
       applyServer(envelopes);
+      publishLoadState(activeBusiness,"current");
       ready = true;
       syncing = false;
       retryAfter = 0;
@@ -308,7 +320,8 @@ export function ErpOrderSync() {
     const visible = () => { if (document.visibilityState !== "hidden") { changed(); void pullRemoteChanges(); } };
     window.addEventListener("seiko:orders-cache-updated", changed);
     window.addEventListener("storage", storageChanged);
-    window.addEventListener("online", visible);
+    const online = () => { retryAfter = 0; visible(); };
+    window.addEventListener("online", online);
     document.addEventListener("visibilitychange", visible);
 
     void initialize();
@@ -320,10 +333,11 @@ export function ErpOrderSync() {
 
     return () => {
       cancelled = true;
+      loadStates.delete(activeBusiness);
       window.removeEventListener("seiko:order-command-saved", commandSaved);
       window.removeEventListener("seiko:orders-cache-updated", changed);
       window.removeEventListener("storage", storageChanged);
-      window.removeEventListener("online", visible);
+      window.removeEventListener("online", online);
       document.removeEventListener("visibilitychange", visible);
       window.clearInterval(localTimer);
       window.clearInterval(remoteTimer);

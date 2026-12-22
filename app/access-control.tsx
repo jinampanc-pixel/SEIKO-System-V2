@@ -138,14 +138,14 @@ export function AccessProvider({ children }: { children: ReactNode }) {
   }
 
   return <AccessContext.Provider value={value}>
-    <SharedLabelStorage business={value.businessId} enabled={can("labels.view")}>{children}</SharedLabelStorage>
-    {menuHost && createPortal(<>{!can("users.manage")&&<button type="button" className="nav accessMenuEntry" onClick={() => setPanelOpen(true)}><span>◉</span><small>My Access</small></button>}<button type="button" className="nav accessMenuEntry" onClick={() => void logoutSession()}><span>↪</span><small>Sign Out</small></button></>, menuHost)}
+    <SharedLabelStorage background={value.businessId==="seiko"&&typeof window!=="undefined"&&!window.location.pathname.startsWith("/labels/")} business={value.businessId} enabled={can("labels.view")}>{children}</SharedLabelStorage>
+    {menuHost && createPortal(<>{!can("users.manage")&&<button type="button" className="nav accessMenuEntry" onClick={() => setPanelOpen(true)}><span>◉</span><small>My Access</small></button>}{value.businessId!=="seiko"&&<button type="button" className="nav accessMenuEntry" onClick={() => void logoutSession()}><span>↪</span><small>Sign Out</small></button>}</>, menuHost)}
     {panelOpen && <AccessPanel onClose={() => setPanelOpen(false)}/>} 
   </AccessContext.Provider>;
 }
 
 
-async function logoutSession(all = false) {
+export async function logoutSession(all = false) {
   try {
     const response = await fetch("/api/erp/auth/logout", {
       method: "POST", headers: { "content-type": "application/json" },

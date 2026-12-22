@@ -33,7 +33,10 @@ test('idle sync avoids order parsing and full downloads, preserves event saves a
   class DetailEvent extends Event { constructor(name, options) { super(name); this.detail = options.detail; } }
   vm.runInNewContext(ts.transpileModule(fs.readFileSync('app/erp-order-sync.tsx', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, { exports, require: name => imports[name], window, document, localStorage: { getItem: key => storage.get(key) || null, setItem: (key, value) => storage.set(key, value) }, queueMicrotask, CustomEvent: DetailEvent, Date });
   const flush = async () => { for (let i = 0; i < 12; i++) await new Promise(resolve => setImmediate(resolve)); };
-  exports.ErpOrderSync(); await flush();
+  exports.ErpOrderSync();
+  assert.equal(exports.orderLoadState('seiko'),'loading');
+  await flush();
+  assert.equal(exports.orderLoadState('seiko'),'current');
   assert.equal(requests.find(body => body.operation === 'list').limit, 25);
   timers.get(60000)(); await flush(); const before = normalizations;
   for (let i = 0; i < 5; i++) { timers.get(60000)(); timers.get(15000)(); await flush(); }

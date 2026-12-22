@@ -44,6 +44,7 @@ export default defineConfig(async () => {
   const cloudflare = process.env.LOCAL_PREVIEW === "1" ? null : (await import("@cloudflare/vite-plugin")).cloudflare;
 
   return {
+    define: { __SEIKO_RELEASE__: JSON.stringify(process.env.GITHUB_SHA || "") },
     cacheDir: ".vite-cache",
     server: isCodexSeatbeltSandbox
       ? { watch: { useFsEvents: false, usePolling: true } }

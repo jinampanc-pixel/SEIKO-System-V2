@@ -294,3 +294,6 @@ body[data-seiko-palette="true"] .ordersPage .orderTools{display:flex!important;a
 .billingListTools{margin-left:auto;display:flex;align-items:center;gap:8px;flex:none}
 .billingListTools .billingFilters>summary{box-sizing:border-box;min-height:40px;width:40px;height:40px;padding:0}
 .seikoBillingWorkspace .billingSearchRow{margin:0 0 0 auto}
+
+/* Apply permissions and saved shortcuts before showing Quick Access. */
+body[data-seiko-palette="true"] .overview>.moduleGrid:not([aria-label]){display:none!important}

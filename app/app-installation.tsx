@@ -1,5 +1,6 @@
 "use client";
 import { DismissibleMessage } from "./dismissible-message";
+import {appRelease} from "./lib/release";
 import {APP_ICONS} from "./lib/app-icons";
 import {useEffect,useState,useSyncExternalStore} from "react";
 import {requestAppNavigation} from "./app-navigation";
@@ -10,6 +11,27 @@ const listeners=new Set<()=>void>();
 function update(value:Partial<InstallState>){state={...state,...value};listeners.forEach(listener=>listener());}
 function subscribe(listener:()=>void){listeners.add(listener);return()=>{listeners.delete(listener);};}
 export function AppInstallationRuntime(){
+ const [newVersion,setNewVersion]=useState(false);
+ useEffect(()=>{
+  if(!appRelease)return;
+  let disposed=false,lastCheck=0;
+  const check=async()=>{
+   if(document.hidden||!navigator.onLine||Date.now()-lastCheck<60000)return;
+   lastCheck=Date.now();
+   try{
+    const response=await fetch("/api/version",{cache:"no-store"});
+    if(!response.ok)return;
+    const {release}=await response.json();
+    if(!disposed&&typeof release==="string"&&release)setNewVersion(release!==appRelease);
+   }catch{/* Keep the current workspace open when offline. */}
+  };
+  const reconnect=()=>{lastCheck=0;void check();};
+  void check();
+  document.addEventListener("visibilitychange",check);
+  window.addEventListener("pageshow",check);
+  window.addEventListener("online",reconnect);
+  return()=>{disposed=true;document.removeEventListener("visibilitychange",check);window.removeEventListener("pageshow",check);window.removeEventListener("online",reconnect);};
+ },[]);
  useEffect(()=>{
   const mode=window.matchMedia("(display-mode: standalone)");
   const modeChanged=()=>update({installed:mode.matches||Boolean((navigator as Navigator&{standalone?:boolean}).standalone)});
@@ -17,7 +39,8 @@ export function AppInstallationRuntime(){
   const installed=()=>update({prompt:null,installed:true});
   modeChanged();window.addEventListener("beforeinstallprompt",available);window.addEventListener("appinstalled",installed);mode.addEventListener("change",modeChanged);
   return()=>{window.removeEventListener("beforeinstallprompt",available);window.removeEventListener("appinstalled",installed);mode.removeEventListener("change",modeChanged);};
- },[]);return null;
+ },[]);
+ return newVersion?<DismissibleMessage role="status" className="labelStorageStatus">A new version is available. <button type="button" onClick={()=>requestAppNavigation(()=>window.location.reload())}>Reload Latest Version</button></DismissibleMessage>:null;
 }
 export function AppInstallationSettings(){
  const current=useSyncExternalStore(subscribe,()=>state,()=>initial);
@@ -32,5 +55,5 @@ export function AppInstallationSettings(){
   setBusy(true);setMessage("");
   try{if("serviceWorker" in navigator){const registration=await navigator.serviceWorker.getRegistration();await registration?.update();}requestAppNavigation(()=>window.location.reload());}catch{setMessage("Update Check Failed. Your Current App Remains Open.");}finally{setBusy(false);}
  }
- return <section className="settingsUsersModule appInstallationSettings"><h3>App &amp; Updates</h3><img src={APP_ICONS.standard} width="64" height="64" alt="Seiko Uniforms Collar"/><h4>Seiko Uniforms</h4><span>{current.installed?"Installed App":"Web Browser"}</span><div className="themeActions" style={{flexWrap:"wrap",justifyContent:"flex-start"}}>{!current.installed&&<button type="button" className="primary" disabled={busy} onClick={()=>void install()}>Install App</button>}<button type="button" className="secondary" disabled={busy} onClick={()=>void reload()}>Reload Latest Version</button><button type="button" className="secondary" onClick={()=>setHelp(value=>!value)}>Installation Help</button></div>{message&&<DismissibleMessage role="status">{message}</DismissibleMessage>}{help&&<div className="appInstallationHelp"><p>In Chrome or Edge, use Install App from the address bar or browser menu. If it is already installed, use Open in App from the address bar. On iPhone or iPad, use Safari → Share → Add to Home Screen.</p><p>The installed app and the Cloudflare link use the same account, records and releases. Reopen or reload while online to load the latest release.</p><h4>Desktop Icon</h4><p>The browser manages the installed shortcut icon separately from app content. Some Chrome versions offer Review App Update in the app menu; others do not. Reload Latest Version reloads the app, but cannot confirm a Windows shortcut-icon refresh.</p><h4>Android Icon</h4><p>Chrome applies installed-app icon updates on its own schedule. Save your work, close the app and reopen it online. An older launcher icon can remain visible while the app content is current.</p><h4>iPhone &amp; iPad Icon</h4><p>Safari uses the Apple touch icon. To check the latest installation image, open the site in Safari and use Share → Add to Home Screen. Cancel the preview to leave the existing installation unchanged. This preview does not confirm that an existing Home Screen icon has refreshed.</p></div>}</section>;
+ return <section className="settingsUsersModule appInstallationSettings"><h3>App &amp; Updates</h3><img src={APP_ICONS.standard} width="64" height="64" alt="Seiko Uniforms Collar"/><h4>Seiko Uniforms</h4><span>{current.installed?"Installed App":"Web Browser"}</span>{appRelease&&<small> · Version {appRelease.slice(0,7)}</small>}<div className="themeActions" style={{flexWrap:"wrap",justifyContent:"flex-start"}}>{!current.installed&&<button type="button" className="primary" disabled={busy} onClick={()=>void install()}>Install App</button>}<button type="button" className="secondary" disabled={busy} onClick={()=>void reload()}>Reload Latest Version</button><button type="button" className="secondary" onClick={()=>setHelp(value=>!value)}>Installation Help</button></div>{message&&<DismissibleMessage role="status">{message}</DismissibleMessage>}{help&&<div className="appInstallationHelp"><p>In Chrome or Edge, use Install App from the address bar or browser menu. If it is already installed, use Open in App from the address bar. On iPhone or iPad, use Safari → Share → Add to Home Screen.</p><p>The installed app and the Cloudflare link use the same account, records and releases. Reopen or reload while online to load the latest release.</p><h4>Desktop Icon</h4><p>The browser manages the installed shortcut icon separately from app content. Some Chrome versions offer Review App Update in the app menu; others do not. Reload Latest Version reloads the app, but cannot confirm a Windows shortcut-icon refresh.</p><h4>Android Icon</h4><p>Chrome applies installed-app icon updates on its own schedule. Save your work, close the app and reopen it online. An older launcher icon can remain visible while the app content is current.</p><h4>iPhone &amp; iPad Icon</h4><p>Safari uses the Apple touch icon. To check the latest installation image, open the site in Safari and use Share → Add to Home Screen. Cancel the preview to leave the existing installation unchanged. This preview does not confirm that an existing Home Screen icon has refreshed.</p></div>}</section>;
 }

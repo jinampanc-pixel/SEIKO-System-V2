@@ -134,7 +134,7 @@ function StandaloneNavigation({ businesses, businessId, onBusinessChange }: {
 
         <div className="moduleMenuSettings">
           <button type="button" className="nav" onClick={() => goToRoot("meth jobs")}><span>↔</span><small>MeTh Jobs</small></button>
-          {canAccess(membership, "admin") && <button type="button" className="nav" onClick={() => goToRoot("settings")}><span>⚙</span><small>Settings</small></button>}
+          {(businessId==="seiko"||canAccess(membership, "admin")) && <button type="button" className="nav" onClick={() => goToRoot("settings")}><span>⚙</span><small>Settings</small></button>}
         <button type="button" className="nav" onClick={()=>{setOpen(false);window.dispatchEvent(new Event("jinam:open-help"));}}><span>?</span><small>Help & Training</small></button>
         </div>
       </nav>
