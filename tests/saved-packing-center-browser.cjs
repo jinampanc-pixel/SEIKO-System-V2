@@ -28,7 +28,7 @@ const assert = require('node:assert/strict');
  await page.emulateMedia({media:'print'});
  assert.equal(await page.locator('body > .physicalPrintSheet .physicalPrintRow').count(),129);
  assert.ok(await page.locator('.physicalPrintedLabel').last().isVisible(),'last selected record renders');
- await page.emulateMedia({media:'screen'});
+ await page.emulateMedia({media:null});
  const pdf=await page.pdf({preferCSSPageSize:true,printBackground:true});
  assert.equal((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length,129);
 
