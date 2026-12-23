@@ -96,6 +96,11 @@ const fs = require('node:fs');
  await page.waitForFunction(()=>window.printCalls===1);
  assert.equal(await page.locator('.physicalPrintedLabel').count(),63);
  assert.match(await page.locator('.savedPrintStatus').innerText(),/63 labels/i);
+ await page.emulateMedia({media:'print'});
+ assert.equal(await page.locator('body > .physicalPrintSheet .physicalPrintRow').count(),32);
+ assert.ok(await page.locator('.physicalPrintedLabel').last().isVisible(),'last label is visible even from the off-screen saved designer');
+ assert.equal(await page.locator('.physicalPrintedLabel').last().evaluate(el=>getComputedStyle(el.querySelector('.physicalText')).visibility),'visible');
+ await page.emulateMedia({media:null});
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('jinam:seiko:labels:pdf-records-v1'))[0].labelCount),63);
  // The real route returns to its opener after printing. Keep the test page alive
  // until Chromium has returned the PDF bytes to the automation client.

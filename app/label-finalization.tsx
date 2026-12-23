@@ -119,8 +119,9 @@ function buildPrintSurface(copies = 1, testRow = false) {
     @page{size:${preset.rollW}mm ${pitch}mm;margin:0}
     .labelNativePrintRoot{display:none}
     @media print{
-      html,body{margin:0!important;padding:0!important;background:#fff!important;width:${preset.rollW}mm!important}
+      html.jinamLabelPrinting,html.jinamLabelPrinting body{margin:0!important;padding:0!important;background:#fff!important;width:${preset.rollW}mm!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;display:block!important}
       html.jinamLabelPrinting body>*{display:none!important}
+      html.jinamLabelPrinting body>.labelNativePrintRoot,html.jinamLabelPrinting body>.labelNativePrintRoot *{visibility:visible!important}
       html.jinamLabelPrinting body>.labelNativePrintRoot{display:block!important;position:static!important;width:${preset.rollW}mm!important;margin:0!important;padding:0!important;background:#fff!important;font-family:Arial,Helvetica,sans-serif!important}
       html.jinamLabelPrinting .labelNativePrintRow{position:relative!important;width:${preset.rollW}mm!important;height:${pitch}mm!important;padding:0 ${preset.outer}mm!important;display:grid!important;grid-template-columns:repeat(${preset.columns},${preset.labelW}mm)!important;column-gap:${preset.gapX}mm!important;align-items:start!important;break-after:page!important;page-break-after:always!important;overflow:hidden!important;background:#fff!important;border:0!important}
       html.jinamLabelPrinting .labelNativePrintRow:last-child{break-after:auto!important;page-break-after:auto!important}
